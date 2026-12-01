@@ -8,7 +8,7 @@ stories:
   - 005-weighing-header-and-preconditions
   - 008-weighing-action-keys
   - 009-overshoot-panel-and-override-form
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -87,4 +87,4 @@ Deliver 3 stories of unit `011-weighingms-weighing-station-ui`: weighing header 
 
 ## Notes
 
-Build wave 10. Workbook steps: Steps 20, 24, 25.
+Build wave 11. Workbook steps: Steps 20, 24, 25.

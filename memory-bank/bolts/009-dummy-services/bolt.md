@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 006-dummy-scanner-and-printer
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -79,4 +79,4 @@ Deliver 1 story of unit `004-dummy-services`: dummy scanner and printer.
 
 ## Notes
 
-Build wave 3. Workbook steps: Steps 16, 27. Scanner contract is proposed (UQ-9).
+Build wave 4. Workbook steps: Steps 16, 27. Scanner contract is proposed (UQ-9).

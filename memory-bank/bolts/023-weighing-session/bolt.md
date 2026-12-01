@@ -7,7 +7,7 @@ status: planned
 stories:
   - 007-record-confirmed-weighing
   - 009-quit-component
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -85,4 +85,4 @@ Deliver 2 stories of unit `009-weighing-session`: record confirmed weighing; qui
 
 ## Notes
 
-Build wave 9. Workbook steps: Step 25.
+Build wave 10. Workbook steps: Step 25.

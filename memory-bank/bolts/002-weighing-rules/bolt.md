@@ -8,7 +8,7 @@ stories:
   - 003-tolerance-and-acceptable-range
   - 004-classify-weight
   - 005-hints-and-surplus
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -87,4 +87,4 @@ Deliver 3 stories of unit `001-weighing-rules`: tolerance and acceptable range; 
 
 ## Notes
 
-Build wave 2. Workbook steps: Step 22 (tolerance tests).
+Build wave 3. Workbook steps: Step 22 (tolerance tests).

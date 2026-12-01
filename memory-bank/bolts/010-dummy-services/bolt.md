@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 007-simulator-panel-and-fault-injection
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -80,4 +80,4 @@ Deliver 1 story of unit `004-dummy-services`: simulator panel and fault injectio
 
 ## Notes
 
-Build wave 4. Workbook steps: Enables Step 30 failure scenarios. Separate URL from the operator UI (SC-2).
+Build wave 5. Workbook steps: Enables Step 30 failure scenarios. Separate URL from the operator UI (SC-2).

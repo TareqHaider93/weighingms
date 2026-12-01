@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 67
-- **Generated**: 67
-- **Last updated**: 2026-12-01T12:56:46Z
+- **Total stories**: 71
+- **Generated**: 71
+- **Last updated**: 2026-12-01T13:08:48Z
 
 ---
 
@@ -111,11 +111,18 @@
 - [ ] **001-weighingms-weighing-station/011-weighingms-weighing-station-ui/013-supervisor-screens**: supervisor screens - Should - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/011-weighingms-weighing-station-ui/014-accessibility-touch-and-strings**: accessibility touch and strings - Must - ✅ GENERATED
 
+#### 012-project-foundation
+
+- [ ] **001-weighingms-weighing-station/012-project-foundation/001-workspace-and-tooling**: workspace and tooling - Must - ✅ GENERATED
+- [ ] **001-weighingms-weighing-station/012-project-foundation/002-local-stack-with-docker-compose**: local stack with docker compose - Must - ✅ GENERATED
+- [ ] **001-weighingms-weighing-station/012-project-foundation/003-database-connection-and-repository-base**: database connection and repository base - Must - ✅ GENERATED
+- [ ] **001-weighingms-weighing-station/012-project-foundation/004-error-and-logging-conventions**: error and logging conventions - Must - ✅ GENERATED
+
 ---
 
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 67
+- **Generated**: 71
 - **In Progress**: 0
 - **Completed**: 0

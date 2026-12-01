@@ -8,7 +8,7 @@ stories:
   - 002-post-consumption-idempotently
   - 003-update-batch-status
   - 004-pending-writeback-and-retry
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -84,4 +84,4 @@ Deliver 3 stories of unit `005-orgatex-integration`: post consumption idempotent
 
 ## Notes
 
-Build wave 4. Workbook steps: Step 26.
+Build wave 5. Workbook steps: Step 26.

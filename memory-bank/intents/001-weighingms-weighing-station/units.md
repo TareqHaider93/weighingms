@@ -19,7 +19,7 @@ Units are **capabilities (bounded contexts), not screens.** The weighing workflo
 
 ## Units Overview
 
-This intent decomposes into **11 units** (10 backend or training, 1 frontend):
+This intent decomposes into **12 units** (11 backend, training or foundation, 1 frontend). Unit 012 was added by replan after Checkpoint 4 (decision U-3):
 
 | # | Unit | Type | Primary FRs | Bolt type | Size |
 |---|------|------|------------|-----------|------|
@@ -34,6 +34,7 @@ This intent decomposes into **11 units** (10 backend or training, 1 frontend):
 | 009 | `009-weighing-session` | backend (core domain) | 13 | DDD | XL |
 | 010 | `010-supervision-and-reports` | backend | 2 | Simple | S |
 | 011 | `011-weighingms-weighing-station-ui` | frontend | 6 | Simple | XL |
+| 012 | `012-project-foundation` | foundation | 0 (NFR-05/06/09/14/15) | Simple | M |
 
 ### 001-weighing-rules (shared kernel)
 **Description**: The pure weighing logic: integer-milligram quantities and kg formatting, automatic scale selection, tolerance range, classification (UNDER / ACCEPTABLE / OVER), and the "Target achieved" and "Approaching" hints. No I/O. Used by the API and the UI.
@@ -101,6 +102,12 @@ This intent decomposes into **11 units** (10 backend or training, 1 frontend):
 **Deliverables**: React + Vite single-page app with feature folders (batch-queue, weighing, completion and ticket, sign-in, supervisor), API client, accessibility and touch-size rules.
 **Depends on**: 001 and all backend units' APIs. **Depended by**: none.
 
+### 012-project-foundation (added by replan, decision U-3)
+**Description**: The base every other unit builds on: pnpm workspace (shared, api, web), strict TypeScript, ESLint, Prettier, Vitest; the local MongoDB replica set in Docker Compose; the Prisma connection, repository base and protected-record helper; the shared `AppError`, error handler and logging conventions. Found missing at Construction Step 13.
+**Primary requirements**: NFR-05, NFR-06, NFR-09, NFR-14, NFR-15 (no FR; infrastructure all FRs depend on).
+**Deliverables**: A running workspace skeleton and local stack that every later bolt extends.
+**Depends on**: none. **Depended by**: every unit; bolts 001 and 003 (the first bolts of the dependency-free units) wait for its bolt 034.
+
 ## Dependency Graph
 
 ```mermaid
@@ -116,7 +123,10 @@ flowchart TD
     U009["009 weighing-session<br/>(DDD, core)"]
     U010["010 supervision-and-reports"]
     U011["011 weighingms-weighing-station-ui"]
+    U012["012 project-foundation<br/>(first bolt)"]
 
+    U012 --> U001
+    U012 --> U002
     U001 --> U003
     U001 --> U004
     U001 --> U005
@@ -152,7 +162,8 @@ Units in the same tier have no dependency on each other and can be built in para
 
 | Tier | Units | Notes |
 |------|-------|-------|
-| 0 | 001 weighing-rules, 002 operator-and-audit | Foundations, no dependencies |
+| Foundation | 012 project-foundation | Bolt 034 runs first; every other bolt waits for it (decision U-3) |
+| 0 | 001 weighing-rules, 002 operator-and-audit | Foundations; wait only for 012 |
 | 1 | 003 station-configuration, 004 dummy-services | Need 001 only |
 | 2 | 005 orgatex-integration, 006 device-integration, 007 ticket-and-printing | Need 001 and 004 |
 | 3 | 008 batch-and-recipe | Needs 005 |
@@ -234,8 +245,8 @@ Counts: 001=5, 002=3, 003=2, 005=2, 006=7, 007=3, 008=4, 009=13, 010=2, 011=6; t
 | NFR-09, NFR-10 Security and audit | 002 |
 | NFR-11 Configurable without redeploy | 003 |
 | NFR-12 Replaceable integrations | 004, 005, 006, 007 |
-| NFR-14 Test-first and E2E | every unit; E2E in `playwright/` (Step 29) |
-| NFR-15 Observability | every unit (logging standard) |
+| NFR-14 Test-first and E2E | every unit; tooling set up by 012; E2E in `playwright/` (Step 29) |
+| NFR-15 Observability | every unit (logging standard); logger and error handler provided by 012 |
 
 ## Why These Boundaries (and what was rejected)
 
@@ -262,9 +273,11 @@ Counts: 001=5, 002=3, 003=2, 005=2, 006=7, 007=3, 008=4, 009=13, 010=2, 011=6; t
 | 009 | Session API | Persists before reporting success | API module |
 | 010 | Read-only report API | Read models only | API module |
 | 011 | Calls the WeighingMS API only | Shows error states; never invents data | Web app (Vite build) |
+| 012 | Workspace, tooling, repository base, error and logging conventions | Build-time base; units use its conventions but do not call it at run time | Workspace configuration |
 
 ## Consequences to Record
 
 - **Location of 004 (decision U-2, 2026-12-01).** The Dummy services live in a `dummy-services` folder inside the `src/api` workspace with their own entry point and port (SC-1 still holds: a separate process). No fourth workspace package is added, so the approved coding standard is **unchanged**. The boundary is enforced by an import rule (the API never imports dummy code except to wire the training adapters; the dummy never imports API business logic), which is weaker than a separate package and is checked in code review and by a lint rule.
 - **Bolt types.** DDD for 001 and 009 (domain-heavy). Simple for everything else (integration, utility, UI). The catalog's default for backend is DDD; the deviation follows the workbook's guidance ("Simple for UI/integration/utility, DDD for domain-heavy backend work"). `002-operator-and-audit` and `008-batch-and-recipe` are judgment calls that could be DDD.
+- **Unit 012 (decision U-3).** At Construction Step 13 no bolt was found that creates the project scaffolding, so unit 012-project-foundation, 4 stories and bolt 034 were added by replan. Its bolt number is 034 but it runs first: bolts 001 and 003 require it.
 - **Estimated size** is relative (S/M/L/XL), refined when stories and bolts are planned.

@@ -7,15 +7,15 @@ status: planned
 stories:
   - 001-operator-sign-in
   - 002-role-guard-and-session-expiry
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
 stages_completed: []
 
-requires_bolts: []
+requires_bolts: [034-project-foundation]
 enables_bolts: [004-operator-and-audit, 019-weighingms-weighing-station-ui, 020-weighing-session, 032-supervision-and-reports]
-requires_units: []
+requires_units: [project-foundation]
 blocks: false
 
 complexity:
@@ -65,7 +65,7 @@ Deliver 2 stories of unit `002-operator-and-audit`: operator sign in; role guard
 ## Dependencies
 
 ### Requires
-- None (can start immediately)
+- 034-project-foundation
 
 ### Enables
 - 004-operator-and-audit
@@ -74,7 +74,7 @@ Deliver 2 stories of unit `002-operator-and-audit`: operator sign in; role guard
 - 032-supervision-and-reports
 
 ### Units that must exist
-- None
+- project-foundation
 
 ## Success Criteria
 
@@ -84,4 +84,4 @@ Deliver 2 stories of unit `002-operator-and-audit`: operator sign in; role guard
 
 ## Notes
 
-Build wave 1 (can start first). Workbook steps: Supports Step 25 (operator on records).
+Build wave 2. Workbook steps: Supports Step 25 (operator on records).

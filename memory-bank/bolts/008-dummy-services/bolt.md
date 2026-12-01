@@ -7,7 +7,7 @@ status: planned
 stories:
   - 004-dummy-scales
   - 005-dummy-scale-scenarios
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -81,4 +81,4 @@ Deliver 2 stories of unit `004-dummy-services`: dummy scales; dummy scale scenar
 
 ## Notes
 
-Build wave 3. Workbook steps: Steps 16, 21.
+Build wave 4. Workbook steps: Steps 16, 21.

@@ -8,7 +8,7 @@ stories:
   - 001-dummy-services-skeleton
   - 002-dummy-orgatex-batches-and-recipes
   - 003-dummy-orgatex-consumption-and-status
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -86,4 +86,4 @@ Deliver 3 stories of unit `004-dummy-services`: dummy services skeleton; dummy o
 
 ## Notes
 
-Build wave 2. Workbook steps: Steps 16, 17, 18. First dummy bolt; unblocks the integration units.
+Build wave 3. Workbook steps: Steps 16, 17, 18. First dummy bolt; unblocks the integration units.

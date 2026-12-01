@@ -6,7 +6,7 @@ type: ddd-construction-bolt
 status: planned
 stories:
   - 010-block-overshoot-and-report-surplus
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -80,4 +80,4 @@ Deliver 1 story of unit `009-weighing-session`: block overshoot and report surpl
 
 ## Notes
 
-Build wave 9. Workbook steps: Step 24. Requires your Step 24 decision before its Model stage. Any recovery policy beyond blocking is added as a follow-up bolt (D-13).
+Build wave 10. Workbook steps: Step 24. Requires your Step 24 decision before its Model stage. Any recovery policy beyond blocking is added as a follow-up bolt (D-13).

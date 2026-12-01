@@ -2,7 +2,7 @@
 intent: 001-weighingms-weighing-station
 phase: inception
 status: stories-created
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:08:48Z
 ---
 
 # Stories Coverage and Traceability
@@ -13,8 +13,8 @@ Generated with the stories (workbook Step 11). Every check below was computed fr
 
 | Metric | Value |
 |--------|-------|
-| Stories | 67 |
-| Must | 58 |
+| Stories | 71 |
+| Must | 62 |
 | Should | 9 |
 | FRs with at least one story | 47 of 47 |
 | FRs with a story in their owner unit | 47 of 47 |
@@ -37,6 +37,7 @@ Generated with the stories (workbook Step 11). Every check below was computed fr
 | 009-weighing-session | 13 | 12 | 1 |
 | 010-supervision-and-reports | 2 | 0 | 2 |
 | 011-weighingms-weighing-station-ui | 14 | 13 | 1 |
+| 012-project-foundation | 4 | 4 | 0 |
 
 ## Functional Requirement to Story
 

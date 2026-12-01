@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 003-batch-queue-screen
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -82,4 +82,4 @@ Deliver 1 story of unit `011-weighingms-weighing-station-ui`: batch queue screen
 
 ## Notes
 
-Build wave 8. Workbook steps: Step 19.
+Build wave 9. Workbook steps: Step 19.

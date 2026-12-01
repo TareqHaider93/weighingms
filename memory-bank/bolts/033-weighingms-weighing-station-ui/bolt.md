@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 013-supervisor-screens
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -77,4 +77,4 @@ Deliver 1 story of unit `011-weighingms-weighing-station-ui`: supervisor screens
 
 ## Notes
 
-Build wave 12. Workbook steps: Optional extras (D-11). Should priority.
+Build wave 13. Workbook steps: Optional extras (D-11). Should priority.

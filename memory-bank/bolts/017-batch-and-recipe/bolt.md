@@ -7,7 +7,7 @@ status: planned
 stories:
   - 001-batch-queue-listing
   - 002-batch-eligibility-rule
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -82,4 +82,4 @@ Deliver 2 stories of unit `008-batch-and-recipe`: batch queue listing; batch eli
 
 ## Notes
 
-Build wave 4. Workbook steps: Step 19.
+Build wave 5. Workbook steps: Step 19.
