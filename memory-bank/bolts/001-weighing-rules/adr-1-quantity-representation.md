@@ -1,7 +1,7 @@
 ---
 bolt: 001-weighing-rules
 created: 2026-12-01T15:05:00Z
-status: proposed
+status: accepted
 superseded_by:
 ---
 

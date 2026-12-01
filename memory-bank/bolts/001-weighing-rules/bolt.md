@@ -10,7 +10,7 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T14:45:25Z
 completed: null
-current_stage: adr
+current_stage: implement
 stages_completed:
   - name: model
     completed: 2026-12-01T14:49:33Z
@@ -18,6 +18,9 @@ stages_completed:
   - name: design
     completed: 2026-12-01T14:57:59Z
     artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: 2026-12-01T15:03:13Z
+    artifact: adr-1-quantity-representation.md
 
 requires_bolts: [034-project-foundation]
 enables_bolts: [002-weighing-rules, 005-station-configuration, 006-station-configuration, 007-dummy-services, 011-orgatex-integration, 016-ticket-and-printing, 017-batch-and-recipe, 020-weighing-session, 022-weighing-session, 028-weighingms-weighing-station-ui]

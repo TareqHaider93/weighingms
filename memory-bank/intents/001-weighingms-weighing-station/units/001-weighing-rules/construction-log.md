@@ -2,7 +2,7 @@
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T14:45:25Z
-last_updated: 2026-12-01T14:57:59Z
+last_updated: 2026-12-01T15:03:13Z
 ---
 
 # Construction Log: weighing-rules
@@ -24,3 +24,4 @@ last_updated: 2026-12-01T14:57:59Z
 | 2026-12-01T14:45:25Z | 001-weighing-rules | started | Stage 1: model (domain model) |
 | 2026-12-01T14:49:33Z | 001-weighing-rules | stage-complete | model -> design (domain model approved) |
 | 2026-12-01T14:57:59Z | 001-weighing-rules | stage-complete | design -> adr (technical design approved; ADR-1 requested) |
+| 2026-12-01T15:03:13Z | 001-weighing-rules | stage-complete | adr -> implement (ADR-1 approved and accepted) |
