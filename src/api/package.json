@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
+    "dummy:dev": "tsx watch dummy-services/main.ts",
+    "dummy:start": "tsx dummy-services/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push",

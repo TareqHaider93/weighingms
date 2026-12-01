@@ -36,7 +36,7 @@ describe("loadConfig", () => {
       NODE_ENV: "production",
       LOG_LEVEL: "warn",
       API_PORT: "5000",
-      DUMMY_PORT: "5100",
+      DUMMY_SERVICES_PORT: "5100",
       SESSION_TTL_MINUTES: "60",
       DATABASE_URL,
     });
@@ -93,7 +93,10 @@ describe("loadConfig", () => {
   });
 
   it("reports every problem at once", () => {
-    const problems = problemsOf({ API_PORT: "x", DUMMY_PORT: "y" });
+    const problems = problemsOf({
+      API_PORT: "x",
+      DUMMY_SERVICES_PORT: "y",
+    });
 
     expect(problems).toHaveLength(3);
   });

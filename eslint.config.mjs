@@ -37,6 +37,44 @@ export default defineConfig(
     ],
     rules: { "no-console": "off" },
   },
+  // Integration boundary (bolt 007): the dummy external systems are a separate process. The API never imports them
+  // (it reaches them over HTTP through adapters), and they never import API business logic. They may use only the
+  // logging, error-handling and configuration helpers of the API, and the shared kernel (@weighingms/shared).
+  {
+    files: ["src/api/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)dummy-services(/|$)",
+              message:
+                "The API must not import the dummy services; call them over HTTP through an adapter.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/api/dummy-services/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // Any import into the API's src folder except logging, errors and config.
+              regex: "(^|/)src/(?!(logging|errors|config)(/|$))",
+              message:
+                "The dummy services must not import API business logic; only logging, errors, config and @weighingms/shared.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["src/web/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
