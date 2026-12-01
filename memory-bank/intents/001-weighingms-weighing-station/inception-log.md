@@ -19,7 +19,7 @@ status: in-progress
 |----------|--------|------|
 | Intent (goal, scope, sources, unknowns) | Approved at Checkpoint 1 (2026-12-01T12:21:31Z); document stays `draft` until requirements are elaborated | requirements.md |
 | Requirements (elaborated) | Approved at Checkpoint 2 (2026-12-01T12:36:28Z) | requirements.md |
-| UI Analysis | Not started | (Step 8) |
+| UI Analysis | Generated 2026-12-01T12:40:16Z, awaiting your review (workbook Step 8 has no formal gate) | ui-analysis.md |
 | System Context | Not started | system-context.md |
 | Units | Not started | units/{unit-name}/unit-brief.md |
 | Stories | Not started | units/{unit-name}/stories/*.md |
