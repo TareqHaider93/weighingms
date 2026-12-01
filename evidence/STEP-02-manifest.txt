@@ -1,0 +1,25 @@
+$ node --version
+v24.18.0
+
+$ cat .specsmd/manifest.yaml
+flow: aidlc
+version: 0.1.74
+installed_at: '2026-12-01T10:40:41.270Z'
+tools:
+  - claude
+
+$ ls .specsmd/aidlc/agents/
+construction-agent.md
+inception-agent.md
+master-agent.md
+operations-agent.md
+
+$ find .claude -type f
+.claude/agents/specsmd-construction-agent.md
+.claude/agents/specsmd-inception-agent.md
+.claude/agents/specsmd-master-agent.md
+.claude/agents/specsmd-operations-agent.md
+.claude/commands/specsmd-construction-agent.md
+.claude/commands/specsmd-inception-agent.md
+.claude/commands/specsmd-master-agent.md
+.claude/commands/specsmd-operations-agent.md
