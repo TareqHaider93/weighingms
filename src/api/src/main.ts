@@ -3,6 +3,10 @@ import { fileURLToPath } from "node:url";
 import { config as loadEnvFile } from "dotenv";
 
 import { createApp } from "./app";
+import { createAuthService } from "./auth/auth-service";
+import { createPinHasher } from "./auth/pin-hasher";
+import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
+import { PrismaSessionRepository } from "./auth/prisma-session-repository";
 import { loadConfig } from "./config/config";
 import { createLogger } from "./logging/logger";
 import { checkDatabaseHealth } from "./persistence/health";
@@ -18,11 +22,20 @@ const logger = createLogger({
 });
 const prisma = createPrismaClient(config.databaseUrl);
 
+const auth = createAuthService({
+  operators: new PrismaOperatorRepository(prisma),
+  sessions: new PrismaSessionRepository(prisma),
+  hasher: createPinHasher(),
+  clock: { now: () => new Date() },
+  sessionTtlMinutes: config.sessionTtlMinutes,
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
   healthCheck: () =>
     checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
+  auth,
 });
 
 const server = app.listen(config.apiPort, () => {
