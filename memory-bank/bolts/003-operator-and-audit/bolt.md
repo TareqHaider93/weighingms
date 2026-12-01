@@ -3,14 +3,14 @@ id: 003-operator-and-audit
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 001-operator-sign-in
   - 002-role-guard-and-session-expiry
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-01T14:45:25Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: [034-project-foundation]

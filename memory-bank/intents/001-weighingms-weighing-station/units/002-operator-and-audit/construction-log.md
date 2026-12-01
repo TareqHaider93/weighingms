@@ -1,0 +1,24 @@
+---
+unit: 002-operator-and-audit
+intent: 001-weighingms-weighing-station
+created: 2026-12-01T14:45:25Z
+last_updated: 2026-12-01T14:45:25Z
+---
+
+# Construction Log: operator-and-audit
+
+## Original Plan
+
+**From Inception**: bolts planned (see memory-bank/bolts)
+**Planned Date**: 2026-12-01T13:09:30Z
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-12-01T14:45:25Z | 003-operator-and-audit | started | Stage 1: plan |
