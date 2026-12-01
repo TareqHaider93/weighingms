@@ -58,8 +58,8 @@ Supporting: FR-26 (override), FR-27, FR-37, FR-45, FR-46. NFR-09 and NFR-10 are 
 
 ### Stories
 
-- [ ] **001-operator-sign-in**: operator sign in - Must - Planned
-- [ ] **002-role-guard-and-session-expiry**: role guard and session expiry - Must - Planned
+- [x] **001-operator-sign-in**: operator sign in - Must - Complete
+- [x] **002-role-guard-and-session-expiry**: role guard and session expiry - Must - Complete
 - [ ] **003-supervisor-authorization**: supervisor authorization - Must - Planned
 - [ ] **004-audit-event-trail**: audit event trail - Must - Planned
 
