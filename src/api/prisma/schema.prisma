@@ -38,6 +38,22 @@ model Operator {
   active  Boolean
 }
 
+enum ContainerType {
+  BUCKET
+  DRUM
+  BAG
+}
+
+// Unit 003 (station-configuration). The id is our own container id such as C-12. The tag is what a scanner
+// delivers. The tare is a whole number of milligrams; a container is out of service when isInService is false.
+model Container {
+  id          String        @id @map("_id")
+  type        ContainerType
+  tag         String        @unique
+  tareMg      Int
+  isInService Boolean
+}
+
 // Only the hash of the session token is stored, never the token.
 model Session {
   id         String   @id @map("_id")
