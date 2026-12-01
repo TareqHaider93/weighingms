@@ -2,11 +2,11 @@
 id: 001-workspace-and-tooling
 unit: 012-project-foundation
 intent: 001-weighingms-weighing-station
-status: draft
+status: complete
 priority: must
-created: 2026-12-01T13:08:48Z
+created: '2026-12-01T13:08:48Z'
 assigned_bolt: 034-project-foundation
-implemented: false
+implemented: true
 ---
 
 # Story: 001-workspace-and-tooling

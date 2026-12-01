@@ -2,11 +2,11 @@
 id: 003-database-connection-and-repository-base
 unit: 012-project-foundation
 intent: 001-weighingms-weighing-station
-status: draft
+status: complete
 priority: must
-created: 2026-12-01T13:08:48Z
+created: '2026-12-01T13:08:48Z'
 assigned_bolt: 034-project-foundation
-implemented: false
+implemented: true
 ---
 
 # Story: 003-database-connection-and-repository-base
@@ -43,7 +43,7 @@ None.
 
 ## Technical Notes
 
-Data-stack standard: Prisma 7.x behind repositories; no migrations (db push).
+Data-stack standard: Prisma 6.19.x behind repositories (amended, decision DS-1: Prisma 7 does not support MongoDB); no migrations (db push).
 
 ## Dependencies
 

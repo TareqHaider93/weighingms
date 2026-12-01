@@ -3,23 +3,32 @@ id: 034-project-foundation
 unit: 012-project-foundation
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 001-workspace-and-tooling
   - 002-local-stack-with-docker-compose
   - 003-database-connection-and-repository-base
   - 004-error-and-logging-conventions
-created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+created: '2026-12-01T13:08:48Z'
+started: '2026-12-01T13:13:52Z'
+completed: '2026-12-01T14:42:19Z'
 current_stage: null
-stages_completed: []
-
+stages_completed:
+  - name: plan
+    completed: '2026-12-01T13:16:29Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-12-01T14:34:39Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-12-01T14:42:19Z'
+    artifact: test-walkthrough.md
 requires_bolts: []
-enables_bolts: [001-weighing-rules, 003-operator-and-audit]
+enables_bolts:
+  - 001-weighing-rules
+  - 003-operator-and-audit
 requires_units: []
 blocks: false
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2
@@ -51,9 +60,9 @@ Deliver 4 stories of unit `012-project-foundation`: workspace and tooling; local
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Complete (2026-12-01T13:16:29Z) -> implementation-plan.md
+- [x] **2. implement**: Complete (2026-12-01T14:34:39Z) -> source code + implementation-walkthrough.md
+- [x] **3. test**: Complete (2026-12-01T14:42:19Z) -> tests + test-walkthrough.md
 
 ## Expected Outcome
 

@@ -1,0 +1,105 @@
+import { AppError } from "@weighingms/shared";
+
+export const NODE_ENVIRONMENTS = ["development", "test", "production"] as const;
+export const LOG_LEVELS = [
+  "fatal",
+  "error",
+  "warn",
+  "info",
+  "debug",
+  "trace",
+  "silent",
+] as const;
+
+export type NodeEnvironment = (typeof NODE_ENVIRONMENTS)[number];
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export interface AppConfig {
+  nodeEnv: NodeEnvironment;
+  logLevel: LogLevel;
+  apiPort: number;
+  dummyPort: number;
+  databaseUrl: string;
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+function parsePort(
+  name: string,
+  raw: string | undefined,
+  fallback: number,
+  problems: string[],
+): number {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const value = Number(raw);
+  if (
+    raw.trim() === "" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 65535
+  ) {
+    problems.push(`${name} must be an integer from 1 to 65535`);
+    return fallback;
+  }
+  return value;
+}
+
+function parseChoice<T extends string>(
+  name: string,
+  raw: string | undefined,
+  allowed: readonly T[],
+  fallback: T,
+  problems: string[],
+): T {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const match = allowed.find((candidate) => candidate === raw);
+  if (match === undefined) {
+    problems.push(`${name} must be one of: ${allowed.join(", ")}`);
+    return fallback;
+  }
+  return match;
+}
+
+/**
+ * Reads and validates the process environment. Every problem is reported at once, and a value is never
+ * echoed back, because the database URL may contain credentials.
+ */
+export function loadConfig(env: Env = process.env): AppConfig {
+  const problems: string[] = [];
+
+  const nodeEnv = parseChoice(
+    "NODE_ENV",
+    env["NODE_ENV"],
+    NODE_ENVIRONMENTS,
+    "development",
+    problems,
+  );
+  const logLevel = parseChoice(
+    "LOG_LEVEL",
+    env["LOG_LEVEL"],
+    LOG_LEVELS,
+    "info",
+    problems,
+  );
+  const apiPort = parsePort("API_PORT", env["API_PORT"], 4000, problems);
+  const dummyPort = parsePort("DUMMY_PORT", env["DUMMY_PORT"], 4100, problems);
+
+  const databaseUrl = env["DATABASE_URL"]?.trim() ?? "";
+  if (databaseUrl === "") {
+    problems.push("DATABASE_URL is required");
+  }
+
+  if (problems.length > 0) {
+    throw new AppError(
+      "CONFIG_INVALID",
+      "The environment configuration is invalid",
+      { details: { problems } },
+    );
+  }
+
+  return { nodeEnv, logLevel, apiPort, dummyPort, databaseUrl };
+}

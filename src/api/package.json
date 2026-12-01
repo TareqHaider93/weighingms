@@ -1,0 +1,30 @@
+{
+  "name": "@weighingms/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WeighingMS API (Express). Dummy services live in ./dummy-services with their own entry point (decision U-2).",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "prisma:generate": "prisma generate",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "@weighingms/shared": "workspace:*",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "pino-pretty": "^13.2.0",
+    "prisma": "6.19.3",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15"
+  }
+}

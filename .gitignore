@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# generated Prisma client (created by `prisma generate`)
+generated/
+
+# local environment: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# logs and editor/OS files
+*.log
+.DS_Store
+.idea/
+
+# local-only Claude Code settings
+.claude/settings.local.json

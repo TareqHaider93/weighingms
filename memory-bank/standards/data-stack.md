@@ -9,7 +9,7 @@ MongoDB, running in Docker Compose as a single-node replica set.
 Weighing records are self-contained snapshots of target, tolerance, scale, lot and operator (BRD section 9.2), which suits documents. Quantities are stored as integer milligrams, so there is no floating-point arithmetic (BRD NFR-16). The single-node replica set makes multi-document transactions available, for example saving a confirmed weighing together with its sync entry. Self-hosted through Docker, so no managed service (Atlas) is required.
 
 ## ORM / Database Client
-Prisma, pinned to the stable 7.x line (not the 8.0 release candidate, whose MongoDB support was not verified).
+Prisma, pinned to **6.19.3** (the latest 6.x release). **Amended 2026-12-01 (decision DS-1):** this standard first said "7.x", but Prisma ORM 7 does not support MongoDB (its own quickstart says MongoDB support is "coming" and tells MongoDB users to stay on 6.19). Prisma 8 supports MongoDB but is still a release candidate, so it is not used. Moving to Prisma 8 once it is stable is a planned follow-up, not part of this build.
 
 Prisma generates a type-safe client from a single schema file, which fits the shared-types approach. It sits behind repository classes so business logic does not depend on it, and the dummy services can be replaced later. Because Prisma has no update hook like Mongoose, immutability of confirmed weighing records (BRD DR-02) is enforced in the repository layer or with a Prisma client extension that blocks update and delete on those records. Corrections are new records that reference the original.
 
