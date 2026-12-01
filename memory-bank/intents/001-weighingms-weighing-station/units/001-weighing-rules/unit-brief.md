@@ -63,8 +63,8 @@ Supporting: FR-17, FR-22, FR-28 (display and surplus use these functions). NFR-0
 
 ### Stories
 
-- [ ] **001-quantities-in-milligrams**: quantities in milligrams - Must - Planned
-- [ ] **002-select-scale-by-target**: select scale by target - Must - Planned
+- [x] **001-quantities-in-milligrams**: quantities in milligrams - Must - Complete
+- [x] **002-select-scale-by-target**: select scale by target - Must - Complete
 - [ ] **003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - Planned
 - [ ] **004-classify-weight**: classify weight - Must - Planned
 - [ ] **005-hints-and-surplus**: hints and surplus - Should - Planned

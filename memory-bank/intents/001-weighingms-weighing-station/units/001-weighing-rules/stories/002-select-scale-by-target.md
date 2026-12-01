@@ -2,11 +2,11 @@
 id: 002-select-scale-by-target
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
-created: 2026-12-01T12:56:46Z
+created: '2026-12-01T12:56:46Z'
 assigned_bolt: 001-weighing-rules
-implemented: false
+implemented: true
 ---
 
 # Story: 002-select-scale-by-target
