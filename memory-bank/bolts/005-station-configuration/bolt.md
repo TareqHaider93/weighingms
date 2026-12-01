@@ -11,8 +11,8 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T15:22:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed: [plan]
 
 requires_bolts: [001-weighing-rules]
 enables_bolts: []
