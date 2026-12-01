@@ -1,11 +1,7 @@
 import { AppError } from "@weighingms/shared";
 import { Router } from "express";
 
-import {
-  bearerTokenOf,
-  principalOf,
-  requireSession,
-} from "./auth-middleware";
+import { bearerTokenOf, principalOf, requireSession } from "./auth-middleware";
 import type { AuthService } from "./auth-service";
 
 const MAX_LENGTH = 128;

@@ -36,7 +36,10 @@ const service = createAuthService({
 });
 
 async function rawFind(collection: string, filter: object) {
-  const result = (await prisma.$runCommandRaw({ find: collection, filter })) as {
+  const result = (await prisma.$runCommandRaw({
+    find: collection,
+    filter,
+  })) as {
     cursor: { firstBatch: Record<string, unknown>[] };
   };
   return result.cursor.firstBatch;
@@ -78,7 +81,9 @@ describe("operators and sessions in MongoDB", () => {
     const { token } = await service.signIn(badgeId, PIN);
 
     const [stored] = await rawFind("Session", { operatorId: runId });
-    expect(stored?.["tokenHash"]).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
+    expect(stored?.["tokenHash"]).toEqual(
+      expect.stringMatching(/^[0-9a-f]{64}$/),
+    );
     expect(JSON.stringify(stored)).not.toContain(token);
     await expect(service.authenticate(token)).resolves.toMatchObject({
       operatorId: runId,
@@ -100,6 +105,8 @@ describe("operators and sessions in MongoDB", () => {
       code: "INVALID_CREDENTIALS",
     });
 
-    expect((await rawFind("Session", { operatorId: runId })).length).toBe(before);
+    expect((await rawFind("Session", { operatorId: runId })).length).toBe(
+      before,
+    );
   });
 });

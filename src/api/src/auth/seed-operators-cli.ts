@@ -10,10 +10,15 @@ import { PrismaOperatorRepository } from "./prisma-operator-repository";
 import { seedOperators } from "./seed-operators";
 
 // `pnpm --filter @weighingms/api seed:operators` adds the training operators to the local database.
-loadEnvFile({ path: fileURLToPath(new URL("../../../../.env", import.meta.url)) });
+loadEnvFile({
+  path: fileURLToPath(new URL("../../../../.env", import.meta.url)),
+});
 
 const config = loadConfig();
-const logger = createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
+const logger = createLogger({
+  level: config.logLevel,
+  nodeEnv: config.nodeEnv,
+});
 const prisma = createPrismaClient(config.databaseUrl);
 
 try {

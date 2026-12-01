@@ -47,7 +47,10 @@ describe("PIN hasher", () => {
     "other$1024$8$1$c2FsdA$aGFzaA",
     "scrypt$abc$8$1$c2FsdA$aGFzaA",
     "scrypt$1024$8$1$$",
-  ])("returns false, without throwing, for the stored value %j", async (bad) => {
-    expect(await hasher.verify("4821", bad)).toBe(false);
-  });
+  ])(
+    "returns false, without throwing, for the stored value %j",
+    async (bad) => {
+      expect(await hasher.verify("4821", bad)).toBe(false);
+    },
+  );
 });

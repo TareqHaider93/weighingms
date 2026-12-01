@@ -38,8 +38,15 @@ function parseInteger(
     return fallback;
   }
   const value = Number(raw);
-  if (raw.trim() === "" || !Number.isInteger(value) || value < min || value > max) {
-    problems.push(`${name} must be an integer from ${min.toString()} to ${max.toString()}`);
+  if (
+    raw.trim() === "" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    problems.push(
+      `${name} must be an integer from ${min.toString()} to ${max.toString()}`,
+    );
     return fallback;
   }
   return value;

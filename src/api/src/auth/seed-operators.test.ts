@@ -20,7 +20,9 @@ describe("seedOperators", () => {
       expect(stored?.name).toBe(training.name);
       expect(stored?.active).toBe(true);
       expect(stored?.pinHash).not.toContain(training.pin);
-      expect(await hasher.verify(training.pin, stored?.pinHash ?? "")).toBe(true);
+      expect(await hasher.verify(training.pin, stored?.pinHash ?? "")).toBe(
+        true,
+      );
     }
   });
 

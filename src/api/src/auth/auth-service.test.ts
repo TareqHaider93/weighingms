@@ -194,7 +194,12 @@ describe("authenticate", () => {
     const existing = sessions.all()[0] as NonNullable<
       ReturnType<typeof sessions.all>[number]
     >;
-    await sessions.create({ ...existing, sessionId: "orphan", operatorId: "gone", tokenHash: hashSessionToken("orphan-token") });
+    await sessions.create({
+      ...existing,
+      sessionId: "orphan",
+      operatorId: "gone",
+      tokenHash: hashSessionToken("orphan-token"),
+    });
 
     const error = await failureOf(service.authenticate("orphan-token"));
 

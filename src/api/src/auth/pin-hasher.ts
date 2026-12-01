@@ -47,9 +47,7 @@ function derive(
  * PIN hashing with Node's built-in scrypt, a random salt per PIN, and a constant-time comparison.
  * The cost is stored inside the hash, so it can be raised later without invalidating old hashes.
  */
-export function createPinHasher(
-  options: { cost?: number } = {},
-): PinHasher {
+export function createPinHasher(options: { cost?: number } = {}): PinHasher {
   const cost = options.cost ?? DEFAULT_COST;
 
   return {
