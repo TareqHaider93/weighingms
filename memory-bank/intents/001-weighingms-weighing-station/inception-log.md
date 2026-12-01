@@ -19,9 +19,9 @@ status: in-progress
 |----------|--------|------|
 | Intent (goal, scope, sources, unknowns) | Approved at Checkpoint 1 (2026-12-01T12:21:31Z); document stays `draft` until requirements are elaborated | requirements.md |
 | Requirements (elaborated) | Approved at Checkpoint 2 (2026-12-01T12:36:28Z) | requirements.md |
-| UI Analysis | Not started | (Step 8) |
-| System Context | Not started | system-context.md |
-| Units | Not started | units/{unit-name}/unit-brief.md |
+| UI Analysis | Generated 2026-12-01T12:40:16Z, awaiting your review (workbook Step 8 has no formal gate) | ui-analysis.md |
+| System Context | Generated 2026-12-01T12:43:12Z, awaiting your review | system-context.md |
+| Units | Generated 2026-12-01T12:49:11Z, approved at Checkpoint 3 (2026-12-01T12:50:45Z) | units.md, units/{unit-name}/unit-brief.md |
 | Stories | Not started | units/{unit-name}/stories/*.md |
 | Bolt Plan | Not started | memory-bank/bolts/ |
 
@@ -33,7 +33,7 @@ status: in-progress
 | Non-Functional Requirements | 15 |
 | Decisions (D-1 to D-13) | 13 |
 | Unresolved questions | 13 |
-| Units | 0 |
+| Units | 11 |
 | Stories | 0 |
 | Bolts Planned | 0 |
 
@@ -41,7 +41,17 @@ status: in-progress
 
 | Unit | Stories | Bolts | Priority |
 |------|---------|-------|----------|
-| (none yet) | | | |
+| 001-weighing-rules | ~5 | ~2 | Must |
+| 002-operator-and-audit | ~4 | ~2 | Must |
+| 003-station-configuration | ~4 | ~2 | Must |
+| 004-dummy-services | ~6 | ~4 | Must |
+| 005-orgatex-integration | ~4 | ~2 | Must |
+| 006-device-integration | ~6 | ~4 | Must |
+| 007-ticket-and-printing | ~3 | ~2 | Must |
+| 008-batch-and-recipe | ~4 | ~2 | Must |
+| 009-weighing-session | ~12 | ~7 | Must |
+| 010-supervision-and-reports | ~2 | ~1 | Should |
+| 011-weighingms-weighing-station-ui | ~12 | ~6 | Must |
 
 ## Decision Log
 
@@ -68,6 +78,10 @@ status: in-progress
 | 2026-12-01T12:33:19Z | D-12: completed batches reviewed by opening them from the queue | User answer | Yes |
 | 2026-12-01T12:33:19Z | D-13: overshoot policy deliberately left open until workbook Step 24; recalculation not implemented before then | Workbook Step 24 | Yes (deferral) |
 | 2026-12-01T12:36:28Z | **Checkpoint 2 passed: APPROVE REQUIREMENTS.** 47 FR, 15 NFR, decisions D-1..D-13, assumptions A-1..A-10 (incl. A-4: tare not counted against scale capacity) and unresolved questions UQ-1..UQ-13 approved as written; PR #3 authorized for squash-merge | Human validation of testability, clarity and traceability | Yes |
+| 2026-12-01T12:43:21Z | SC-1: separate Dummy services process behind adapters; the browser talks only to the WeighingMS API | User answer at system context (recommended option) | Yes |
+| 2026-12-01T12:43:21Z | SC-2: Dummy Scale driven from a separate simulator panel and simulator API on the dummy service; no demo controls in the operator UI | User answer at system context (recommended option) | Yes |
+| 2026-12-01T12:49:11Z | U-1: 11 units by capability (not by screen); one primary owner per FR; UI renders others; three deployables (web, API, Dummy services) | Decomposition proposal for Checkpoint 3 | Yes (APPROVE UNITS, 2026-12-01T12:50:45Z) |
+| 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The coding-standard amendment for `src/dummy` was not answered and is **not** applied | Human validation of the 5-item Units checklist | Yes |
 
 ## Scope Changes
 
@@ -79,7 +93,7 @@ status: in-progress
 **Checklist**:
 - [ ] All requirements documented
 - [ ] System context defined
-- [ ] Units decomposed
+- [x] Units decomposed
 - [ ] Stories created for all units
 - [ ] Bolts planned
 - [ ] Human review complete
