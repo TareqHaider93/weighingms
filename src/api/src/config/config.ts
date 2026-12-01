@@ -19,15 +19,19 @@ export interface AppConfig {
   logLevel: LogLevel;
   apiPort: number;
   dummyPort: number;
+  /** Absolute lifetime of an operator session, in minutes. */
+  sessionTtlMinutes: number;
   databaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-function parsePort(
+function parseInteger(
   name: string,
   raw: string | undefined,
   fallback: number,
+  min: number,
+  max: number,
   problems: string[],
 ): number {
   if (raw === undefined) {
@@ -37,13 +41,24 @@ function parsePort(
   if (
     raw.trim() === "" ||
     !Number.isInteger(value) ||
-    value < 1 ||
-    value > 65535
+    value < min ||
+    value > max
   ) {
-    problems.push(`${name} must be an integer from 1 to 65535`);
+    problems.push(
+      `${name} must be an integer from ${min.toString()} to ${max.toString()}`,
+    );
     return fallback;
   }
   return value;
+}
+
+function parsePort(
+  name: string,
+  raw: string | undefined,
+  fallback: number,
+  problems: string[],
+): number {
+  return parseInteger(name, raw, fallback, 1, 65535, problems);
 }
 
 function parseChoice<T extends string>(
@@ -87,6 +102,14 @@ export function loadConfig(env: Env = process.env): AppConfig {
   );
   const apiPort = parsePort("API_PORT", env["API_PORT"], 4000, problems);
   const dummyPort = parsePort("DUMMY_PORT", env["DUMMY_PORT"], 4100, problems);
+  const sessionTtlMinutes = parseInteger(
+    "SESSION_TTL_MINUTES",
+    env["SESSION_TTL_MINUTES"],
+    480,
+    1,
+    10080,
+    problems,
+  );
 
   const databaseUrl = env["DATABASE_URL"]?.trim() ?? "";
   if (databaseUrl === "") {
@@ -101,5 +124,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     );
   }
 
-  return { nodeEnv, logLevel, apiPort, dummyPort, databaseUrl };
+  return {
+    nodeEnv,
+    logLevel,
+    apiPort,
+    dummyPort,
+    sessionTtlMinutes,
+    databaseUrl,
+  };
 }
