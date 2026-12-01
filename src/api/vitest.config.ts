@@ -17,6 +17,8 @@ export default defineConfig({
         "src/persistence/prisma-client.ts",
         "src/persistence/repository.ts",
         "src/auth/prisma-*.ts",
+        "src/audit/prisma-*.ts",
+        "src/audit/audit-repository.ts",
         "src/auth/operator.ts",
         "src/auth/operator-repository.ts",
         "src/auth/session-repository.ts",

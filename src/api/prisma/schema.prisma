@@ -47,3 +47,24 @@ model Session {
   expiresAt  DateTime
   revoked    Boolean  @default(false)
 }
+
+enum AuditEventType {
+  OVERRIDE
+  ABANDON
+  REPRINT
+  CALIBRATION_BLOCK
+}
+
+// Unit 002. Append-only: AuditEvent is a protected model, so the client refuses update, upsert and delete.
+// `detail` is a small JSON object (at most 8 KB, checked by the audit service) and never holds a PIN or token.
+model AuditEvent {
+  id         String         @id @map("_id")
+  type       AuditEventType
+  actorId    String
+  sessionId  String?
+  detail     Json
+  occurredAt DateTime
+
+  @@index([type, occurredAt])
+  @@index([occurredAt])
+}

@@ -4,6 +4,8 @@ import express, { type Express } from "express";
 import pinoHttp from "pino-http";
 import type { Logger } from "pino";
 
+import { createAuditRouter } from "./audit/audit-routes";
+import type { AuditService } from "./audit/audit-service";
 import { createAuthRouter } from "./auth/auth-routes";
 import type { AuthService } from "./auth/auth-service";
 import { createErrorHandler, notFoundHandler } from "./errors/error-handler";
@@ -15,14 +17,17 @@ export interface AppDependencies {
   healthCheck: () => Promise<HealthStatus>;
   /** When given, the `/auth` routes are mounted. */
   auth?: AuthService;
+  /** When given together with `auth`, the supervisor-only `/audit` route is mounted. */
+  audit?: AuditService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth` and `/audit` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
   healthCheck,
   auth,
+  audit,
 }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -52,6 +57,9 @@ export function createApp({
 
   if (auth) {
     app.use("/auth", createAuthRouter(auth));
+    if (audit) {
+      app.use("/audit", createAuditRouter(auth, audit));
+    }
   }
 
   app.use(notFoundHandler);
