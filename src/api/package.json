@@ -9,7 +9,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "prisma:generate": "prisma generate",
-    "db:push": "prisma db push"
+    "db:push": "prisma db push",
+    "seed:operators": "tsx src/auth/seed-operators-cli.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

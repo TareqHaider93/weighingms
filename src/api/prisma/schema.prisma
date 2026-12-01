@@ -22,3 +22,28 @@ model FoundationProtectedProbe {
   label     String
   createdAt DateTime @default(now())
 }
+
+enum Role {
+  OPERATOR
+  SUPERVISOR
+}
+
+// Unit 002 (operator-and-audit). The id is our own operator id, not a generated one.
+model Operator {
+  id      String  @id @map("_id")
+  name    String
+  badgeId String  @unique
+  role    Role
+  pinHash String
+  active  Boolean
+}
+
+// Only the hash of the session token is stored, never the token.
+model Session {
+  id         String   @id @map("_id")
+  tokenHash  String   @unique
+  operatorId String
+  issuedAt   DateTime
+  expiresAt  DateTime
+  revoked    Boolean  @default(false)
+}
