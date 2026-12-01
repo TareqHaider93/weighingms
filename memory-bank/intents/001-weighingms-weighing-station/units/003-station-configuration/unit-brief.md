@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Station Configuration
@@ -87,11 +87,10 @@ None.
 ### Quality
 - [ ] Unit tests first; 90% on the application layer
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Configuration store, seed data, read and update API |
-| 2 | Simple | Container master and lookup |
+## Planned Bolts
+
+- **005-station-configuration** (Simple): 001-scale-and-rule-configuration, 002-configuration-updates-without-redeploy, 003-default-tolerance-per-scale. Station configuration data: scales, threshold, approaching percentage, default tolerance, updates without redeploy.
+- **006-station-configuration** (Simple): 004-container-master-and-lookup. Container master and lookup with tare.
 
 ## Notes
 Tolerance defaults in the seed (about 0.5%) are placeholders taken from the mockup (A-8).

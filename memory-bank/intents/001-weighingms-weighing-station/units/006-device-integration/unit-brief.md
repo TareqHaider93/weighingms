@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Device Integration (scales and scanner)
@@ -102,13 +102,11 @@ Supporting: FR-24 (gating inputs), FR-08, FR-03, FR-10, FR-41 (scan consumers). 
 ### Quality
 - [ ] Tests against the running dummy; logic unit tests written first
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Scale adapter, live weight stream, tare |
-| 2 | Simple | Stability, unavailability, calibration status |
-| 3 | Simple | Scanner adapter and scan events |
-| 4 | Simple | Device status aggregate |
+## Planned Bolts
+
+- **013-device-integration** (Simple): 001-live-weight-stream, 003-tare-command. Scale adapter: live weight stream and tare.
+- **014-device-integration** (Simple): 002-reading-stability, 004-scale-unavailable-detection, 005-scale-calibration-status. Stability, scale-unavailable detection and calibration status.
+- **015-device-integration** (Simple): 006-scanner-events, 007-device-status-aggregate. Scanner adapter events and the device status aggregate.
 
 ## Notes
 Workbook Step 21 (connect the scale API) lands here.

@@ -5,7 +5,7 @@ intent: 001-weighingms-weighing-station
 status: draft
 priority: should
 created: 2026-12-01T12:56:46Z
-assigned_bolt: null
+assigned_bolt: 033-weighingms-weighing-station-ui
 implemented: false
 ---
 

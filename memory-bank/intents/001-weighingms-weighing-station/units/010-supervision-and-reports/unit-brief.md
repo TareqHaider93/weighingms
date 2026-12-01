@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Supervision and Reports
@@ -78,10 +78,9 @@ None.
 ### Quality
 - [ ] Query logic unit tested first
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Progress view and period report APIs |
+## Planned Bolts
+
+- **032-supervision-and-reports** (Simple): 001-supervisor-progress-view, 002-period-exception-report. Supervisor progress view and period report APIs.
 
 ## Notes
 Should priority; the first unit to cut if scope shrinks.

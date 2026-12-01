@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: WeighingMS Weighing Station UI
@@ -105,15 +105,15 @@ None.
 ### Quality
 - [ ] Logic tests first; Playwright end-to-end suite for the whole workflow
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | App shell, API client, header, status strip, sign-in |
-| 2 | Simple | Batch queue screen |
-| 3 | Simple | Recipe rail and weighing screen (live weight, band, status) |
-| 4 | Simple | Preconditions, confirm, override form, quit, re-tare |
-| 5 | Simple | Completion, ticket, error and degraded states |
-| 6 | Simple | Supervisor views |
+## Planned Bolts
+
+- **019-weighingms-weighing-station-ui** (Simple): 001-app-shell-and-status-strip, 002-operator-sign-in-screen. UI app shell, status strip and sign-in screen.
+- **021-weighingms-weighing-station-ui** (Simple): 003-batch-queue-screen. Batch queue screen, including resume entry.
+- **028-weighingms-weighing-station-ui** (Simple): 004-recipe-rail, 006-live-readout-and-band-bar, 007-status-messages-and-indicators. Recipe rail, live readout with band bar, and status messages and indicators.
+- **029-weighingms-weighing-station-ui** (Simple): 005-weighing-header-and-preconditions, 008-weighing-action-keys, 009-overshoot-panel-and-override-form. Preconditions UI, action keys, overshoot panel and override form.
+- **030-weighingms-weighing-station-ui** (Simple): 010-completion-screen-and-ticket, 011-review-completed-batch. Completion screen, ticket, and review of completed batches.
+- **031-weighingms-weighing-station-ui** (Simple): 012-error-and-degraded-states, 014-accessibility-touch-and-strings. Error and degraded states, and accessibility, touch and strings.
+- **033-weighingms-weighing-station-ui** (Simple): 013-supervisor-screens. Supervisor screens.
 
 ## Notes
 Workbook Steps 19, 20, 22, 23, 28 land here. Requirements with no mockup counterpart need new screens in the mockup's visual language (UI analysis section 14).

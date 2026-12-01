@@ -1,0 +1,87 @@
+---
+id: 003-operator-and-audit
+unit: 002-operator-and-audit
+intent: 001-weighingms-weighing-station
+type: simple-construction-bolt
+status: planned
+stories:
+  - 001-operator-sign-in
+  - 002-role-guard-and-session-expiry
+created: 2026-12-01T13:02:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+
+requires_bolts: []
+enables_bolts: [004-operator-and-audit, 019-weighingms-weighing-station-ui, 020-weighing-session, 032-supervision-and-reports]
+requires_units: []
+blocks: false
+
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 1
+  testing_scope: 2
+---
+
+# Bolt: 003-operator-and-audit
+
+## Overview
+
+Operator sign-in with badge and PIN, sessions and the role guard.
+
+## Objective
+
+Deliver 2 stories of unit `002-operator-and-audit`: operator sign in; role guard and session expiry.
+
+## Stories Included
+
+- **001-operator-sign-in**: operator sign in (Must)
+- **002-role-guard-and-session-expiry**: role guard and session expiry (Must)
+
+## Bolt Type
+
+**Type**: Simple Construction Bolt
+**Definition**: `.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md`
+
+## Stages
+
+- [ ] **1. plan**: Pending -> implementation-plan.md
+- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
+- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+
+## Expected Outcome
+
+- Operator store and seed users
+- sign-in service, token issue and expiry, role guard
+- implementation-plan.md, implementation-walkthrough.md, test-walkthrough.md
+
+## Test Expectations
+
+- Unit tests for the policy; API tests for 401 and 403
+- Written test-first; unit tests for all business logic (coding standard). Per the project rule, tests run only after the plan states it and you approve (Checkpoint 5).
+
+## Dependencies
+
+### Requires
+- None (can start immediately)
+
+### Enables
+- 004-operator-and-audit
+- 019-weighingms-weighing-station-ui
+- 020-weighing-session
+- 032-supervision-and-reports
+
+### Units that must exist
+- None
+
+## Success Criteria
+
+- [ ] All stories implemented and their acceptance criteria met
+- [ ] Tests passing (run only with your approval)
+- [ ] Code reviewed and merged by pull request (one PR per bolt)
+
+## Notes
+
+Build wave 1 (can start first). Workbook steps: Supports Step 25 (operator on records).

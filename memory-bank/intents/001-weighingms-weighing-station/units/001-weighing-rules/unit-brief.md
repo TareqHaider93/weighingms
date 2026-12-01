@@ -6,7 +6,7 @@ default_bolt_type: ddd-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Weighing Rules (shared kernel)
@@ -97,11 +97,10 @@ None.
 ### Quality
 - [ ] Written test-first; reviewed
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | DDD | Quantity and scale profile model; scale selection |
-| 2 | DDD | Tolerance, classification, hints and surplus |
+## Planned Bolts
+
+- **001-weighing-rules** (DDD): 001-quantities-in-milligrams, 002-select-scale-by-target. Model the quantity and scale profile value objects and the automatic scale selection rule.
+- **002-weighing-rules** (DDD): 003-tolerance-and-acceptable-range, 004-classify-weight, 005-hints-and-surplus. Model tolerance, classification, hints and surplus.
 
 ## Notes
 Known limitation (A-4): scale capacity is treated as net of container tare.

@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Dummy Services (training only)
@@ -99,13 +99,12 @@ None.
 ### Quality
 - [ ] API tests for every endpoint; reset is deterministic
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Service skeleton, seed data, Dummy OrgaTEX |
-| 2 | Simple | Dummy Scale and scenarios |
-| 3 | Simple | Dummy Scanner and Dummy Printer |
-| 4 | Simple | Simulator panel and fault injection |
+## Planned Bolts
+
+- **007-dummy-services** (Simple): 001-dummy-services-skeleton, 002-dummy-orgatex-batches-and-recipes, 003-dummy-orgatex-consumption-and-status. Dummy services skeleton and the Dummy OrgaTEX with seed data, consumption and status.
+- **008-dummy-services** (Simple): 004-dummy-scales, 005-dummy-scale-scenarios. Dummy scales (Precision and Heavy-Duty) with streaming readings and scenarios.
+- **009-dummy-services** (Simple): 006-dummy-scanner-and-printer. Dummy scanner (four scan types) and Dummy Printer.
+- **010-dummy-services** (Simple): 007-simulator-panel-and-fault-injection. Simulator panel and fault injection.
 
 ## Notes
 Workbook Steps 16 to 18 (build, seed, curl-test the dummies) are delivered by this unit.

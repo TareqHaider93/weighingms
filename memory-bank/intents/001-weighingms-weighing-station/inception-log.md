@@ -23,7 +23,7 @@ status: in-progress
 | System Context | Generated 2026-12-01T12:43:12Z, awaiting your review | system-context.md |
 | Units | Generated 2026-12-01T12:49:11Z, approved at Checkpoint 3 (2026-12-01T12:50:45Z) | units.md, units/{unit-name}/unit-brief.md |
 | Stories | Generated 2026-12-01T12:57:06Z (67 stories, coverage checks passed), awaiting review at Checkpoint 4 | units/{unit-name}/stories/*.md, memory-bank/story-index.md, stories-coverage.md |
-| Bolt Plan | Not started | memory-bank/bolts/ |
+| Bolt Plan | Generated 2026-12-01T13:02:23Z (33 bolts, validated), awaiting Checkpoint 4 | memory-bank/bolts/{BBB}-{unit-name}/bolt.md |
 
 ## Summary
 
@@ -35,7 +35,7 @@ status: in-progress
 | Unresolved questions | 13 |
 | Units | 11 |
 | Stories | 67 |
-| Bolts Planned | 0 |
+| Bolts Planned | 33 |
 
 ## Units Breakdown
 
@@ -52,6 +52,65 @@ status: in-progress
 | 009-weighing-session | 13 | ~7 | Must |
 | 010-supervision-and-reports | 2 | ~1 | Should |
 | 011-weighingms-weighing-station-ui | 14 | ~6 | Must |
+
+## Bolt Plan
+
+33 bolts, 67 stories (max 4 per bolt). 9 DDD bolts (units 001 and 009), 24 Simple bolts. Bolt ids are a global sequence `{BBB}-{unit-name}` in `memory-bank/bolts/`. **Wave** = earliest build wave; bolts in the same wave have no dependency on each other and can run in parallel worktrees (maximum 3 at once, per the plan).
+
+| Bolt | Type | Stories | Wave | Requires (bolt numbers) |
+|------|------|---------|------|-------------------------|
+| 001-weighing-rules | DDD | 2 | 1 | none |
+| 002-weighing-rules | DDD | 3 | 2 | 001 |
+| 003-operator-and-audit | Simple | 2 | 1 | none |
+| 004-operator-and-audit | Simple | 2 | 2 | 003 |
+| 005-station-configuration | Simple | 3 | 2 | 001 |
+| 006-station-configuration | Simple | 1 | 2 | 001 |
+| 007-dummy-services | Simple | 3 | 2 | 001 |
+| 008-dummy-services | Simple | 2 | 3 | 007 |
+| 009-dummy-services | Simple | 1 | 3 | 007 |
+| 010-dummy-services | Simple | 1 | 4 | 007, 008, 009 |
+| 011-orgatex-integration | Simple | 1 | 3 | 001, 007 |
+| 012-orgatex-integration | Simple | 3 | 4 | 011 |
+| 013-device-integration | Simple | 2 | 4 | 008 |
+| 014-device-integration | Simple | 3 | 5 | 013 |
+| 015-device-integration | Simple | 2 | 5 | 009, 010 |
+| 016-ticket-and-printing | Simple | 3 | 4 | 001, 004, 009 |
+| 017-batch-and-recipe | Simple | 2 | 4 | 001, 011 |
+| 018-batch-and-recipe | Simple | 2 | 6 | 015, 017 |
+| 019-weighingms-weighing-station-ui | Simple | 2 | 6 | 003, 015 |
+| 020-weighing-session | DDD | 2 | 7 | 001, 003, 012, 018 |
+| 021-weighingms-weighing-station-ui | Simple | 1 | 8 | 017, 018, 019, 020 |
+| 022-weighing-session | DDD | 4 | 8 | 001, 002, 006, 014, 015, 020 |
+| 023-weighing-session | DDD | 2 | 9 | 004, 020, 022 |
+| 024-weighing-session | DDD | 1 | 9 | 004, 022 |
+| 025-weighing-session | DDD | 1 | 9 | 002, 022 |
+| 026-weighing-session | DDD | 2 | 10 | 012, 016, 023 |
+| 027-weighing-session | DDD | 1 | 10 | 020, 023 |
+| 028-weighingms-weighing-station-ui | Simple | 3 | 8 | 001, 002, 013, 014, 020 |
+| 029-weighingms-weighing-station-ui | Simple | 3 | 10 | 013, 022, 023, 024, 025, 028 |
+| 030-weighingms-weighing-station-ui | Simple | 2 | 11 | 012, 016, 021, 026 |
+| 031-weighingms-weighing-station-ui | Simple | 2 | 9 | 012, 014, 016, 021 |
+| 032-supervision-and-reports | Simple | 2 | 11 | 003, 004, 024, 026 |
+| 033-weighingms-weighing-station-ui | Simple | 1 | 12 | 032 |
+
+### Waves
+
+- Wave 1: 001-weighing-rules, 003-operator-and-audit
+- Wave 2: 002-weighing-rules, 004-operator-and-audit, 005-station-configuration, 006-station-configuration, 007-dummy-services
+- Wave 3: 008-dummy-services, 009-dummy-services, 011-orgatex-integration
+- Wave 4: 010-dummy-services, 012-orgatex-integration, 013-device-integration, 016-ticket-and-printing, 017-batch-and-recipe
+- Wave 5: 014-device-integration, 015-device-integration
+- Wave 6: 018-batch-and-recipe, 019-weighingms-weighing-station-ui
+- Wave 7: 020-weighing-session
+- Wave 8: 021-weighingms-weighing-station-ui, 022-weighing-session, 028-weighingms-weighing-station-ui
+- Wave 9: 023-weighing-session, 024-weighing-session, 025-weighing-session, 031-weighingms-weighing-station-ui
+- Wave 10: 026-weighing-session, 027-weighing-session, 029-weighingms-weighing-station-ui
+- Wave 11: 030-weighingms-weighing-station-ui, 032-supervision-and-reports
+- Wave 12: 033-weighingms-weighing-station-ui
+
+Critical path: 001 -> 002 -> 006/005 -> 020 -> 022 -> 023 -> 026 -> 030 (weighing rules, session, completion, completion screen).
+
+Bolt 025 (overshoot) needs your workbook Step 24 decision before its first stage; any recovery policy beyond blocking is a follow-up bolt (D-13).
 
 ## Decision Log
 
@@ -84,6 +143,7 @@ status: in-progress
 | 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The `src/dummy` question was answered afterwards (see U-2) | Human validation of the 5-item Units checklist | Yes |
 | 2026-12-01T12:52:03Z | U-2: the Dummy services live in a `dummy-services` folder inside `src/api` with their own entry point (separate process, own port); no `src/dummy` package; coding standard unchanged | User answer after Checkpoint 3 | Yes |
 | 2026-12-01T12:57:06Z | ST-1: 67 stories (58 Must, 9 Should), one file per story, generated from structured definitions and verified by script: all 47 FRs, DUM-1..6 and all 15 mockup UI elements covered; no dependency cycles | Workbook Step 11 | Pending (review at Checkpoint 4) |
+| 2026-12-01T13:02:23Z | BP-1: 33 bolts grouped by unit and story dependency; DDD for units 001 and 009, Simple for the rest; build waves computed from dependencies; overshoot bolt 025 waits for the Step 24 decision | Workbook Step 12; validated by script (every story in exactly one bolt, no cycles, ids in dependency order) | Pending (review at Checkpoint 4) |
 
 ## Scope Changes
 
@@ -97,7 +157,7 @@ status: in-progress
 - [ ] System context defined
 - [x] Units decomposed
 - [x] Stories created for all units
-- [ ] Bolts planned
+- [x] Bolts planned
 - [ ] Human review complete
 
 ## Next Steps
@@ -108,4 +168,4 @@ status: in-progress
 
 ## Dependencies
 
-(to be defined when units are decomposed)
+See the Bolt Plan section (waves) and `units.md` (unit tiers).

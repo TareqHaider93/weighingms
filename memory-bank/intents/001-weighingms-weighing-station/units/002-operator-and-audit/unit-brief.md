@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:56:46Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Operator and Audit
@@ -90,11 +90,10 @@ None (training uses seeded users).
 ### Quality
 - [ ] Unit tests for every business rule, written first; 90% on the application layer
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Operator store, PIN hashing, sign-in, session, role guard |
-| 2 | Simple | Audit event store and supervisor authorisation |
+## Planned Bolts
+
+- **003-operator-and-audit** (Simple): 001-operator-sign-in, 002-role-guard-and-session-expiry. Operator sign-in with badge and PIN, sessions and the role guard.
+- **004-operator-and-audit** (Simple): 003-supervisor-authorization, 004-audit-event-trail. Supervisor re-authorisation and the immutable audit trail.
 
 ## Notes
 Judgment call: could be DDD if the PIN and session policy grows (lockout, shifts).
