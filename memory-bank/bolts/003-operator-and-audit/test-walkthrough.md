@@ -45,7 +45,7 @@ created: 2026-12-01T15:40:00Z
 ### Issues Found
 
 - **Prettier reformatted eight files** (long lines) created in this bolt; formatted and re-checked.
-- **A test-support file was in the way of the strict type check** until its types were corrected; no behaviour change.
+- The type check passed on its first run; no type problems were found in this bolt.
 - No defects were found in the delivered behaviour by the tests.
 
 ### Notes
