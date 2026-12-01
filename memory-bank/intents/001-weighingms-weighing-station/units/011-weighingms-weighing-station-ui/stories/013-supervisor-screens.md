@@ -2,7 +2,7 @@
 id: 013-supervisor-screens
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 033-weighingms-weighing-station-ui

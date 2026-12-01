@@ -2,7 +2,7 @@
 id: 005-scale-calibration-status
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 014-device-integration

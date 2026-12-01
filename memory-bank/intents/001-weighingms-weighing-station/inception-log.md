@@ -1,8 +1,8 @@
 ---
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T12:19:08Z
-completed: null
-status: in-progress
+completed: 2026-12-01T13:04:05Z
+status: complete
 ---
 
 # Inception Log: weighingms-weighing-station
@@ -23,7 +23,7 @@ status: in-progress
 | System Context | Generated 2026-12-01T12:43:12Z, awaiting your review | system-context.md |
 | Units | Generated 2026-12-01T12:49:11Z, approved at Checkpoint 3 (2026-12-01T12:50:45Z) | units.md, units/{unit-name}/unit-brief.md |
 | Stories | Generated 2026-12-01T12:57:06Z (67 stories, coverage checks passed), awaiting review at Checkpoint 4 | units/{unit-name}/stories/*.md, memory-bank/story-index.md, stories-coverage.md |
-| Bolt Plan | Generated 2026-12-01T13:02:23Z (33 bolts, validated), awaiting Checkpoint 4 | memory-bank/bolts/{BBB}-{unit-name}/bolt.md |
+| Bolt Plan | Generated 2026-12-01T13:02:23Z (33 bolts, validated), approved at Checkpoint 4 (2026-12-01T13:04:05Z) | memory-bank/bolts/{BBB}-{unit-name}/bolt.md |
 
 ## Summary
 
@@ -142,8 +142,9 @@ Bolt 025 (overshoot) needs your workbook Step 24 decision before its first stage
 | 2026-12-01T12:49:11Z | U-1: 11 units by capability (not by screen); one primary owner per FR; UI renders others; three deployables (web, API, Dummy services) | Decomposition proposal for Checkpoint 3 | Yes (APPROVE UNITS, 2026-12-01T12:50:45Z) |
 | 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The `src/dummy` question was answered afterwards (see U-2) | Human validation of the 5-item Units checklist | Yes |
 | 2026-12-01T12:52:03Z | U-2: the Dummy services live in a `dummy-services` folder inside `src/api` with their own entry point (separate process, own port); no `src/dummy` package; coding standard unchanged | User answer after Checkpoint 3 | Yes |
-| 2026-12-01T12:57:06Z | ST-1: 67 stories (58 Must, 9 Should), one file per story, generated from structured definitions and verified by script: all 47 FRs, DUM-1..6 and all 15 mockup UI elements covered; no dependency cycles | Workbook Step 11 | Pending (review at Checkpoint 4) |
-| 2026-12-01T13:02:23Z | BP-1: 33 bolts grouped by unit and story dependency; DDD for units 001 and 009, Simple for the rest; build waves computed from dependencies; overshoot bolt 025 waits for the Step 24 decision | Workbook Step 12; validated by script (every story in exactly one bolt, no cycles, ids in dependency order) | Pending (review at Checkpoint 4) |
+| 2026-12-01T12:57:06Z | ST-1: 67 stories (58 Must, 9 Should), one file per story, generated from structured definitions and verified by script: all 47 FRs, DUM-1..6 and all 15 mockup UI elements covered; no dependency cycles | Workbook Step 11 | Yes (APPROVE STORIES AND BOLT PLAN, 2026-12-01T13:04:05Z) |
+| 2026-12-01T13:02:23Z | BP-1: 33 bolts grouped by unit and story dependency; DDD for units 001 and 009, Simple for the rest; build waves computed from dependencies; overshoot bolt 025 waits for the Step 24 decision | Workbook Step 12; validated by script (every story in exactly one bolt, no cycles, ids in dependency order) | Yes (APPROVE STORIES AND BOLT PLAN, 2026-12-01T13:04:05Z) |
+| 2026-12-01T13:04:05Z | **Checkpoint 4 passed: APPROVE STORIES AND BOLT PLAN.** 67 stories and 33 bolts approved as written; PR #5 authorized for squash-merge. The system context was reviewed in the PR of Checkpoint 3 (APPROVE UNITS) but was not confirmed separately; confirmation is requested | Human validation of stories and bolt plan | Yes |
 
 ## Scope Changes
 
@@ -158,7 +159,7 @@ Bolt 025 (overshoot) needs your workbook Step 24 decision before its first stage
 - [x] Units decomposed
 - [x] Stories created for all units
 - [x] Bolts planned
-- [ ] Human review complete
+- [x] Human review complete (system context: confirmation requested)
 
 ## Next Steps
 

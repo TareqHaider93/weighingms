@@ -2,7 +2,7 @@
 id: 005-hints-and-surplus
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 002-weighing-rules

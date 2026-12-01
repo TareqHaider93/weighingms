@@ -2,7 +2,7 @@
 id: 001-operator-sign-in
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 003-operator-and-audit

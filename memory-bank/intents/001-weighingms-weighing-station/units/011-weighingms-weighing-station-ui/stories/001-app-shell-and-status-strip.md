@@ -2,7 +2,7 @@
 id: 001-app-shell-and-status-strip
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 019-weighingms-weighing-station-ui

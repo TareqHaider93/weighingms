@@ -2,7 +2,7 @@
 id: 013-resume-interrupted-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 027-weighing-session

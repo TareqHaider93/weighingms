@@ -2,7 +2,7 @@
 id: 001-batch-queue-listing
 unit: 008-batch-and-recipe
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 017-batch-and-recipe

@@ -2,7 +2,7 @@
 id: 005-dummy-scale-scenarios
 unit: 004-dummy-services
 intent: 001-weighingms-weighing-station
-status: draft
+status: ready
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 008-dummy-services
