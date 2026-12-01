@@ -18,7 +18,7 @@ status: in-progress
 | Artifact | Status | File |
 |----------|--------|------|
 | Intent (goal, scope, sources, unknowns) | Approved at Checkpoint 1 (2026-12-01T12:21:31Z); document stays `draft` until requirements are elaborated | requirements.md |
-| Requirements (elaborated) | Not started | requirements.md |
+| Requirements (elaborated) | Approved at Checkpoint 2 (2026-12-01T12:36:28Z) | requirements.md |
 | UI Analysis | Not started | (Step 8) |
 | System Context | Not started | system-context.md |
 | Units | Not started | units/{unit-name}/unit-brief.md |
@@ -29,8 +29,10 @@ status: in-progress
 
 | Metric | Count |
 |--------|-------|
-| Functional Requirements | 0 |
-| Non-Functional Requirements | 0 |
+| Functional Requirements | 47 |
+| Non-Functional Requirements | 15 |
+| Decisions (D-1 to D-13) | 13 |
+| Unresolved questions | 13 |
 | Units | 0 |
 | Stories | 0 |
 | Bolts Planned | 0 |
@@ -52,6 +54,20 @@ status: in-progress
 | 2026-12-01T12:19:08Z | Follow the workbook's checkpoints (Intent, Requirements, Units, Bolt plan) instead of the installed specs.md auto-continue from context to bolt plan | Workbook Rule 4: never bypass checkpoints. Stopping more often is allowed by specs.md | Yes (confirmed by APPROVE INTENT) |
 | 2026-12-01T12:19:08Z | Project standards defined: TypeScript, React (Vite), Express, MongoDB with Prisma, badge+PIN auth, Docker Compose, pnpm, TDD with Vitest and Playwright | See `memory-bank/standards/` | Yes |
 | 2026-12-01T12:21:31Z | **Checkpoint 1 passed: APPROVE INTENT.** Intent approved as written; PR #2 authorized for squash-merge | Human validation of the 7-item Intent checklist | Yes |
+| 2026-12-01T12:33:19Z | D-1: integer mg internally, always kg on screen, decimals follow scale resolution; scales named Precision Scale and Heavy-Duty Scale | User answer at Requirements Checkpoint 1 (kg display); decimals derived | Yes (decimals: assumption A-3) |
+| 2026-12-01T12:33:19Z | D-2: scale chosen from net target (<= 3.000 kg Precision, above Heavy-Duty); capacity assumed net | User answer; known edge case recorded as A-4 | Yes |
+| 2026-12-01T12:33:19Z | D-3: tolerance from recipe, else configurable default per scale; symmetric and inclusive | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-4: results UNDER / ACCEPTABLE / OVER plus hints Target achieved and Approaching | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-5: free component choice with suggested next | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-6: list all batches, select only RELEASED or WEIGHING | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-7: out-of-tolerance only via supervisor override (fresh PIN and reason), result OVERRIDDEN | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-8: OrgaTEX down at completion: complete locally, write-back PENDING, idempotent retry | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-9: scanner supports batch card, dyestuff barcode, operator badge, container tag | User answer (all four selected) | Yes |
+| 2026-12-01T12:33:19Z | D-10: lot and container proposed by the system, operator confirms | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-11: extras in: ticket reprint, resume batch, calibration status, supervisor view and reports. Deferred: full offline queue, multi-language, History screen, audit export | User selected all four optional extras; offline queue and others not selected | Yes |
+| 2026-12-01T12:33:19Z | D-12: completed batches reviewed by opening them from the queue | User answer | Yes |
+| 2026-12-01T12:33:19Z | D-13: overshoot policy deliberately left open until workbook Step 24; recalculation not implemented before then | Workbook Step 24 | Yes (deferral) |
+| 2026-12-01T12:36:28Z | **Checkpoint 2 passed: APPROVE REQUIREMENTS.** 47 FR, 15 NFR, decisions D-1..D-13, assumptions A-1..A-10 (incl. A-4: tare not counted against scale capacity) and unresolved questions UQ-1..UQ-13 approved as written; PR #3 authorized for squash-merge | Human validation of testability, clarity and traceability | Yes |
 
 ## Scope Changes
 
@@ -71,7 +87,8 @@ status: in-progress
 ## Next Steps
 
 1. ~~Checkpoint 1: review and approve this Intent (`APPROVE INTENT`)~~ done 2026-12-01T12:21:31Z
-2. Step 7: elaborate requirements (Checkpoint 2)
+2. ~~Step 7: requirements elaborated; Checkpoint 2 (`APPROVE REQUIREMENTS`)~~ done 2026-12-01T12:36:28Z
+3. Step 8: UI analysis; Step 9: system context; Step 10: units (Checkpoint 3)
 
 ## Dependencies
 
