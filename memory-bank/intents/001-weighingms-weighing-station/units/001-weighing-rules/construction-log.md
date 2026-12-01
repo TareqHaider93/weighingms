@@ -29,3 +29,4 @@ last_updated: 2026-12-01T15:22:00Z
 | 2026-12-01T15:18:44Z | 001-weighing-rules | stage-complete | test -> done (Stage 5 approved) |
 | 2026-12-01T15:18:44Z | 001-weighing-rules | completed | All 5 stages done (ADR optional stage included); stories 001 and 002 complete |
 | 2026-12-01T15:22:00Z | 002-weighing-rules | started | Stage 1: model (domain model) |
+| 2026-12-01T15:40:00Z | 002-weighing-rules | stage-complete | model -> design (domain model approved; ADR-2 basis points proposed for Stage 3) |

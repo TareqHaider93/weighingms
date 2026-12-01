@@ -11,8 +11,8 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T15:22:00Z
 completed: null
-current_stage: model
-stages_completed: []
+current_stage: design
+stages_completed: [model]
 
 requires_bolts: [001-weighing-rules]
 enables_bolts: [022-weighing-session, 025-weighing-session, 028-weighingms-weighing-station-ui]
