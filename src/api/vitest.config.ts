@@ -8,13 +8,19 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      // main.ts (process wiring), prisma-client.ts (needs the generated client) and repository.ts (types only)
-      // are covered by the Docker-based tests instead.
+      // main.ts (process wiring), the Prisma-backed repositories (need the generated client), type-only files,
+      // test support and the seed command line are covered by the Docker-based tests or have no logic to test.
       exclude: [
         "src/**/*.test.ts",
+        "src/**/testing/**",
         "src/main.ts",
         "src/persistence/prisma-client.ts",
         "src/persistence/repository.ts",
+        "src/auth/prisma-*.ts",
+        "src/auth/operator.ts",
+        "src/auth/operator-repository.ts",
+        "src/auth/session-repository.ts",
+        "src/auth/seed-operators-cli.ts",
       ],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
     },

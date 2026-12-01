@@ -26,6 +26,7 @@ describe("loadConfig", () => {
       logLevel: "info",
       apiPort: 4000,
       dummyPort: 4100,
+      sessionTtlMinutes: 480,
       databaseUrl: DATABASE_URL,
     });
   });
@@ -36,6 +37,7 @@ describe("loadConfig", () => {
       LOG_LEVEL: "warn",
       API_PORT: "5000",
       DUMMY_PORT: "5100",
+      SESSION_TTL_MINUTES: "60",
       DATABASE_URL,
     });
 
@@ -44,9 +46,19 @@ describe("loadConfig", () => {
       logLevel: "warn",
       apiPort: 5000,
       dummyPort: 5100,
+      sessionTtlMinutes: 60,
       databaseUrl: DATABASE_URL,
     });
   });
+
+  it.each(["0", "-5", "abc", "1.5", "", "100000"])(
+    "rejects the session lifetime %j",
+    (value) => {
+      expect(problemsOf({ DATABASE_URL, SESSION_TTL_MINUTES: value })).toEqual([
+        expect.stringContaining("SESSION_TTL_MINUTES"),
+      ]);
+    },
+  );
 
   it("rejects a missing database URL with a CONFIG_INVALID error", () => {
     expect(() => loadConfig({})).toThrow(AppError);
