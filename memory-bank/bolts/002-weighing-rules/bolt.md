@@ -3,15 +3,15 @@ id: 002-weighing-rules
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 003-tolerance-and-acceptable-range
   - 004-classify-weight
   - 005-hints-and-surplus
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-01T15:22:00Z
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 
 requires_bolts: [001-weighing-rules]
