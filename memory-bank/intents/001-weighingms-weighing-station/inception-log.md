@@ -69,6 +69,7 @@ status: in-progress
 | 2026-12-01T12:33:19Z | D-13: overshoot policy deliberately left open until workbook Step 24; recalculation not implemented before then | Workbook Step 24 | Yes (deferral) |
 | 2026-12-01T12:36:28Z | **Checkpoint 2 passed: APPROVE REQUIREMENTS.** 47 FR, 15 NFR, decisions D-1..D-13, assumptions A-1..A-10 (incl. A-4: tare not counted against scale capacity) and unresolved questions UQ-1..UQ-13 approved as written; PR #3 authorized for squash-merge | Human validation of testability, clarity and traceability | Yes |
 | 2026-12-01T12:43:21Z | SC-1: separate Dummy services process behind adapters; the browser talks only to the WeighingMS API | User answer at system context (recommended option) | Yes || 2026-12-01T12:43:21Z | SC-2: Dummy Scale driven from a separate simulator panel and simulator API on the dummy service; no demo controls in the operator UI | User answer at system context (recommended option) | Yes |
+| 2026-12-01T12:43:21Z | SC-2: Dummy Scale driven from a separate simulator panel and simulator API on the dummy service; no demo controls in the operator UI | User answer at system context (recommended option) | Yes |
 
 ## Scope Changes
 
