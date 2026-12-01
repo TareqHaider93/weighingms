@@ -14,9 +14,14 @@ describe("checkDatabaseHealth", () => {
   });
 
   it("reports unavailable with a reason when the ping fails", async () => {
-    const result = await checkDatabaseHealth(() => Promise.reject(new Error("connection refused")));
+    const result = await checkDatabaseHealth(() =>
+      Promise.reject(new Error("connection refused")),
+    );
 
-    expect(result).toEqual({ status: "unavailable", reason: "connection refused" });
+    expect(result).toEqual({
+      status: "unavailable",
+      reason: "connection refused",
+    });
   });
 
   it("reports unavailable for a failure that is not an Error", async () => {
@@ -31,6 +36,9 @@ describe("checkDatabaseHealth", () => {
 
     await vi.advanceTimersByTimeAsync(60);
 
-    expect(await pending).toEqual({ status: "unavailable", reason: "timed out after 50 ms" });
+    expect(await pending).toEqual({
+      status: "unavailable",
+      reason: "timed out after 50 ms",
+    });
   });
 });

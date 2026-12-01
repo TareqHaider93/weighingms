@@ -3,7 +3,10 @@ dist
 coverage
 generated
 pnpm-lock.yaml
+pnpm-workspace.yaml
 .specsmd
 .claude
 docs
 memory-bank
+evidence
+Workbook for claude.md

@@ -23,7 +23,10 @@ export class AppError extends Error {
   readonly details: Readonly<Record<string, unknown>>;
 
   constructor(code: string, message: string, options: AppErrorOptions = {}) {
-    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    super(
+      message,
+      options.cause === undefined ? undefined : { cause: options.cause },
+    );
     this.name = "AppError";
     this.code = code;
     this.status = options.status ?? 500;
@@ -31,7 +34,13 @@ export class AppError extends Error {
   }
 
   toResponse(): ErrorResponse {
-    return { error: { code: this.code, message: this.message, details: { ...this.details } } };
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        details: { ...this.details },
+      },
+    };
   }
 }
 

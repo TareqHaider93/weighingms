@@ -28,7 +28,13 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/*.test.ts", "**/*.test.tsx", "tests/**", "**/*.config.ts", "**/*.config.mjs"],
+    files: [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "tests/**",
+      "**/*.config.ts",
+      "**/*.config.mjs",
+    ],
     rules: { "no-console": "off" },
   },
   {

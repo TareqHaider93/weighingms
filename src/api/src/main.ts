@@ -12,13 +12,17 @@ import { createPrismaClient } from "./persistence/prisma-client";
 loadEnvFile({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
 
 const config = loadConfig();
-const logger = createLogger({ level: config.logLevel, nodeEnv: config.nodeEnv });
+const logger = createLogger({
+  level: config.logLevel,
+  nodeEnv: config.nodeEnv,
+});
 const prisma = createPrismaClient(config.databaseUrl);
 
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
-  healthCheck: () => checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
+  healthCheck: () =>
+    checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
 });
 
 const server = app.listen(config.apiPort, () => {

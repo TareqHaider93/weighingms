@@ -14,13 +14,21 @@ export const BLOCKED_OPERATIONS = [
  * Confirmed weighing records are immutable (BRD DR-02): a correction is a new record that references the original.
  * Raw database commands are not covered by this guard, so repositories must never expose them.
  */
-export function assertMutationAllowed(model: string, operation: string, protectedModels: ReadonlySet<string>): void {
+export function assertMutationAllowed(
+  model: string,
+  operation: string,
+  protectedModels: ReadonlySet<string>,
+): void {
   const blocked: readonly string[] = BLOCKED_OPERATIONS;
   if (protectedModels.has(model) && blocked.includes(operation)) {
-    throw new AppError("RECORD_IMMUTABLE", "Confirmed records cannot be changed or deleted", {
-      status: 409,
-      details: { model, operation },
-    });
+    throw new AppError(
+      "RECORD_IMMUTABLE",
+      "Confirmed records cannot be changed or deleted",
+      {
+        status: 409,
+        details: { model, operation },
+      },
+    );
   }
 }
 
@@ -32,12 +40,19 @@ interface QueryHookArguments {
 }
 
 /** A Prisma client extension (`client.$extends(...)`) that applies the guard to every model operation. */
-export function createProtectedRecordsExtension(protectedModels: ReadonlySet<string>) {
+export function createProtectedRecordsExtension(
+  protectedModels: ReadonlySet<string>,
+) {
   return {
     name: "protected-records",
     query: {
       $allModels: {
-        async $allOperations({ model, operation, args, query }: QueryHookArguments): Promise<unknown> {
+        async $allOperations({
+          model,
+          operation,
+          args,
+          query,
+        }: QueryHookArguments): Promise<unknown> {
           assertMutationAllowed(model, operation, protectedModels);
           return query(args);
         },

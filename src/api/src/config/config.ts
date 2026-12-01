@@ -1,7 +1,15 @@
 import { AppError } from "@weighingms/shared";
 
 export const NODE_ENVIRONMENTS = ["development", "test", "production"] as const;
-export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
+export const LOG_LEVELS = [
+  "fatal",
+  "error",
+  "warn",
+  "info",
+  "debug",
+  "trace",
+  "silent",
+] as const;
 
 export type NodeEnvironment = (typeof NODE_ENVIRONMENTS)[number];
 export type LogLevel = (typeof LOG_LEVELS)[number];
@@ -16,12 +24,22 @@ export interface AppConfig {
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-function parsePort(name: string, raw: string | undefined, fallback: number, problems: string[]): number {
+function parsePort(
+  name: string,
+  raw: string | undefined,
+  fallback: number,
+  problems: string[],
+): number {
   if (raw === undefined) {
     return fallback;
   }
   const value = Number(raw);
-  if (raw.trim() === "" || !Number.isInteger(value) || value < 1 || value > 65535) {
+  if (
+    raw.trim() === "" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 65535
+  ) {
     problems.push(`${name} must be an integer from 1 to 65535`);
     return fallback;
   }
@@ -53,8 +71,20 @@ function parseChoice<T extends string>(
 export function loadConfig(env: Env = process.env): AppConfig {
   const problems: string[] = [];
 
-  const nodeEnv = parseChoice("NODE_ENV", env["NODE_ENV"], NODE_ENVIRONMENTS, "development", problems);
-  const logLevel = parseChoice("LOG_LEVEL", env["LOG_LEVEL"], LOG_LEVELS, "info", problems);
+  const nodeEnv = parseChoice(
+    "NODE_ENV",
+    env["NODE_ENV"],
+    NODE_ENVIRONMENTS,
+    "development",
+    problems,
+  );
+  const logLevel = parseChoice(
+    "LOG_LEVEL",
+    env["LOG_LEVEL"],
+    LOG_LEVELS,
+    "info",
+    problems,
+  );
   const apiPort = parsePort("API_PORT", env["API_PORT"], 4000, problems);
   const dummyPort = parsePort("DUMMY_PORT", env["DUMMY_PORT"], 4100, problems);
 
@@ -64,7 +94,11 @@ export function loadConfig(env: Env = process.env): AppConfig {
   }
 
   if (problems.length > 0) {
-    throw new AppError("CONFIG_INVALID", "The environment configuration is invalid", { details: { problems } });
+    throw new AppError(
+      "CONFIG_INVALID",
+      "The environment configuration is invalid",
+      { details: { problems } },
+    );
   }
 
   return { nodeEnv, logLevel, apiPort, dummyPort, databaseUrl };

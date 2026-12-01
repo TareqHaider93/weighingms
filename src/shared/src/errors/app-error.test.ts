@@ -4,7 +4,10 @@ import { AppError, isAppError } from "./app-error";
 
 describe("AppError", () => {
   it("is an Error that carries a code and a message", () => {
-    const error = new AppError("WEIGHT_OUT_OF_TOLERANCE", "Weight is outside the acceptable range");
+    const error = new AppError(
+      "WEIGHT_OUT_OF_TOLERANCE",
+      "Weight is outside the acceptable range",
+    );
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("AppError");
@@ -36,7 +39,11 @@ describe("AppError", () => {
     });
 
     expect(error.toResponse()).toEqual({
-      error: { code: "BATCH_NOT_RELEASED", message: "Not released", details: { batchId: "B-24188" } },
+      error: {
+        code: "BATCH_NOT_RELEASED",
+        message: "Not released",
+        details: { batchId: "B-24188" },
+      },
     });
   });
 
@@ -60,7 +67,10 @@ describe("AppError", () => {
 
   it("keeps the cause", () => {
     const cause = new Error("database down");
-    const error = new AppError("DB_UNAVAILABLE", "Database unavailable", { status: 503, cause });
+    const error = new AppError("DB_UNAVAILABLE", "Database unavailable", {
+      status: 503,
+      cause,
+    });
 
     expect(error.cause).toBe(cause);
   });
@@ -76,7 +86,9 @@ describe("isAppError", () => {
   });
 
   it("does not recognise a look-alike object or a non-object", () => {
-    expect(isAppError({ code: "X", message: "x", status: 500, details: {} })).toBe(false);
+    expect(
+      isAppError({ code: "X", message: "x", status: 500, details: {} }),
+    ).toBe(false);
     expect(isAppError(null)).toBe(false);
     expect(isAppError("AppError")).toBe(false);
   });

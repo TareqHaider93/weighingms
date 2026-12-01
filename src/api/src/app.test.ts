@@ -16,7 +16,11 @@ function build(health: HealthStatus) {
     },
   });
   const logger = createLogger({ level: "info", nodeEnv: "test", destination });
-  const app = createApp({ logger, exposeStack: false, healthCheck: () => Promise.resolve(health) });
+  const app = createApp({
+    logger,
+    exposeStack: false,
+    healthCheck: () => Promise.resolve(health),
+  });
   return { app, output: () => chunks.join("") };
 }
 
@@ -27,16 +31,26 @@ describe("createApp", () => {
     const response = await request(app).get("/health");
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: "ok", checkedAt: expect.any(String) });
+    expect(response.body).toEqual({
+      status: "ok",
+      checkedAt: expect.any(String),
+    });
   });
 
   it("GET /health answers 503 and unavailable with the reason when the database is down", async () => {
-    const { app } = build({ status: "unavailable", reason: "connection refused" });
+    const { app } = build({
+      status: "unavailable",
+      reason: "connection refused",
+    });
 
     const response = await request(app).get("/health");
 
     expect(response.status).toBe(503);
-    expect(response.body).toEqual({ status: "unavailable", reason: "connection refused", checkedAt: expect.any(String) });
+    expect(response.body).toEqual({
+      status: "unavailable",
+      reason: "connection refused",
+      checkedAt: expect.any(String),
+    });
   });
 
   it("answers an unknown route with the standard NOT_FOUND error", async () => {
@@ -46,7 +60,11 @@ describe("createApp", () => {
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
-      error: { code: "NOT_FOUND", message: "Route not found", details: { method: "GET", path: "/nope" } },
+      error: {
+        code: "NOT_FOUND",
+        message: "Route not found",
+        details: { method: "GET", path: "/nope" },
+      },
     });
   });
 
@@ -54,7 +72,9 @@ describe("createApp", () => {
     const { app } = build({ status: "ok" });
 
     const generated = await request(app).get("/health");
-    const supplied = await request(app).get("/health").set("x-request-id", "req-42");
+    const supplied = await request(app)
+      .get("/health")
+      .set("x-request-id", "req-42");
 
     expect(generated.headers["x-request-id"]).toEqual(expect.any(String));
     expect(supplied.headers["x-request-id"]).toBe("req-42");
@@ -63,7 +83,9 @@ describe("createApp", () => {
   it("logs each request with method, url, status and duration, without secrets", async () => {
     const { app, output } = build({ status: "ok" });
 
-    await request(app).get("/health").set("Authorization", "Bearer super-secret-token");
+    await request(app)
+      .get("/health")
+      .set("Authorization", "Bearer super-secret-token");
 
     const text = output();
     expect(text).toContain('"method":"GET"');

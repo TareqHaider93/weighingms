@@ -14,7 +14,11 @@ export interface AppDependencies {
 }
 
 /** Builds the Express app: request logging with a request id, `GET /health`, and the standard error responses. */
-export function createApp({ logger, exposeStack, healthCheck }: AppDependencies): Express {
+export function createApp({
+  logger,
+  exposeStack,
+  healthCheck,
+}: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
 
@@ -23,7 +27,10 @@ export function createApp({ logger, exposeStack, healthCheck }: AppDependencies)
       logger,
       genReqId: (req, res) => {
         const supplied = req.headers["x-request-id"];
-        const id = typeof supplied === "string" && supplied !== "" ? supplied : randomUUID();
+        const id =
+          typeof supplied === "string" && supplied !== ""
+            ? supplied
+            : randomUUID();
         res.setHeader("x-request-id", id);
         return id;
       },
@@ -33,7 +40,9 @@ export function createApp({ logger, exposeStack, healthCheck }: AppDependencies)
 
   app.get("/health", async (_req, res) => {
     const health = await healthCheck();
-    res.status(health.status === "ok" ? 200 : 503).json({ ...health, checkedAt: new Date().toISOString() });
+    res
+      .status(health.status === "ok" ? 200 : 503)
+      .json({ ...health, checkedAt: new Date().toISOString() });
   });
 
   app.use(notFoundHandler);

@@ -1,4 +1,8 @@
-import pino, { type DestinationStream, type Logger, type LoggerOptions } from "pino";
+import pino, {
+  type DestinationStream,
+  type Logger,
+  type LoggerOptions,
+} from "pino";
 import pretty from "pino-pretty";
 
 import type { LogLevel, NodeEnvironment } from "../config/config";
@@ -27,7 +31,11 @@ export interface CreateLoggerOptions {
 }
 
 /** Structured JSON logging with redaction; human-readable output in development. */
-export function createLogger({ level, nodeEnv, destination }: CreateLoggerOptions): Logger {
+export function createLogger({
+  level,
+  nodeEnv,
+  destination,
+}: CreateLoggerOptions): Logger {
   const options: LoggerOptions = {
     level,
     redact: { paths: [...REDACT_PATHS], censor: "[Redacted]" },

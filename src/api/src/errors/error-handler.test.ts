@@ -39,14 +39,21 @@ function buildApp(exposeStack: boolean, throwing: () => never) {
 describe("error handler", () => {
   it("maps an AppError to its status and the standard error body", async () => {
     const { app } = buildApp(false, () => {
-      throw new AppError("WEIGHT_OUT_OF_TOLERANCE", "Out of tolerance", { status: 409, details: { actualMg: 94600 } });
+      throw new AppError("WEIGHT_OUT_OF_TOLERANCE", "Out of tolerance", {
+        status: 409,
+        details: { actualMg: 94600 },
+      });
     });
 
     const response = await request(app).get("/boom");
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
-      error: { code: "WEIGHT_OUT_OF_TOLERANCE", message: "Out of tolerance", details: { actualMg: 94600 } },
+      error: {
+        code: "WEIGHT_OUT_OF_TOLERANCE",
+        message: "Out of tolerance",
+        details: { actualMg: 94600 },
+      },
     });
   });
 
@@ -59,7 +66,11 @@ describe("error handler", () => {
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({
-      error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred", details: {} },
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "An unexpected error occurred",
+        details: {},
+      },
     });
     expect(JSON.stringify(response.body)).not.toContain("secret");
   });
@@ -72,12 +83,16 @@ describe("error handler", () => {
     const response = await request(app).get("/boom");
 
     expect(response.status).toBe(500);
-    expect(response.body.error.details.stack).toEqual(expect.stringContaining("boom"));
+    expect(response.body.error.details.stack).toEqual(
+      expect.stringContaining("boom"),
+    );
   });
 
   it("includes the stack for an AppError of status 500 only when exposeStack is true", async () => {
     const { app } = buildApp(true, () => {
-      throw new AppError("DB_UNAVAILABLE", "Database unavailable", { status: 503 });
+      throw new AppError("DB_UNAVAILABLE", "Database unavailable", {
+        status: 503,
+      });
     });
 
     const response = await request(app).get("/boom");

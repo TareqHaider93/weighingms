@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { loadConfig } from "./config";
 
-const DATABASE_URL = "mongodb://localhost:27017/weighingms?replicaSet=rs0&directConnection=true";
+const DATABASE_URL =
+  "mongodb://localhost:27017/weighingms?replicaSet=rs0&directConnection=true";
 
 function problemsOf(env: Record<string, string | undefined>): string[] {
   try {
@@ -53,15 +54,26 @@ describe("loadConfig", () => {
   });
 
   it("rejects a blank database URL", () => {
-    expect(problemsOf({ DATABASE_URL: "   " })).toEqual([expect.stringContaining("DATABASE_URL")]);
+    expect(problemsOf({ DATABASE_URL: "   " })).toEqual([
+      expect.stringContaining("DATABASE_URL"),
+    ]);
   });
 
-  it.each(["0", "70000", "abc", "40.5", ""])("rejects the port value %j", (value) => {
-    expect(problemsOf({ DATABASE_URL, API_PORT: value })).toEqual([expect.stringContaining("API_PORT")]);
-  });
+  it.each(["0", "70000", "abc", "40.5", ""])(
+    "rejects the port value %j",
+    (value) => {
+      expect(problemsOf({ DATABASE_URL, API_PORT: value })).toEqual([
+        expect.stringContaining("API_PORT"),
+      ]);
+    },
+  );
 
   it("rejects an unknown log level and an unknown NODE_ENV", () => {
-    const problems = problemsOf({ DATABASE_URL, LOG_LEVEL: "loud", NODE_ENV: "staging" });
+    const problems = problemsOf({
+      DATABASE_URL,
+      LOG_LEVEL: "loud",
+      NODE_ENV: "staging",
+    });
 
     expect(problems).toHaveLength(2);
     expect(problems.join(" ")).toContain("LOG_LEVEL");
@@ -76,9 +88,14 @@ describe("loadConfig", () => {
 
   it("never puts the database URL value in the error", () => {
     try {
-      loadConfig({ DATABASE_URL: "mongodb://user:secret@host/db", API_PORT: "bad" });
+      loadConfig({
+        DATABASE_URL: "mongodb://user:secret@host/db",
+        API_PORT: "bad",
+      });
     } catch (error) {
-      expect(JSON.stringify(error instanceof AppError ? error.toResponse() : error)).not.toContain("secret");
+      expect(
+        JSON.stringify(error instanceof AppError ? error.toResponse() : error),
+      ).not.toContain("secret");
     }
   });
 });
