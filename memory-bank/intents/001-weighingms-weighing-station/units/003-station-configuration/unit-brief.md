@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Station Configuration
@@ -47,7 +47,18 @@ Supporting: FR-11, FR-19, FR-21, FR-13. NFR-11 is owned here.
 | resolveContainer | Look up and validate a container | tag or id | Container or refusal |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-scale-and-rule-configuration**: scale and rule configuration - Must - Planned
+- [ ] **002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - Planned
+- [ ] **003-default-tolerance-per-scale**: default tolerance per scale - Must - Planned
+- [ ] **004-container-master-and-lookup**: container master and lookup - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -76,11 +87,10 @@ None.
 ### Quality
 - [ ] Unit tests first; 90% on the application layer
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Configuration store, seed data, read and update API |
-| 2 | Simple | Container master and lookup |
+## Planned Bolts
+
+- **005-station-configuration** (Simple): 001-scale-and-rule-configuration, 002-configuration-updates-without-redeploy, 003-default-tolerance-per-scale. Station configuration data: scales, threshold, approaching percentage, default tolerance, updates without redeploy.
+- **006-station-configuration** (Simple): 004-container-master-and-lookup. Container master and lookup with tare.
 
 ## Notes
 Tolerance defaults in the seed (about 0.5%) are placeholders taken from the mockup (A-8).

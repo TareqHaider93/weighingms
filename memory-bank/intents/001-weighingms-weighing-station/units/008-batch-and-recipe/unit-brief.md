@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Batch and Recipe
@@ -49,7 +49,18 @@ Supporting: FR-04, FR-06 (data for the header and recipe list). NFR-02 (recipe w
 | getRecipe | Recipe for a batch | batchId | Recipe |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-batch-queue-listing**: batch queue listing - Must - Planned
+- [ ] **002-batch-eligibility-rule**: batch eligibility rule - Must - Planned
+- [ ] **003-select-batch**: select batch - Must - Planned
+- [ ] **004-load-recipe**: load recipe - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -82,11 +93,10 @@ Stories are created in Step 11 (about 4).
 ### Quality
 - [ ] Eligibility rule unit tested first
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Batch queue and eligibility |
-| 2 | Simple | Batch selection (touch and scan) and recipe loading |
+## Planned Bolts
+
+- **017-batch-and-recipe** (Simple): 001-batch-queue-listing, 002-batch-eligibility-rule. Batch queue and eligibility.
+- **018-batch-and-recipe** (Simple): 003-select-batch, 004-load-recipe. Batch selection (touch and scan) and recipe loading.
 
 ## Notes
 Workbook Step 19 (connect batch selection) lands here with the UI queue screen. Judgment call: could be DDD.

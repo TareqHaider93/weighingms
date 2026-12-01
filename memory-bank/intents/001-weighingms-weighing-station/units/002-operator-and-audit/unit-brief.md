@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Operator and Audit
@@ -50,7 +50,18 @@ Supporting: FR-26 (override), FR-27, FR-37, FR-45, FR-46. NFR-09 and NFR-10 are 
 | queryAudit | Read events | filters | AuditEvent list |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-operator-sign-in**: operator sign in - Must - Planned
+- [ ] **002-role-guard-and-session-expiry**: role guard and session expiry - Must - Planned
+- [ ] **003-supervisor-authorization**: supervisor authorization - Must - Planned
+- [ ] **004-audit-event-trail**: audit event trail - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -79,11 +90,10 @@ None (training uses seeded users).
 ### Quality
 - [ ] Unit tests for every business rule, written first; 90% on the application layer
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Operator store, PIN hashing, sign-in, session, role guard |
-| 2 | Simple | Audit event store and supervisor authorisation |
+## Planned Bolts
+
+- **003-operator-and-audit** (Simple): 001-operator-sign-in, 002-role-guard-and-session-expiry. Operator sign-in with badge and PIN, sessions and the role guard.
+- **004-operator-and-audit** (Simple): 003-supervisor-authorization, 004-audit-event-trail. Supervisor re-authorisation and the immutable audit trail.
 
 ## Notes
 Judgment call: could be DDD if the PIN and session policy grows (lockout, shifts).

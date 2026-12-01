@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Ticket and Printing
@@ -47,7 +47,17 @@ Supporting: FR-31 (summary data), FR-43 (REPRINT audit via 002).
 | reprint | Marked reprint | ticketId | Ticket with REPRINT, audit event |
 
 ## Story Summary
-Stories are created in Step 11 (about 3).
+
+- **Total Stories**: 3
+- **Must Have**: 2
+- **Should Have**: 1
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-build-weighing-ticket**: build weighing ticket - Must - Planned
+- [ ] **002-print-ticket-with-retry**: print ticket with retry - Must - Planned
+- [ ] **003-reprint-ticket**: reprint ticket - Should - Planned
 
 ## Dependencies
 ### Depends On
@@ -81,11 +91,9 @@ Stories are created in Step 11 (about 3).
 ### Quality
 - [ ] Ticket builder unit tested first
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Ticket builder, printer adapter, print and retry |
-| 2 | Simple | Reprint |
+## Planned Bolts
+
+- **016-ticket-and-printing** (Simple): 001-build-weighing-ticket, 002-print-ticket-with-retry, 003-reprint-ticket. Ticket builder, printer adapter with retry, and reprint.
 
 ## Notes
 Workbook Step 27 (ticket generation) lands here.

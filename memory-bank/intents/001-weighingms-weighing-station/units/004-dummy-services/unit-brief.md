@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: Dummy Services (training only)
@@ -52,7 +52,21 @@ No FR is owned here; this unit exists so that FR-13, FR-15, FR-33, FR-34, FR-35,
 | Proposed (UQ-9) | Batch status update, scanner events, simulator control, fault injection | per contract | per contract |
 
 ## Story Summary
-Stories are created in Step 11 (about 6).
+
+- **Total Stories**: 7
+- **Must Have**: 7
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-dummy-services-skeleton**: dummy services skeleton - Must - Planned
+- [ ] **002-dummy-orgatex-batches-and-recipes**: dummy orgatex batches and recipes - Must - Planned
+- [ ] **003-dummy-orgatex-consumption-and-status**: dummy orgatex consumption and status - Must - Planned
+- [ ] **004-dummy-scales**: dummy scales - Must - Planned
+- [ ] **005-dummy-scale-scenarios**: dummy scale scenarios - Must - Planned
+- [ ] **006-dummy-scanner-and-printer**: dummy scanner and printer - Must - Planned
+- [ ] **007-simulator-panel-and-fault-injection**: simulator panel and fault injection - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -65,7 +79,8 @@ Stories are created in Step 11 (about 6).
 None.
 
 ## Technical Context
-- Location: `src/dummy` (a fourth workspace package, SC-1; coding standard to be amended), TypeScript + Express, own port, run by Docker Compose.
+- Location: a `dummy-services` folder inside the `src/api` workspace with its **own entry point**, so it runs as a separate process on its own port (SC-1), TypeScript + Express, run by Docker Compose. No new workspace package; the coding standard is unchanged (decision U-2).
+- Boundary rule: the WeighingMS API code never imports from `dummy-services` except to wire the training adapters; `dummy-services` never imports API business logic (only shared types from `src/shared`).
 - Simulator panel is a small served page; the same actions are API calls for Playwright and curl.
 - State is in memory with a documented reset; consumption records are kept so the workbook can show "stored data".
 
@@ -84,13 +99,12 @@ None.
 ### Quality
 - [ ] API tests for every endpoint; reset is deterministic
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Service skeleton, seed data, Dummy OrgaTEX |
-| 2 | Simple | Dummy Scale and scenarios |
-| 3 | Simple | Dummy Scanner and Dummy Printer |
-| 4 | Simple | Simulator panel and fault injection |
+## Planned Bolts
+
+- **007-dummy-services** (Simple): 001-dummy-services-skeleton, 002-dummy-orgatex-batches-and-recipes, 003-dummy-orgatex-consumption-and-status. Dummy services skeleton and the Dummy OrgaTEX with seed data, consumption and status.
+- **008-dummy-services** (Simple): 004-dummy-scales, 005-dummy-scale-scenarios. Dummy scales (Precision and Heavy-Duty) with streaming readings and scenarios.
+- **009-dummy-services** (Simple): 006-dummy-scanner-and-printer. Dummy scanner (four scan types) and Dummy Printer.
+- **010-dummy-services** (Simple): 007-simulator-panel-and-fault-injection. Simulator panel and fault injection.
 
 ## Notes
 Workbook Steps 16 to 18 (build, seed, curl-test the dummies) are delivered by this unit.

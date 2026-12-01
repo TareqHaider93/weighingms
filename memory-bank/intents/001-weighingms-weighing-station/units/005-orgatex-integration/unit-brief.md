@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: OrgaTEX Integration
@@ -47,7 +47,18 @@ Supporting: FR-01, FR-05 (data source for 008), FR-31, FR-32 (write-back status 
 | updateBatchStatus | Advance status | batchId, status | result |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-orgatex-adapter-reads**: orgatex adapter reads - Must - Planned
+- [ ] **002-post-consumption-idempotently**: post consumption idempotently - Must - Planned
+- [ ] **003-update-batch-status**: update batch status - Must - Planned
+- [ ] **004-pending-writeback-and-retry**: pending writeback and retry - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -80,11 +91,10 @@ Stories are created in Step 11 (about 4).
 ### Quality
 - [ ] Adapter tests against the running dummy; unit tests for translation and idempotency, written first
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | Adapter port, read side, validation and translation |
-| 2 | Simple | Idempotent write-back, status update, pending store and retry |
+## Planned Bolts
+
+- **011-orgatex-integration** (Simple): 001-orgatex-adapter-reads. OrgaTEX adapter reads with validation and translation to milligrams.
+- **012-orgatex-integration** (Simple): 002-post-consumption-idempotently, 003-update-batch-status, 004-pending-writeback-and-retry. Idempotent write-back, status updates, and PENDING with retry.
 
 ## Notes
 Workbook Step 26 (write-back) lands here with 009.

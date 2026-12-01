@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T13:02:00Z
 ---
 
 # Unit Brief: WeighingMS Weighing Station UI
@@ -51,7 +51,28 @@ The operator terminal, reproducing the functional experience of the supplied moc
 | Formatting | kg with decimals per scale | quantity, scale profile | text (using 001) |
 
 ## Story Summary
-Stories are created in Step 11 (about 12).
+
+- **Total Stories**: 14
+- **Must Have**: 13
+- **Should Have**: 1
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-app-shell-and-status-strip**: app shell and status strip - Must - Planned
+- [ ] **002-operator-sign-in-screen**: operator sign in screen - Must - Planned
+- [ ] **003-batch-queue-screen**: batch queue screen - Must - Planned
+- [ ] **004-recipe-rail**: recipe rail - Must - Planned
+- [ ] **005-weighing-header-and-preconditions**: weighing header and preconditions - Must - Planned
+- [ ] **006-live-readout-and-band-bar**: live readout and band bar - Must - Planned
+- [ ] **007-status-messages-and-indicators**: status messages and indicators - Must - Planned
+- [ ] **008-weighing-action-keys**: weighing action keys - Must - Planned
+- [ ] **009-overshoot-panel-and-override-form**: overshoot panel and override form - Must - Planned
+- [ ] **010-completion-screen-and-ticket**: completion screen and ticket - Must - Planned
+- [ ] **011-review-completed-batch**: review completed batch - Must - Planned
+- [ ] **012-error-and-degraded-states**: error and degraded states - Must - Planned
+- [ ] **013-supervisor-screens**: supervisor screens - Should - Planned
+- [ ] **014-accessibility-touch-and-strings**: accessibility touch and strings - Must - Planned
 
 ## Dependencies
 ### Depends On
@@ -84,15 +105,15 @@ None.
 ### Quality
 - [ ] Logic tests first; Playwright end-to-end suite for the whole workflow
 
-## Bolt Suggestions (names finalised in Step 12)
-| Bolt | Type | Objective |
-|------|------|-----------|
-| 1 | Simple | App shell, API client, header, status strip, sign-in |
-| 2 | Simple | Batch queue screen |
-| 3 | Simple | Recipe rail and weighing screen (live weight, band, status) |
-| 4 | Simple | Preconditions, confirm, override form, quit, re-tare |
-| 5 | Simple | Completion, ticket, error and degraded states |
-| 6 | Simple | Supervisor views |
+## Planned Bolts
+
+- **019-weighingms-weighing-station-ui** (Simple): 001-app-shell-and-status-strip, 002-operator-sign-in-screen. UI app shell, status strip and sign-in screen.
+- **021-weighingms-weighing-station-ui** (Simple): 003-batch-queue-screen. Batch queue screen, including resume entry.
+- **028-weighingms-weighing-station-ui** (Simple): 004-recipe-rail, 006-live-readout-and-band-bar, 007-status-messages-and-indicators. Recipe rail, live readout with band bar, and status messages and indicators.
+- **029-weighingms-weighing-station-ui** (Simple): 005-weighing-header-and-preconditions, 008-weighing-action-keys, 009-overshoot-panel-and-override-form. Preconditions UI, action keys, overshoot panel and override form.
+- **030-weighingms-weighing-station-ui** (Simple): 010-completion-screen-and-ticket, 011-review-completed-batch. Completion screen, ticket, and review of completed batches.
+- **031-weighingms-weighing-station-ui** (Simple): 012-error-and-degraded-states, 014-accessibility-touch-and-strings. Error and degraded states, and accessibility, touch and strings.
+- **033-weighingms-weighing-station-ui** (Simple): 013-supervisor-screens. Supervisor screens.
 
 ## Notes
 Workbook Steps 19, 20, 22, 23, 28 land here. Requirements with no mockup counterpart need new screens in the mockup's visual language (UI analysis section 14).
