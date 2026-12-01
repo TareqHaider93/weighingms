@@ -2,7 +2,7 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 71
+- **Generated**: 67
 - **Last updated**: 2026-12-01T13:08:48Z
 
 ---
@@ -113,16 +113,16 @@
 
 #### 012-project-foundation
 
-- [ ] **001-weighingms-weighing-station/012-project-foundation/001-workspace-and-tooling**: workspace and tooling - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/012-project-foundation/002-local-stack-with-docker-compose**: local stack with docker compose - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/012-project-foundation/003-database-connection-and-repository-base**: database connection and repository base - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/012-project-foundation/004-error-and-logging-conventions**: error and logging conventions - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/012-project-foundation/001-workspace-and-tooling**: workspace and tooling - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/012-project-foundation/002-local-stack-with-docker-compose**: local stack with docker compose - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/012-project-foundation/003-database-connection-and-repository-base**: database connection and repository base - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/012-project-foundation/004-error-and-logging-conventions**: error and logging conventions - Must - ✅ COMPLETED
 
 ---
 
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 71
+- **Generated**: 67
 - **In Progress**: 0
-- **Completed**: 0
+- **Completed**: 4

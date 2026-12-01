@@ -4,9 +4,9 @@ intent: 001-weighingms-weighing-station
 unit_type: backend
 default_bolt_type: simple-construction-bolt
 phase: inception
-status: draft
-created: 2026-12-01T13:09:30Z
-updated: 2026-12-01T13:08:48Z
+status: complete
+created: '2026-12-01T13:09:30Z'
+updated: '2026-12-01T13:08:48Z'
 ---
 
 # Unit Brief: Project Foundation
@@ -56,10 +56,10 @@ No FR is owned here; it is infrastructure that all FRs depend on. The 47-FR mapp
 
 ### Stories
 
-- [ ] **001-workspace-and-tooling**: workspace and tooling - Must - Planned
-- [ ] **002-local-stack-with-docker-compose**: local stack with docker compose - Must - Planned
-- [ ] **003-database-connection-and-repository-base**: database connection and repository base - Must - Planned
-- [ ] **004-error-and-logging-conventions**: error and logging conventions - Must - Planned
+- [x] **001-workspace-and-tooling**: workspace and tooling - Must - Complete
+- [x] **002-local-stack-with-docker-compose**: local stack with docker compose - Must - Complete
+- [x] **003-database-connection-and-repository-base**: database connection and repository base - Must - Complete
+- [x] **004-error-and-logging-conventions**: error and logging conventions - Must - Complete
 
 ## Dependencies
 ### Depends On
