@@ -1,8 +1,8 @@
 ---
 intent: 001-weighingms-weighing-station
 phase: inception
-status: units-decomposed
-updated: 2026-12-01T12:49:02Z
+status: units-approved
+updated: 2026-12-01T12:50:45Z
 ---
 
 # WeighingMS Weighing Station - Unit Decomposition

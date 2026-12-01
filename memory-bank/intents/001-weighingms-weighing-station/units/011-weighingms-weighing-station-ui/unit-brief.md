@@ -4,9 +4,9 @@ intent: 001-weighingms-weighing-station
 unit_type: frontend
 default_bolt_type: simple-construction-bolt
 phase: inception
-status: draft
+status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:49:02Z
+updated: 2026-12-01T12:50:45Z
 ---
 
 # Unit Brief: WeighingMS Weighing Station UI

@@ -21,7 +21,7 @@ status: in-progress
 | Requirements (elaborated) | Approved at Checkpoint 2 (2026-12-01T12:36:28Z) | requirements.md |
 | UI Analysis | Generated 2026-12-01T12:40:16Z, awaiting your review (workbook Step 8 has no formal gate) | ui-analysis.md |
 | System Context | Generated 2026-12-01T12:43:12Z, awaiting your review | system-context.md |
-| Units | Generated 2026-12-01T12:49:11Z, awaiting Checkpoint 3 (APPROVE UNITS) | units.md, units/{unit-name}/unit-brief.md |
+| Units | Generated 2026-12-01T12:49:11Z, approved at Checkpoint 3 (2026-12-01T12:50:45Z) | units.md, units/{unit-name}/unit-brief.md |
 | Stories | Not started | units/{unit-name}/stories/*.md |
 | Bolt Plan | Not started | memory-bank/bolts/ |
 
@@ -80,7 +80,8 @@ status: in-progress
 | 2026-12-01T12:36:28Z | **Checkpoint 2 passed: APPROVE REQUIREMENTS.** 47 FR, 15 NFR, decisions D-1..D-13, assumptions A-1..A-10 (incl. A-4: tare not counted against scale capacity) and unresolved questions UQ-1..UQ-13 approved as written; PR #3 authorized for squash-merge | Human validation of testability, clarity and traceability | Yes |
 | 2026-12-01T12:43:21Z | SC-1: separate Dummy services process behind adapters; the browser talks only to the WeighingMS API | User answer at system context (recommended option) | Yes |
 | 2026-12-01T12:43:21Z | SC-2: Dummy Scale driven from a separate simulator panel and simulator API on the dummy service; no demo controls in the operator UI | User answer at system context (recommended option) | Yes |
-| 2026-12-01T12:49:11Z | U-1: 11 units by capability (not by screen); one primary owner per FR; UI renders others; three deployables (web, API, Dummy services) | Decomposition proposal for Checkpoint 3 | Pending (APPROVE UNITS) |
+| 2026-12-01T12:49:11Z | U-1: 11 units by capability (not by screen); one primary owner per FR; UI renders others; three deployables (web, API, Dummy services) | Decomposition proposal for Checkpoint 3 | Yes (APPROVE UNITS, 2026-12-01T12:50:45Z) |
+| 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The coding-standard amendment for `src/dummy` was not answered and is **not** applied | Human validation of the 5-item Units checklist | Yes |
 
 ## Scope Changes
 
@@ -92,7 +93,7 @@ status: in-progress
 **Checklist**:
 - [ ] All requirements documented
 - [ ] System context defined
-- [ ] Units decomposed
+- [x] Units decomposed
 - [ ] Stories created for all units
 - [ ] Bolts planned
 - [ ] Human review complete
