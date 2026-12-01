@@ -1,14 +1,14 @@
 ---
 intent: 001-weighingms-weighing-station
 phase: inception
-status: in-progress
+status: complete
 created: 2026-12-01T12:19:08Z
-updated: 2026-12-01T12:33:19Z
+updated: 2026-12-01T12:36:28Z
 ---
 
 # Requirements: WeighingMS Weighing Station
 
-> **Status: elaborated, awaiting Checkpoint 2 (APPROVE REQUIREMENTS).** The Intent (approved at Checkpoint 1) is kept at the top. Requirements are separated into **confirmed requirements**, **decisions**, **assumptions**, **unresolved questions** and **training-only dummy behaviour**. No real OrgaTEX, scale, scanner or printer contract is invented.
+> **Status: approved at Checkpoint 2 (APPROVE REQUIREMENTS, 2026-12-01T12:36:28Z).** The Intent (approved at Checkpoint 1) is kept at the top. Requirements are separated into **confirmed requirements**, **decisions**, **assumptions**, **unresolved questions** and **training-only dummy behaviour**. No real OrgaTEX, scale, scanner or printer contract is invented.
 
 ## Intent Overview
 

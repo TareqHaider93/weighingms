@@ -18,7 +18,7 @@ status: in-progress
 | Artifact | Status | File |
 |----------|--------|------|
 | Intent (goal, scope, sources, unknowns) | Approved at Checkpoint 1 (2026-12-01T12:21:31Z); document stays `draft` until requirements are elaborated | requirements.md |
-| Requirements (elaborated) | Generated 2026-12-01T12:33:19Z, awaiting Checkpoint 2 (APPROVE REQUIREMENTS) | requirements.md |
+| Requirements (elaborated) | Approved at Checkpoint 2 (2026-12-01T12:36:28Z) | requirements.md |
 | UI Analysis | Not started | (Step 8) |
 | System Context | Not started | system-context.md |
 | Units | Not started | units/{unit-name}/unit-brief.md |
@@ -67,6 +67,7 @@ status: in-progress
 | 2026-12-01T12:33:19Z | D-11: extras in: ticket reprint, resume batch, calibration status, supervisor view and reports. Deferred: full offline queue, multi-language, History screen, audit export | User selected all four optional extras; offline queue and others not selected | Yes |
 | 2026-12-01T12:33:19Z | D-12: completed batches reviewed by opening them from the queue | User answer | Yes |
 | 2026-12-01T12:33:19Z | D-13: overshoot policy deliberately left open until workbook Step 24; recalculation not implemented before then | Workbook Step 24 | Yes (deferral) |
+| 2026-12-01T12:36:28Z | **Checkpoint 2 passed: APPROVE REQUIREMENTS.** 47 FR, 15 NFR, decisions D-1..D-13, assumptions A-1..A-10 (incl. A-4: tare not counted against scale capacity) and unresolved questions UQ-1..UQ-13 approved as written; PR #3 authorized for squash-merge | Human validation of testability, clarity and traceability | Yes |
 
 ## Scope Changes
 
@@ -86,7 +87,7 @@ status: in-progress
 ## Next Steps
 
 1. ~~Checkpoint 1: review and approve this Intent (`APPROVE INTENT`)~~ done 2026-12-01T12:21:31Z
-2. Step 7: requirements elaborated; awaiting Checkpoint 2 (`APPROVE REQUIREMENTS`)
+2. ~~Step 7: requirements elaborated; Checkpoint 2 (`APPROVE REQUIREMENTS`)~~ done 2026-12-01T12:36:28Z
 3. Step 8: UI analysis; Step 9: system context; Step 10: units (Checkpoint 3)
 
 ## Dependencies
