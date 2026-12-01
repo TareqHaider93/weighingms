@@ -3,14 +3,14 @@ id: 001-weighing-rules
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 001-quantities-in-milligrams
   - 002-select-scale-by-target
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-01T14:45:25Z
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 
 requires_bolts: [034-project-foundation]
