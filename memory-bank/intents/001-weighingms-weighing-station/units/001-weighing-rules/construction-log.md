@@ -2,7 +2,7 @@
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T14:45:25Z
-last_updated: 2026-12-01T14:45:25Z
+last_updated: 2026-12-01T14:49:33Z
 ---
 
 # Construction Log: weighing-rules
@@ -22,3 +22,4 @@ last_updated: 2026-12-01T14:45:25Z
 | Date | Bolt | Event | Details |
 |------|------|-------|---------|
 | 2026-12-01T14:45:25Z | 001-weighing-rules | started | Stage 1: model (domain model) |
+| 2026-12-01T14:49:33Z | 001-weighing-rules | stage-complete | model -> design (domain model approved) |
