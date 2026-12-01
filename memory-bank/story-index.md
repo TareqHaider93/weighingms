@@ -2,7 +2,7 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 65
+- **Generated**: 63
 - **Last updated**: 2026-12-01T13:08:48Z
 
 ---
@@ -13,8 +13,8 @@
 
 #### 001-weighing-rules
 
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/001-quantities-in-milligrams**: quantities in milligrams - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/002-select-scale-by-target**: select scale by target - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/001-quantities-in-milligrams**: quantities in milligrams - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/002-select-scale-by-target**: select scale by target - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/001-weighing-rules/003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/001-weighing-rules/004-classify-weight**: classify weight - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/001-weighing-rules/005-hints-and-surplus**: hints and surplus - Should - ✅ GENERATED
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 65
+- **Generated**: 63
 - **In Progress**: 0
-- **Completed**: 6
+- **Completed**: 8
