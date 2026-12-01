@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: OrgaTEX Integration
@@ -47,7 +47,18 @@ Supporting: FR-01, FR-05 (data source for 008), FR-31, FR-32 (write-back status 
 | updateBatchStatus | Advance status | batchId, status | result |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-orgatex-adapter-reads**: orgatex adapter reads - Must - Planned
+- [ ] **002-post-consumption-idempotently**: post consumption idempotently - Must - Planned
+- [ ] **003-update-batch-status**: update batch status - Must - Planned
+- [ ] **004-pending-writeback-and-retry**: pending writeback and retry - Must - Planned
 
 ## Dependencies
 ### Depends On

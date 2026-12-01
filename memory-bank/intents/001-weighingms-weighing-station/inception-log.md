@@ -22,7 +22,7 @@ status: in-progress
 | UI Analysis | Generated 2026-12-01T12:40:16Z, awaiting your review (workbook Step 8 has no formal gate) | ui-analysis.md |
 | System Context | Generated 2026-12-01T12:43:12Z, awaiting your review | system-context.md |
 | Units | Generated 2026-12-01T12:49:11Z, approved at Checkpoint 3 (2026-12-01T12:50:45Z) | units.md, units/{unit-name}/unit-brief.md |
-| Stories | Not started | units/{unit-name}/stories/*.md |
+| Stories | Generated 2026-12-01T12:57:06Z (67 stories, coverage checks passed), awaiting review at Checkpoint 4 | units/{unit-name}/stories/*.md, memory-bank/story-index.md, stories-coverage.md |
 | Bolt Plan | Not started | memory-bank/bolts/ |
 
 ## Summary
@@ -34,24 +34,24 @@ status: in-progress
 | Decisions (D-1 to D-13) | 13 |
 | Unresolved questions | 13 |
 | Units | 11 |
-| Stories | 0 |
+| Stories | 67 |
 | Bolts Planned | 0 |
 
 ## Units Breakdown
 
 | Unit | Stories | Bolts | Priority |
 |------|---------|-------|----------|
-| 001-weighing-rules | ~5 | ~2 | Must |
-| 002-operator-and-audit | ~4 | ~2 | Must |
-| 003-station-configuration | ~4 | ~2 | Must |
-| 004-dummy-services | ~6 | ~4 | Must |
-| 005-orgatex-integration | ~4 | ~2 | Must |
-| 006-device-integration | ~6 | ~4 | Must |
-| 007-ticket-and-printing | ~3 | ~2 | Must |
-| 008-batch-and-recipe | ~4 | ~2 | Must |
-| 009-weighing-session | ~12 | ~7 | Must |
-| 010-supervision-and-reports | ~2 | ~1 | Should |
-| 011-weighingms-weighing-station-ui | ~12 | ~6 | Must |
+| 001-weighing-rules | 5 | ~2 | Must |
+| 002-operator-and-audit | 4 | ~2 | Must |
+| 003-station-configuration | 4 | ~2 | Must |
+| 004-dummy-services | 7 | ~4 | Must |
+| 005-orgatex-integration | 4 | ~2 | Must |
+| 006-device-integration | 7 | ~4 | Must |
+| 007-ticket-and-printing | 3 | ~2 | Must |
+| 008-batch-and-recipe | 4 | ~2 | Must |
+| 009-weighing-session | 13 | ~7 | Must |
+| 010-supervision-and-reports | 2 | ~1 | Should |
+| 011-weighingms-weighing-station-ui | 14 | ~6 | Must |
 
 ## Decision Log
 
@@ -81,7 +81,9 @@ status: in-progress
 | 2026-12-01T12:43:21Z | SC-1: separate Dummy services process behind adapters; the browser talks only to the WeighingMS API | User answer at system context (recommended option) | Yes |
 | 2026-12-01T12:43:21Z | SC-2: Dummy Scale driven from a separate simulator panel and simulator API on the dummy service; no demo controls in the operator UI | User answer at system context (recommended option) | Yes |
 | 2026-12-01T12:49:11Z | U-1: 11 units by capability (not by screen); one primary owner per FR; UI renders others; three deployables (web, API, Dummy services) | Decomposition proposal for Checkpoint 3 | Yes (APPROVE UNITS, 2026-12-01T12:50:45Z) |
-| 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The coding-standard amendment for `src/dummy` was not answered and is **not** applied | Human validation of the 5-item Units checklist | Yes |
+| 2026-12-01T12:50:45Z | **Checkpoint 3 passed: APPROVE UNITS.** 11 units, FR mapping, build tiers and bolt types approved as written; PR #4 authorized for squash-merge. The `src/dummy` question was answered afterwards (see U-2) | Human validation of the 5-item Units checklist | Yes |
+| 2026-12-01T12:52:03Z | U-2: the Dummy services live in a `dummy-services` folder inside `src/api` with their own entry point (separate process, own port); no `src/dummy` package; coding standard unchanged | User answer after Checkpoint 3 | Yes |
+| 2026-12-01T12:57:06Z | ST-1: 67 stories (58 Must, 9 Should), one file per story, generated from structured definitions and verified by script: all 47 FRs, DUM-1..6 and all 15 mockup UI elements covered; no dependency cycles | Workbook Step 11 | Pending (review at Checkpoint 4) |
 
 ## Scope Changes
 
@@ -94,7 +96,7 @@ status: in-progress
 - [ ] All requirements documented
 - [ ] System context defined
 - [x] Units decomposed
-- [ ] Stories created for all units
+- [x] Stories created for all units
 - [ ] Bolts planned
 - [ ] Human review complete
 

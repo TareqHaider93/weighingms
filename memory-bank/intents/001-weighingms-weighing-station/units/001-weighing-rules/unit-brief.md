@@ -6,7 +6,7 @@ default_bolt_type: ddd-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Weighing Rules (shared kernel)
@@ -55,7 +55,19 @@ Supporting: FR-17, FR-22, FR-28 (display and surplus use these functions). NFR-0
 | formatKg | Display text | Quantity, ScaleProfile | string |
 
 ## Story Summary
-Stories are created in Step 11 (about 5).
+
+- **Total Stories**: 5
+- **Must Have**: 4
+- **Should Have**: 1
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-quantities-in-milligrams**: quantities in milligrams - Must - Planned
+- [ ] **002-select-scale-by-target**: select scale by target - Must - Planned
+- [ ] **003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - Planned
+- [ ] **004-classify-weight**: classify weight - Must - Planned
+- [ ] **005-hints-and-surplus**: hints and surplus - Should - Planned
 
 ## Dependencies
 ### Depends On

@@ -265,6 +265,6 @@ Counts: 001=5, 002=3, 003=2, 005=2, 006=7, 007=3, 008=4, 009=13, 010=2, 011=6; t
 
 ## Consequences to Record
 
-- **A fourth workspace package is needed for 004**: `src/dummy` (SC-1). The approved coding standard lists `src/shared`, `src/api`, `src/web`. The file organization section of `memory-bank/standards/coding-standards.md` should be amended to add it. **This needs your approval**; it is raised at Checkpoint 3 and not changed silently.
+- **Location of 004 (decision U-2, 2026-12-01).** The Dummy services live in a `dummy-services` folder inside the `src/api` workspace with their own entry point and port (SC-1 still holds: a separate process). No fourth workspace package is added, so the approved coding standard is **unchanged**. The boundary is enforced by an import rule (the API never imports dummy code except to wire the training adapters; the dummy never imports API business logic), which is weaker than a separate package and is checked in code review and by a lint rule.
 - **Bolt types.** DDD for 001 and 009 (domain-heavy). Simple for everything else (integration, utility, UI). The catalog's default for backend is DDD; the deviation follows the workbook's guidance ("Simple for UI/integration/utility, DDD for domain-heavy backend work"). `002-operator-and-audit` and `008-batch-and-recipe` are judgment calls that could be DDD.
 - **Estimated size** is relative (S/M/L/XL), refined when stories and bolts are planned.

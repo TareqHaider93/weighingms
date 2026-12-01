@@ -6,7 +6,7 @@ default_bolt_type: ddd-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Weighing Session (core domain)
@@ -69,7 +69,27 @@ NFR-05 (immutable records) and NFR-06 (durable before reported) are owned here.
 | getSummary | Summary and records | batchId | summary read model |
 
 ## Story Summary
-Stories are created in Step 11 (about 12).
+
+- **Total Stories**: 13
+- **Must Have**: 12
+- **Should Have**: 1
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-start-weighing-session**: start weighing session - Must - Planned
+- [ ] **002-select-chemical**: select chemical - Must - Planned
+- [ ] **003-verify-dyestuff-identity**: verify dyestuff identity - Must - Planned
+- [ ] **004-confirm-lot-and-container**: confirm lot and container - Must - Planned
+- [ ] **005-enforce-automatic-scale**: enforce automatic scale - Must - Planned
+- [ ] **006-gate-confirmation**: gate confirmation - Must - Planned
+- [ ] **007-record-confirmed-weighing**: record confirmed weighing - Must - Planned
+- [ ] **008-supervisor-override**: supervisor override - Must - Planned
+- [ ] **009-quit-component**: quit component - Must - Planned
+- [ ] **010-block-overshoot-and-report-surplus**: block overshoot and report surplus - Must - Planned
+- [ ] **011-complete-batch**: complete batch - Must - Planned
+- [ ] **012-completion-summary-and-review**: completion summary and review - Must - Planned
+- [ ] **013-resume-interrupted-session**: resume interrupted session - Should - Planned
 
 ## Dependencies
 ### Depends On

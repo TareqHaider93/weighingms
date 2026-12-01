@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Supervision and Reports
@@ -41,7 +41,16 @@ Let a supervisor see, away from the station, how batches are progressing and whe
 | periodReport | Failures and overrides | date range | ExceptionReportRow list |
 
 ## Story Summary
-Stories are created in Step 11 (about 2).
+
+- **Total Stories**: 2
+- **Must Have**: 0
+- **Should Have**: 2
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-supervisor-progress-view**: supervisor progress view - Should - Planned
+- [ ] **002-period-exception-report**: period exception report - Should - Planned
 
 ## Dependencies
 ### Depends On

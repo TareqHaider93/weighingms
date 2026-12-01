@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Device Integration (scales and scanner)
@@ -55,7 +55,21 @@ Supporting: FR-24 (gating inputs), FR-08, FR-03, FR-10, FR-41 (scan consumers). 
 | getDeviceStatus | All devices | none | DeviceStatus list |
 
 ## Story Summary
-Stories are created in Step 11 (about 6).
+
+- **Total Stories**: 7
+- **Must Have**: 4
+- **Should Have**: 3
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-live-weight-stream**: live weight stream - Must - Planned
+- [ ] **002-reading-stability**: reading stability - Should - Planned
+- [ ] **003-tare-command**: tare command - Must - Planned
+- [ ] **004-scale-unavailable-detection**: scale unavailable detection - Must - Planned
+- [ ] **005-scale-calibration-status**: scale calibration status - Should - Planned
+- [ ] **006-scanner-events**: scanner events - Must - Planned
+- [ ] **007-device-status-aggregate**: device status aggregate - Should - Planned
 
 ## Dependencies
 ### Depends On

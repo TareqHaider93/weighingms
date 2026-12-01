@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Batch and Recipe
@@ -49,7 +49,18 @@ Supporting: FR-04, FR-06 (data for the header and recipe list). NFR-02 (recipe w
 | getRecipe | Recipe for a batch | batchId | Recipe |
 
 ## Story Summary
-Stories are created in Step 11 (about 4).
+
+- **Total Stories**: 4
+- **Must Have**: 4
+- **Should Have**: 0
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-batch-queue-listing**: batch queue listing - Must - Planned
+- [ ] **002-batch-eligibility-rule**: batch eligibility rule - Must - Planned
+- [ ] **003-select-batch**: select batch - Must - Planned
+- [ ] **004-load-recipe**: load recipe - Must - Planned
 
 ## Dependencies
 ### Depends On

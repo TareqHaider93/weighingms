@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T12:50:45Z
+updated: 2026-12-01T12:56:46Z
 ---
 
 # Unit Brief: Ticket and Printing
@@ -47,7 +47,17 @@ Supporting: FR-31 (summary data), FR-43 (REPRINT audit via 002).
 | reprint | Marked reprint | ticketId | Ticket with REPRINT, audit event |
 
 ## Story Summary
-Stories are created in Step 11 (about 3).
+
+- **Total Stories**: 3
+- **Must Have**: 2
+- **Should Have**: 1
+- **Could Have**: 0
+
+### Stories
+
+- [ ] **001-build-weighing-ticket**: build weighing ticket - Must - Planned
+- [ ] **002-print-ticket-with-retry**: print ticket with retry - Must - Planned
+- [ ] **003-reprint-ticket**: reprint ticket - Should - Planned
 
 ## Dependencies
 ### Depends On
