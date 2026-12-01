@@ -10,11 +10,14 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T14:45:25Z
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: plan
     completed: 2026-12-01T14:49:48Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-01T15:09:22Z
+    artifact: implementation-walkthrough.md
 
 requires_bolts: [034-project-foundation]
 enables_bolts: [004-operator-and-audit, 019-weighingms-weighing-station-ui, 020-weighing-session, 032-supervision-and-reports]
@@ -51,7 +54,7 @@ Deliver 2 stories of unit `002-operator-and-audit`: operator sign in; role guard
 ## Stages
 
 - [x] **1. plan**: Complete (2026-12-01T14:49:48Z) -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
+- [x] **2. implement**: Complete (2026-12-01T15:09:22Z) -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
 ## Expected Outcome

@@ -2,7 +2,7 @@
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T14:45:25Z
-last_updated: 2026-12-01T14:49:48Z
+last_updated: 2026-12-01T15:09:22Z
 ---
 
 # Construction Log: operator-and-audit
@@ -23,3 +23,4 @@ last_updated: 2026-12-01T14:49:48Z
 |------|------|-------|---------|
 | 2026-12-01T14:45:25Z | 003-operator-and-audit | started | Stage 1: plan |
 | 2026-12-01T14:49:48Z | 003-operator-and-audit | stage-complete | plan -> implement (APPROVE PLAN; proposals for session lifetime 8h, labelled training credentials, no lockout accepted as stated) |
+| 2026-12-01T15:09:22Z | 003-operator-and-audit | stage-complete | implement -> test (Stage 2 approved) |
