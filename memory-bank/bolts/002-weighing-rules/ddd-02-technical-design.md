@@ -2,7 +2,7 @@
 unit: 001-weighing-rules
 bolt: 002-weighing-rules
 stage: design
-status: pending-approval
+status: complete
 updated: 2026-12-01T15:45:00Z
 ---
 
