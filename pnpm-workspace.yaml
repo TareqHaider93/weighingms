@@ -1,0 +1,9 @@
+packages:
+  - "src/*"
+
+# Dependency install scripts that are allowed to run (the Prisma engines and esbuild binaries).
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - esbuild

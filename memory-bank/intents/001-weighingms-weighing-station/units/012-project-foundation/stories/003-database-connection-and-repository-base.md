@@ -43,7 +43,7 @@ None.
 
 ## Technical Notes
 
-Data-stack standard: Prisma 7.x behind repositories; no migrations (db push).
+Data-stack standard: Prisma 6.19.x behind repositories (amended, decision DS-1: Prisma 7 does not support MongoDB); no migrations (db push).
 
 ## Dependencies
 

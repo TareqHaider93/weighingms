@@ -1,0 +1,29 @@
+# Local stack for WeighingMS. Everything is named weighingms-* so it stays separate from other Docker resources.
+# MongoDB runs as a single-node replica set so that multi-document transactions work.
+name: weighingms
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: weighingms-mongo
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - weighingms-mongo-data:/data/db
+    healthcheck:
+      # Initiates the replica set on first start, then reports healthy once this node is the primary.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval
+          "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }) };
+          quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  weighingms-mongo-data:
+    name: weighingms-mongo-data

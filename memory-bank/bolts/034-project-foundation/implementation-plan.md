@@ -68,7 +68,7 @@ NFR-14 (test-first, tooling), NFR-15 (structured logs), NFR-09 (no PIN or token 
 Versions are the latest stable at install time and are recorded in the walkthrough; if a peer-dependency conflict appears (see Risks) I pin the last compatible version and record why.
 
 - Dev, root: `typescript`, `eslint`, `typescript-eslint`, `eslint-plugin-react-hooks`, `prettier`, `vitest`, `@vitest/coverage-v8`: the agreed tooling
-- `src/api`: `express`, `pino`, `pino-http`, `@prisma/client` and `prisma` pinned to the stable 7.x line (data-stack standard), dev `supertest`, `@types/*`: server, logging, persistence, HTTP tests
+- `src/api`: `express`, `pino`, `pino-http`, `@prisma/client` and `prisma` pinned to **6.19.3** (data-stack standard, amended by decision DS-1), dev `supertest`, `@types/*`: server, logging, persistence, HTTP tests
 - `src/web`: `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `@types/react*`: placeholder app only
 - Docker image `mongo` (version 7): the local database
 - Nothing is added to `src/shared` at run time
@@ -77,7 +77,7 @@ Versions are the latest stable at install time and are recorded in the walkthrou
 - **Test-first** (coding standard). Order: `AppError` test, then `AppError`; redaction test, then logger; handler test, then handler; protected-record guard test, then guard; config test, then config; health test, then health and `createApp`. Configuration files are written alongside; they have no business logic to test first.
 - **Implementation location.** The plan said bolts are built by a subagent in its own worktree. For this first bolt I propose implementing **directly on `bolt/034-project-foundation` in this session**: there is no parallel work yet, and installs, Docker and test runs each need your approval, which a subagent cannot obtain. Later bolts use worktrees.
 - **Quality.** Strict TypeScript, no `any`, quantities and names follow the coding standard. Barrel files only at package entry points.
-- **Database.** Single-node replica set `rs0`; clients connect with `directConnection=true`, so the replica-set host name inside the container does not matter. The Prisma schema is applied with `db push` (no migrations, data-stack standard). Prisma 7 specifics (config file, client output location) are checked against the Prisma 7 documentation before writing the schema.
+- **Database.** Single-node replica set `rs0`; clients connect with `directConnection=true`, so the replica-set host name inside the container does not matter. The Prisma schema is applied with `db push` (no migrations, data-stack standard). Prisma 6.19 specifics (the `prisma-client` generator output path, `prisma.config.ts`, `engine: "classic"`) follow the Prisma 7-era MongoDB quickstart, which the docs say to use with 6.19.3.
 - **Isolation from your other Docker resources.** All resources are named `weighingms-*`; the plan never touches the existing `dapr_*` containers or the other images, and never runs prune commands.
 
 ### Commands That Need Your Approval
@@ -103,8 +103,8 @@ Per your rules, I ask at the moment each is needed and state the reason. Approvi
 - [ ] Unit tests for `AppError`, the handler, the logger redaction, the guard, the config and the health check pass, with 100% coverage on `src/shared`
 
 ### Risks and Open Points
-- **Very new tool versions.** The registry shows TypeScript 7, ESLint 10, Vitest 5, Vite 8 and React 19. `typescript-eslint` and the Prisma 7 client may not yet support every combination. If installation or a type check reveals a conflict, I pin the last compatible versions, record it, and tell you.
-- **Prisma 7 with MongoDB.** Support was confirmed in the Prisma 7 documentation, but not in the 8.0 release candidate. I stay on 7.x as agreed; a different surprise (for example a missing feature) would be reported to you before any workaround.
+- **Very new tool versions.** The registry shows TypeScript 7, ESLint 10, Vitest 5, Vite 8 and React 19. **Found and resolved before installing:** `typescript-eslint` 8.74 requires TypeScript below 6.1, so TypeScript is pinned to **6.0.3** (not 7.0.2). Other peer ranges checked: Vitest 5 and `@vitest/coverage-v8` 5 are consistent with Vite 8 and Node 24; `@vitejs/plugin-react` 6 needs Vite 8; ESLint 10 is accepted by `typescript-eslint` and `eslint-plugin-react-hooks`. If installation reveals another conflict, I pin the last compatible version, record it, and tell you.
+- **Prisma 7 does not support MongoDB** (decision DS-1, 2026-12-01). Found while preparing Stage 2: the Prisma 7 MongoDB quickstart says to use 6.19.x. You approved **Prisma 6.19.3**. The data-stack standard is amended accordingly. My earlier statement that Prisma 7 supports MongoDB was wrong.
 - **Docker image download.** About a few hundred MB; needs network and your approval.
 - **Windows line endings.** `.gitattributes` fixes the working tree to LF; existing files may show a one-time line-ending change in the diff.
 

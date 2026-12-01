@@ -1,0 +1,84 @@
+import { AppError } from "@weighingms/shared";
+import { describe, expect, it } from "vitest";
+
+import { loadConfig } from "./config";
+
+const DATABASE_URL = "mongodb://localhost:27017/weighingms?replicaSet=rs0&directConnection=true";
+
+function problemsOf(env: Record<string, string | undefined>): string[] {
+  try {
+    loadConfig(env);
+  } catch (error) {
+    if (error instanceof AppError) {
+      expect(error.code).toBe("CONFIG_INVALID");
+      return error.details["problems"] as string[];
+    }
+    throw error;
+  }
+  throw new Error("expected loadConfig to throw");
+}
+
+describe("loadConfig", () => {
+  it("applies defaults when only the database URL is set", () => {
+    expect(loadConfig({ DATABASE_URL })).toEqual({
+      nodeEnv: "development",
+      logLevel: "info",
+      apiPort: 4000,
+      dummyPort: 4100,
+      databaseUrl: DATABASE_URL,
+    });
+  });
+
+  it("reads every value from the environment", () => {
+    const config = loadConfig({
+      NODE_ENV: "production",
+      LOG_LEVEL: "warn",
+      API_PORT: "5000",
+      DUMMY_PORT: "5100",
+      DATABASE_URL,
+    });
+
+    expect(config).toEqual({
+      nodeEnv: "production",
+      logLevel: "warn",
+      apiPort: 5000,
+      dummyPort: 5100,
+      databaseUrl: DATABASE_URL,
+    });
+  });
+
+  it("rejects a missing database URL with a CONFIG_INVALID error", () => {
+    expect(() => loadConfig({})).toThrow(AppError);
+    expect(problemsOf({})).toEqual([expect.stringContaining("DATABASE_URL")]);
+  });
+
+  it("rejects a blank database URL", () => {
+    expect(problemsOf({ DATABASE_URL: "   " })).toEqual([expect.stringContaining("DATABASE_URL")]);
+  });
+
+  it.each(["0", "70000", "abc", "40.5", ""])("rejects the port value %j", (value) => {
+    expect(problemsOf({ DATABASE_URL, API_PORT: value })).toEqual([expect.stringContaining("API_PORT")]);
+  });
+
+  it("rejects an unknown log level and an unknown NODE_ENV", () => {
+    const problems = problemsOf({ DATABASE_URL, LOG_LEVEL: "loud", NODE_ENV: "staging" });
+
+    expect(problems).toHaveLength(2);
+    expect(problems.join(" ")).toContain("LOG_LEVEL");
+    expect(problems.join(" ")).toContain("NODE_ENV");
+  });
+
+  it("reports every problem at once", () => {
+    const problems = problemsOf({ API_PORT: "x", DUMMY_PORT: "y" });
+
+    expect(problems).toHaveLength(3);
+  });
+
+  it("never puts the database URL value in the error", () => {
+    try {
+      loadConfig({ DATABASE_URL: "mongodb://user:secret@host/db", API_PORT: "bad" });
+    } catch (error) {
+      expect(JSON.stringify(error instanceof AppError ? error.toResponse() : error)).not.toContain("secret");
+    }
+  });
+});

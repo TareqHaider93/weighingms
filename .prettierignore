@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+generated
+pnpm-lock.yaml
+.specsmd
+.claude
+docs
+memory-bank

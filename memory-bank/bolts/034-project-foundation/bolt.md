@@ -12,8 +12,11 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T13:13:52Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-01T13:16:29Z
+    artifact: implementation-plan.md
 
 requires_bolts: []
 enables_bolts: [001-weighing-rules, 003-operator-and-audit]
@@ -51,7 +54,7 @@ Deliver 4 stories of unit `012-project-foundation`: workspace and tooling; local
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
+- [x] **1. plan**: Complete (2026-12-01T13:16:29Z) -> implementation-plan.md
 - [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 

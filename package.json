@@ -1,0 +1,32 @@
+{
+  "name": "weighingms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WeighingMS: assisted dyestuff weighing station (AI-DLC / specs.md)",
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "vitest run --project shared --project api",
+    "test:coverage": "vitest run --coverage --project shared --project api",
+    "test:db": "vitest run --project db",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
