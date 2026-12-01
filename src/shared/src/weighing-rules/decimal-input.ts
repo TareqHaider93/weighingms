@@ -2,11 +2,13 @@ import { invalidQuantity } from "./errors";
 
 export type DecimalUnit = "g" | "kg";
 
-const UNITS: Record<DecimalUnit, { milligramsPerUnit: bigint; digits: number }> =
-  {
-    g: { milligramsPerUnit: 1_000n, digits: 3 },
-    kg: { milligramsPerUnit: 1_000_000n, digits: 6 },
-  };
+const UNITS: Record<
+  DecimalUnit,
+  { milligramsPerUnit: bigint; digits: number }
+> = {
+  g: { milligramsPerUnit: 1_000n, digits: 3 },
+  kg: { milligramsPerUnit: 1_000_000n, digits: 6 },
+};
 
 // Plain non-negative decimal text only: no sign, no spaces, no exponent, digits on both sides of a point.
 const PLAIN_DECIMAL = /^(\d+)(?:\.(\d+))?$/;

@@ -77,7 +77,10 @@ describe("formatKilograms", () => {
 
   it("round-trips every Precision Scale step from 0 to 100 g through text and back", () => {
     for (let milligrams = 0; milligrams <= 100_000; milligrams += 100) {
-      const text = formatKilograms(quantityFromMilligrams(milligrams), precision);
+      const text = formatKilograms(
+        quantityFromMilligrams(milligrams),
+        precision,
+      );
 
       const kilograms = text.replace(" kg", "");
       expect(quantityFromDecimal(kilograms, "kg")).toBe(milligrams);

@@ -81,8 +81,8 @@ describe("quantityFromDecimal", () => {
   });
 
   it("rejects a unit that is not grams or kilograms", () => {
-    expect(
-      codeOf(() => quantityFromDecimal("5", "mg" as unknown as "g")),
-    ).toBe("INVALID_QUANTITY");
+    expect(codeOf(() => quantityFromDecimal("5", "mg" as unknown as "g"))).toBe(
+      "INVALID_QUANTITY",
+    );
   });
 });
