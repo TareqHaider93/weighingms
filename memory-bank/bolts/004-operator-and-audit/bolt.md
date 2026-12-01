@@ -10,8 +10,8 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-01T15:22:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed: [plan]
 
 requires_bolts: [003-operator-and-audit]
 enables_bolts: [016-ticket-and-printing, 023-weighing-session, 024-weighing-session, 032-supervision-and-reports]

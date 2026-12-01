@@ -27,3 +27,4 @@ last_updated: 2026-12-01T15:22:00Z
 | 2026-12-01T15:13:58Z | 003-operator-and-audit | stage-complete | test -> done (Stage 3 approved) |
 | 2026-12-01T15:13:58Z | 003-operator-and-audit | completed | All 3 stages done; stories 001 and 002 complete |
 | 2026-12-01T15:22:00Z | 004-operator-and-audit | started | Stage 1: plan |
+| 2026-12-01T15:40:00Z | 004-operator-and-audit | stage-complete | plan -> implement (plan approved; proposals accepted as stated) |
