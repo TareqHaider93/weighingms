@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T13:02:00Z
+updated: 2026-12-01T13:08:48Z
 ---
 
 # Unit Brief: Operator and Audit
@@ -65,7 +65,9 @@ Supporting: FR-26 (override), FR-27, FR-37, FR-45, FR-46. NFR-09 and NFR-10 are 
 
 ## Dependencies
 ### Depends On
-None.
+| Unit | Reason |
+|------|--------|
+| 012-project-foundation | Workspace, tooling and test setup (bolt 034) |
 ### Depended By
 009 (override, record operator), 010 (role-guarded views), 011 (sign-in screen).
 ### External Dependencies

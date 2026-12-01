@@ -8,7 +8,7 @@ stories:
   - 002-reading-stability
   - 004-scale-unavailable-detection
   - 005-scale-calibration-status
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -83,4 +83,4 @@ Deliver 3 stories of unit `006-device-integration`: reading stability; scale una
 
 ## Notes
 
-Build wave 5. Workbook steps: Steps 21, 30.
+Build wave 6. Workbook steps: Steps 21, 30.

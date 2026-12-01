@@ -6,7 +6,7 @@ type: ddd-construction-bolt
 status: planned
 stories:
   - 008-supervisor-override
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -81,4 +81,4 @@ Deliver 1 story of unit `009-weighing-session`: supervisor override.
 
 ## Notes
 
-Build wave 9. Workbook steps: Step 25 (authorized exception).
+Build wave 10. Workbook steps: Step 25 (authorized exception).

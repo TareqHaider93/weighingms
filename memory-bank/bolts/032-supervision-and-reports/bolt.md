@@ -7,7 +7,7 @@ status: planned
 stories:
   - 001-supervisor-progress-view
   - 002-period-exception-report
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -83,4 +83,4 @@ Deliver 2 stories of unit `010-supervision-and-reports`: supervisor progress vie
 
 ## Notes
 
-Build wave 11. Workbook steps: Optional extras (D-11). Should priority.
+Build wave 12. Workbook steps: Optional extras (D-11). Should priority.

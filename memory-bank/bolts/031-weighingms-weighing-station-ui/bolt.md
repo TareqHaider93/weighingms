@@ -7,7 +7,7 @@ status: planned
 stories:
   - 012-error-and-degraded-states
   - 014-accessibility-touch-and-strings
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -84,4 +84,4 @@ Deliver 2 stories of unit `011-weighingms-weighing-station-ui`: error and degrad
 
 ## Notes
 
-Build wave 9. Workbook steps: Step 30.
+Build wave 10. Workbook steps: Step 30.

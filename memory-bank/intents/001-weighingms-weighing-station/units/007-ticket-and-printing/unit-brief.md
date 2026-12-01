@@ -6,7 +6,7 @@ default_bolt_type: simple-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T13:02:00Z
+updated: 2026-12-01T13:08:48Z
 ---
 
 # Unit Brief: Ticket and Printing

@@ -6,7 +6,7 @@ type: ddd-construction-bolt
 status: planned
 stories:
   - 013-resume-interrupted-session
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -80,4 +80,4 @@ Deliver 1 story of unit `009-weighing-session`: resume interrupted session.
 
 ## Notes
 
-Build wave 10. Workbook steps: Step 30. Should priority.
+Build wave 11. Workbook steps: Step 30. Should priority.

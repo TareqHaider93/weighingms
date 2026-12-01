@@ -7,7 +7,7 @@ status: planned
 stories:
   - 010-completion-screen-and-ticket
   - 011-review-completed-batch
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -84,4 +84,4 @@ Deliver 2 stories of unit `011-weighingms-weighing-station-ui`: completion scree
 
 ## Notes
 
-Build wave 11. Workbook steps: Steps 26, 27.
+Build wave 12. Workbook steps: Steps 26, 27.

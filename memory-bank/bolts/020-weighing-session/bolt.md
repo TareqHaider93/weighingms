@@ -7,7 +7,7 @@ status: planned
 stories:
   - 001-start-weighing-session
   - 002-select-chemical
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -91,4 +91,4 @@ Deliver 2 stories of unit `009-weighing-session`: start weighing session; select
 
 ## Notes
 
-Build wave 7. Workbook steps: Step 23. Starts the core domain.
+Build wave 8. Workbook steps: Step 23. Starts the core domain.

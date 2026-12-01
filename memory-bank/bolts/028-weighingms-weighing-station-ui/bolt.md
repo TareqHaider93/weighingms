@@ -8,7 +8,7 @@ stories:
   - 004-recipe-rail
   - 006-live-readout-and-band-bar
   - 007-status-messages-and-indicators
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -87,4 +87,4 @@ Deliver 3 stories of unit `011-weighingms-weighing-station-ui`: recipe rail; liv
 
 ## Notes
 
-Build wave 8. Workbook steps: Steps 20, 21, 22.
+Build wave 9. Workbook steps: Steps 20, 21, 22.

@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 004-container-master-and-lookup
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -77,4 +77,4 @@ Deliver 1 story of unit `003-station-configuration`: container master and lookup
 
 ## Notes
 
-Build wave 2. Workbook steps: Container and tare (Step 25 data).
+Build wave 3. Workbook steps: Container and tare (Step 25 data).

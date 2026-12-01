@@ -8,7 +8,7 @@ stories:
   - 001-build-weighing-ticket
   - 002-print-ticket-with-retry
   - 003-reprint-ticket
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -87,4 +87,4 @@ Deliver 3 stories of unit `007-ticket-and-printing`: build weighing ticket; prin
 
 ## Notes
 
-Build wave 4. Workbook steps: Step 27.
+Build wave 5. Workbook steps: Step 27.

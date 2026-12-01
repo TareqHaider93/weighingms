@@ -7,7 +7,7 @@ status: planned
 stories:
   - 011-complete-batch
   - 012-completion-summary-and-review
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -85,4 +85,4 @@ Deliver 2 stories of unit `009-weighing-session`: complete batch; completion sum
 
 ## Notes
 
-Build wave 10. Workbook steps: Steps 23, 26, 27.
+Build wave 11. Workbook steps: Steps 23, 26, 27.

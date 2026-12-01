@@ -7,7 +7,7 @@ status: planned
 stories:
   - 003-supervisor-authorization
   - 004-audit-event-trail
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -83,4 +83,4 @@ Deliver 2 stories of unit `002-operator-and-audit`: supervisor authorization; au
 
 ## Notes
 
-Build wave 2. Workbook steps: Supports the override and Step 25.
+Build wave 3. Workbook steps: Supports the override and Step 25.

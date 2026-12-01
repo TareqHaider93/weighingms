@@ -7,7 +7,7 @@ status: planned
 stories:
   - 003-select-batch
   - 004-load-recipe
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -81,4 +81,4 @@ Deliver 2 stories of unit `008-batch-and-recipe`: select batch; load recipe.
 
 ## Notes
 
-Build wave 6. Workbook steps: Step 19.
+Build wave 7. Workbook steps: Step 19.

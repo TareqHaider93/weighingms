@@ -6,7 +6,7 @@ default_bolt_type: ddd-construction-bolt
 phase: inception
 status: ready
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T13:02:00Z
+updated: 2026-12-01T13:08:48Z
 ---
 
 # Unit Brief: Weighing Rules (shared kernel)
@@ -71,7 +71,9 @@ Supporting: FR-17, FR-22, FR-28 (display and surplus use these functions). NFR-0
 
 ## Dependencies
 ### Depends On
-None.
+| Unit | Reason |
+|------|--------|
+| 012-project-foundation | Workspace, tooling and test setup (bolt 034) |
 ### Depended By
 003, 004, 005, 006, 007, 008, 009, 010, 011 (everything that handles a quantity).
 ### External Dependencies

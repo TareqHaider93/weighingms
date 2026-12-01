@@ -7,7 +7,7 @@ status: planned
 stories:
   - 006-scanner-events
   - 007-device-status-aggregate
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -82,4 +82,4 @@ Deliver 2 stories of unit `006-device-integration`: scanner events; device statu
 
 ## Notes
 
-Build wave 5. Workbook steps: Steps 19, 30.
+Build wave 6. Workbook steps: Steps 19, 30.

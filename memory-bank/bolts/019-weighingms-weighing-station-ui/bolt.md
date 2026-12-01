@@ -7,7 +7,7 @@ status: planned
 stories:
   - 001-app-shell-and-status-strip
   - 002-operator-sign-in-screen
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -81,4 +81,4 @@ Deliver 2 stories of unit `011-weighingms-weighing-station-ui`: app shell and st
 
 ## Notes
 
-Build wave 6. Workbook steps: Step 19. First UI bolt.
+Build wave 7. Workbook steps: Step 19. First UI bolt.

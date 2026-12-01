@@ -7,7 +7,7 @@ status: planned
 stories:
   - 001-live-weight-stream
   - 003-tare-command
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -81,4 +81,4 @@ Deliver 2 stories of unit `006-device-integration`: live weight stream; tare com
 
 ## Notes
 
-Build wave 4. Workbook steps: Step 21. Transport (polling, SSE, WebSocket) is chosen in the Plan stage and verified against the 200 ms goal.
+Build wave 5. Workbook steps: Step 21. Transport (polling, SSE, WebSocket) is chosen in the Plan stage and verified against the 200 ms goal.

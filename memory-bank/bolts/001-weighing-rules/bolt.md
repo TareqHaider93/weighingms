@@ -7,15 +7,15 @@ status: planned
 stories:
   - 001-quantities-in-milligrams
   - 002-select-scale-by-target
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
 stages_completed: []
 
-requires_bolts: []
+requires_bolts: [034-project-foundation]
 enables_bolts: [002-weighing-rules, 005-station-configuration, 006-station-configuration, 007-dummy-services, 011-orgatex-integration, 016-ticket-and-printing, 017-batch-and-recipe, 020-weighing-session, 022-weighing-session, 028-weighingms-weighing-station-ui]
-requires_units: []
+requires_units: [project-foundation]
 blocks: false
 
 complexity:
@@ -67,7 +67,7 @@ Deliver 2 stories of unit `001-weighing-rules`: quantities in milligrams; select
 ## Dependencies
 
 ### Requires
-- None (can start immediately)
+- 034-project-foundation
 
 ### Enables
 - 002-weighing-rules
@@ -82,7 +82,7 @@ Deliver 2 stories of unit `001-weighing-rules`: quantities in milligrams; select
 - 028-weighingms-weighing-station-ui
 
 ### Units that must exist
-- None
+- project-foundation
 
 ## Success Criteria
 
@@ -92,4 +92,4 @@ Deliver 2 stories of unit `001-weighing-rules`: quantities in milligrams; select
 
 ## Notes
 
-Build wave 1 (can start first). Workbook steps: Foundation for Steps 21, 22. No dependencies; can start first.
+Build wave 2. Workbook steps: Foundation for Steps 21, 22. No dependencies; can start first.

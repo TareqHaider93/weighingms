@@ -9,7 +9,7 @@ stories:
   - 004-confirm-lot-and-container
   - 005-enforce-automatic-scale
   - 006-gate-confirmation
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -95,4 +95,4 @@ Deliver 4 stories of unit `009-weighing-session`: verify dyestuff identity; conf
 
 ## Notes
 
-Build wave 8. Workbook steps: Steps 22, 25.
+Build wave 9. Workbook steps: Steps 22, 25.

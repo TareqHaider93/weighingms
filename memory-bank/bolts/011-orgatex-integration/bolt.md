@@ -6,7 +6,7 @@ type: simple-construction-bolt
 status: planned
 stories:
   - 001-orgatex-adapter-reads
-created: 2026-12-01T13:02:00Z
+created: 2026-12-01T13:08:48Z
 started: null
 completed: null
 current_stage: null
@@ -80,4 +80,4 @@ Deliver 1 story of unit `005-orgatex-integration`: orgatex adapter reads.
 
 ## Notes
 
-Build wave 3. Workbook steps: Feeds Step 19.
+Build wave 4. Workbook steps: Feeds Step 19.
