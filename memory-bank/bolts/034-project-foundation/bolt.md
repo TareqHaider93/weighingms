@@ -3,16 +3,16 @@ id: 034-project-foundation
 unit: 012-project-foundation
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 001-workspace-and-tooling
   - 002-local-stack-with-docker-compose
   - 003-database-connection-and-repository-base
   - 004-error-and-logging-conventions
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-01T13:13:52Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: []
