@@ -2,7 +2,7 @@
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T14:45:25Z
-last_updated: 2026-12-01T15:13:58Z
+last_updated: 2026-12-01T15:22:00Z
 ---
 
 # Construction Log: operator-and-audit
@@ -26,3 +26,4 @@ last_updated: 2026-12-01T15:13:58Z
 | 2026-12-01T15:09:22Z | 003-operator-and-audit | stage-complete | implement -> test (Stage 2 approved) |
 | 2026-12-01T15:13:58Z | 003-operator-and-audit | stage-complete | test -> done (Stage 3 approved) |
 | 2026-12-01T15:13:58Z | 003-operator-and-audit | completed | All 3 stages done; stories 001 and 002 complete |
+| 2026-12-01T15:22:00Z | 004-operator-and-audit | started | Stage 1: plan |
