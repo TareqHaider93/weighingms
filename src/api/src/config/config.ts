@@ -52,7 +52,7 @@ function parseInteger(
   return value;
 }
 
-function parsePort(
+export function parsePort(
   name: string,
   raw: string | undefined,
   fallback: number,
@@ -61,7 +61,7 @@ function parsePort(
   return parseInteger(name, raw, fallback, 1, 65535, problems);
 }
 
-function parseChoice<T extends string>(
+export function parseChoice<T extends string>(
   name: string,
   raw: string | undefined,
   allowed: readonly T[],
@@ -101,7 +101,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
   const apiPort = parsePort("API_PORT", env["API_PORT"], 4000, problems);
-  const dummyPort = parsePort("DUMMY_PORT", env["DUMMY_PORT"], 4100, problems);
+  const dummyPort = parsePort(
+    "DUMMY_SERVICES_PORT",
+    env["DUMMY_SERVICES_PORT"],
+    4100,
+    problems,
+  );
   const sessionTtlMinutes = parseInteger(
     "SESSION_TTL_MINUTES",
     env["SESSION_TTL_MINUTES"],

@@ -111,10 +111,28 @@ describe("POST /auth/sign-in", () => {
     const { token } = await signIn(app);
     await request(app).get("/auth/me").set("Authorization", `Bearer ${token}`);
 
-    const text = logs();
-    expect(text).not.toContain("0000");
-    expect(text).not.toContain("4821");
-    expect(text).not.toContain(token);
+    // The request id is a random UUID that can contain any four digits by chance, and it is an
+    // opaque identifier rather than the PIN. It is dropped before checking; every other field is
+    // still checked, so a PIN written into the message, the request body or the error would be
+    // caught.
+    const checked = logs()
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => {
+        const record = JSON.parse(line) as Record<string, unknown>;
+        const withoutTopLevelId = { ...record };
+        delete withoutTopLevelId["id"];
+        const request = {
+          ...((record["req"] ?? {}) as Record<string, unknown>),
+        };
+        delete request["id"];
+        return JSON.stringify({ ...withoutTopLevelId, req: request });
+      })
+      .join("\n");
+
+    expect(checked).not.toContain("0000");
+    expect(checked).not.toContain("4821");
+    expect(checked).not.toContain(token);
   });
 });
 

@@ -3,17 +3,19 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     name: "api",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "dummy-services/**/*.test.ts"],
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
+      include: ["src/**/*.ts", "dummy-services/**/*.ts"],
       // main.ts (process wiring), the Prisma-backed repositories (need the generated client), type-only files,
       // test support and the seed command line are covered by the Docker-based tests or have no logic to test.
       exclude: [
         "src/**/*.test.ts",
+        "dummy-services/**/*.test.ts",
         "src/**/testing/**",
         "src/main.ts",
+        "dummy-services/main.ts",
         "src/persistence/prisma-client.ts",
         "src/persistence/repository.ts",
         "src/auth/prisma-*.ts",
