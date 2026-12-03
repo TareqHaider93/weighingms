@@ -69,9 +69,7 @@ describe("audit events in MongoDB", () => {
 
     const stored = await ownEvents();
 
-    expect(stored.map((event) => event.type).sort()).toEqual(
-      [...types].sort(),
-    );
+    expect(stored.map((event) => event.type).sort()).toEqual([...types].sort());
     expect(stored[0]).toMatchObject({
       actorId: runId,
       sessionId: `${runId}-session`,

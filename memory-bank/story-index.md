@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 63
-- **Last updated**: 2026-12-01T13:08:48Z
+- **Generated**: 61
+- **Last updated**: 2026-12-03T18:45:00Z
 
 ---
 
@@ -23,8 +23,8 @@
 
 - [x] **001-weighingms-weighing-station/002-operator-and-audit/001-operator-sign-in**: operator sign in - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/002-operator-and-audit/002-role-guard-and-session-expiry**: role guard and session expiry - Must - ✅ COMPLETED
-- [ ] **001-weighingms-weighing-station/002-operator-and-audit/003-supervisor-authorization**: supervisor authorization - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/002-operator-and-audit/004-audit-event-trail**: audit event trail - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/002-operator-and-audit/003-supervisor-authorization**: supervisor authorization - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/002-operator-and-audit/004-audit-event-trail**: audit event trail - Must - ✅ COMPLETED
 
 #### 003-station-configuration
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 63
+- **Generated**: 61
 - **In Progress**: 0
-- **Completed**: 8
+- **Completed**: 10

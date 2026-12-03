@@ -32,10 +32,7 @@ export interface SupervisorAuthorizer {
 }
 
 type RefusalReason =
-  | "unknown badge"
-  | "inactive"
-  | "not a supervisor"
-  | "wrong PIN";
+  "unknown badge" | "inactive" | "not a supervisor" | "wrong PIN";
 
 function refused(): AppError {
   // 403, not 401: the person is signed in at the station, so the screen must not treat this as an expired session.

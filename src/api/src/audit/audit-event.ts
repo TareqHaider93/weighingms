@@ -13,12 +13,7 @@ export function isAuditEventType(value: unknown): value is AuditEventType {
 }
 
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** A small JSON object describing the action. It must never contain a PIN or a token. */
 export type AuditDetail = { [key: string]: JsonValue };
