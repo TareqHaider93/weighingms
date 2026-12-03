@@ -22,6 +22,8 @@ export interface AppConfig {
   /** Absolute lifetime of an operator session, in minutes. */
   sessionTtlMinutes: number;
   databaseUrl: string;
+  /** Base URL of the outside OrgaTEX system. The real one is not on this machine, so it is a URL, not a port. */
+  orgatexBaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -52,7 +54,7 @@ function parseInteger(
   return value;
 }
 
-function parsePort(
+export function parsePort(
   name: string,
   raw: string | undefined,
   fallback: number,
@@ -61,7 +63,7 @@ function parsePort(
   return parseInteger(name, raw, fallback, 1, 65535, problems);
 }
 
-function parseChoice<T extends string>(
+export function parseChoice<T extends string>(
   name: string,
   raw: string | undefined,
   allowed: readonly T[],
@@ -77,6 +79,38 @@ function parseChoice<T extends string>(
     return fallback;
   }
   return match;
+}
+
+/**
+ * Reads a base URL. Only http and https are accepted, and a trailing slash is removed so the adapter can join
+ * paths without producing a double slash.
+ */
+export function parseBaseUrl(
+  name: string,
+  raw: string | undefined,
+  fallback: string,
+  problems: string[],
+): string {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const text = raw.trim();
+  if (text === "") {
+    problems.push(`${name} must be a URL`);
+    return fallback;
+  }
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    problems.push(`${name} must be a URL`);
+    return fallback;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    problems.push(`${name} must use http or https`);
+    return fallback;
+  }
+  return text.replace(/\/+$/, "");
 }
 
 /**
@@ -101,7 +135,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
   const apiPort = parsePort("API_PORT", env["API_PORT"], 4000, problems);
-  const dummyPort = parsePort("DUMMY_PORT", env["DUMMY_PORT"], 4100, problems);
+  const dummyPort = parsePort(
+    "DUMMY_SERVICES_PORT",
+    env["DUMMY_SERVICES_PORT"],
+    4100,
+    problems,
+  );
   const sessionTtlMinutes = parseInteger(
     "SESSION_TTL_MINUTES",
     env["SESSION_TTL_MINUTES"],
@@ -115,6 +154,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
   if (databaseUrl === "") {
     problems.push("DATABASE_URL is required");
   }
+
+  const orgatexBaseUrl = parseBaseUrl(
+    "ORGTEX_BASE_URL",
+    env["ORGTEX_BASE_URL"],
+    "http://localhost:4100",
+    problems,
+  );
 
   if (problems.length > 0) {
     throw new AppError(
@@ -131,5 +177,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     dummyPort,
     sessionTtlMinutes,
     databaseUrl,
+    orgatexBaseUrl,
   };
 }

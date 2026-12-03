@@ -38,6 +38,22 @@ model Operator {
   active  Boolean
 }
 
+enum ContainerType {
+  BUCKET
+  DRUM
+  BAG
+}
+
+// Unit 003 (station-configuration). The id is our own container id such as C-12. The tag is what a scanner
+// delivers. The tare is a whole number of milligrams; a container is out of service when isInService is false.
+model Container {
+  id          String        @id @map("_id")
+  type        ContainerType
+  tag         String        @unique
+  tareMg      Int
+  isInService Boolean
+}
+
 // Only the hash of the session token is stored, never the token.
 model Session {
   id         String   @id @map("_id")
@@ -46,6 +62,27 @@ model Session {
   issuedAt   DateTime
   expiresAt  DateTime
   revoked    Boolean  @default(false)
+}
+
+enum AuditEventType {
+  OVERRIDE
+  ABANDON
+  REPRINT
+  CALIBRATION_BLOCK
+}
+
+// Unit 002. Append-only: AuditEvent is a protected model, so the client refuses update, upsert and delete.
+// `detail` is a small JSON object (at most 8 KB, checked by the audit service) and never holds a PIN or token.
+model AuditEvent {
+  id         String         @id @map("_id")
+  type       AuditEventType
+  actorId    String
+  sessionId  String?
+  detail     Json
+  occurredAt DateTime
+
+  @@index([type, occurredAt])
+  @@index([occurredAt])
 }
 
 // Unit 003 (station-configuration). Quantities are whole milligrams and percentages are whole basis points
