@@ -3,14 +3,14 @@ id: 008-dummy-services
 unit: 004-dummy-services
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 004-dummy-scales
   - 005-dummy-scale-scenarios
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-03T15:20:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: [007-dummy-services]
@@ -47,7 +47,7 @@ Deliver 2 stories of unit `004-dummy-services`: dummy scales; dummy scale scenar
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
+- [x] **1. plan**: Written -> implementation-plan.md (awaiting approval)
 - [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
