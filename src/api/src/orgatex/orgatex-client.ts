@@ -3,6 +3,7 @@ import { quantityFromDecimal } from "@weighingms/shared";
 import { orgatexResponseInvalid, orgatexUnavailable } from "./orgatex-errors";
 import type { OrgatexPort } from "./orgatex-port";
 import type {
+  OrgatexBatchStatus,
   OrgatexBatchSummary,
   OrgatexComponent,
   OrgatexRecipe,
@@ -111,6 +112,14 @@ function isReleased(batch: unknown): boolean {
   return isRecord(batch) && batch["status"] === "RELEASED";
 }
 
+/**
+ * The outside system's status for a batch. The vocabulary is the outside system's own; the station decides what
+ * it may work on, and treats a state it does not know as not selectable.
+ */
+function translateStatus(status: unknown): OrgatexBatchStatus {
+  return requireString(status, "status");
+}
+
 function translateBatchSummary(batch: unknown): OrgatexBatchSummary {
   if (!isRecord(batch)) {
     throw orgatexResponseInvalid("a batch must be an object");
@@ -119,7 +128,6 @@ function translateBatchSummary(batch: unknown): OrgatexBatchSummary {
   if (!isRecord(fabric)) {
     throw orgatexResponseInvalid("fabric must be an object");
   }
-  requireString(batch["status"], "status");
   return {
     batchId: requireString(batch["batchId"], "batchId"),
     orderNumber: requireString(batch["orderNumber"], "orderNumber"),
@@ -130,6 +138,7 @@ function translateBatchSummary(batch: unknown): OrgatexBatchSummary {
     ),
     shade: requireString(batch["shade"], "shade"),
     componentCount: requireInteger(batch["componentCount"], "componentCount"),
+    status: translateStatus(batch["status"]),
   };
 }
 
@@ -184,6 +193,20 @@ export function createOrgatexClient({
   }
 
   return {
+    async getAllBatches(): Promise<OrgatexBatchSummary[]> {
+      const body = await call("/api/batches");
+      if (!isRecord(body)) {
+        throw orgatexResponseInvalid("the answer must be an object");
+      }
+      const batches = body["batches"];
+      if (!Array.isArray(batches)) {
+        throw orgatexResponseInvalid("batches must be an array");
+      }
+      // Every batch is validated, so a malformed entry is refused rather than silently dropped: the station
+      // never acts on half an answer.
+      return batches.map((batch) => translateBatchSummary(batch));
+    },
+
     async getReleasedBatches(): Promise<OrgatexBatchSummary[]> {
       const body = await call("/api/batches");
       if (!isRecord(body)) {

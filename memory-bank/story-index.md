@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 50
-- **Last updated**: 2026-12-03T23:40:00Z
+- **Generated**: 48
+- **Last updated**: 2026-12-04T01:05:00Z
 
 ---
 
@@ -68,8 +68,8 @@
 
 #### 008-batch-and-recipe
 
-- [ ] **001-weighingms-weighing-station/008-batch-and-recipe/001-batch-queue-listing**: batch queue listing - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/008-batch-and-recipe/002-batch-eligibility-rule**: batch eligibility rule - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/008-batch-and-recipe/001-batch-queue-listing**: batch queue listing - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/008-batch-and-recipe/002-batch-eligibility-rule**: batch eligibility rule - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/008-batch-and-recipe/003-select-batch**: select batch - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/008-batch-and-recipe/004-load-recipe**: load recipe - Must - ✅ GENERATED
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 50
+- **Generated**: 48
 - **In Progress**: 0
-- **Completed**: 21
+- **Completed**: 23
