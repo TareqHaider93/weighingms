@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 60
-- **Last updated**: 2026-12-03T22:50:00Z
+- **Generated**: 56
+- **Last updated**: 2026-12-03T23:40:00Z
 
 ---
 
@@ -31,7 +31,7 @@
 - [x] **001-weighingms-weighing-station/003-station-configuration/001-scale-and-rule-configuration**: scale and rule configuration - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/003-station-configuration/002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/003-station-configuration/003-default-tolerance-per-scale**: default tolerance per scale - Must - ✅ COMPLETED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/004-container-master-and-lookup**: container master and lookup - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/003-station-configuration/004-container-master-and-lookup**: container master and lookup - Must - ✅ COMPLETED
 
 #### 004-dummy-services
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 60
+- **Generated**: 56
 - **In Progress**: 0
-- **Completed**: 11
+- **Completed**: 15

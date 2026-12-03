@@ -8,6 +8,8 @@ import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
 import { PrismaSessionRepository } from "./auth/prisma-session-repository";
 import { loadConfig } from "./config/config";
+import { createContainerService } from "./containers/container-service";
+import { PrismaContainerRepository } from "./containers/prisma-container-repository";
 import { createConfigurationService } from "./configuration/configuration-service";
 import { PrismaConfigurationRepository } from "./configuration/prisma-configuration-repository";
 import { createLogger } from "./logging/logger";
@@ -32,6 +34,10 @@ const auth = createAuthService({
   sessionTtlMinutes: config.sessionTtlMinutes,
 });
 
+const containers = createContainerService({
+  containers: new PrismaContainerRepository(prisma),
+});
+
 const configuration = createConfigurationService({
   repository: new PrismaConfigurationRepository(prisma),
   logger,
@@ -43,6 +49,7 @@ const app = createApp({
   healthCheck: () =>
     checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
   auth,
+  containers,
   configuration,
 });
 
