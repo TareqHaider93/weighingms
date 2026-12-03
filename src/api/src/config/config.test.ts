@@ -28,6 +28,7 @@ describe("loadConfig", () => {
       dummyPort: 4100,
       sessionTtlMinutes: 480,
       databaseUrl: DATABASE_URL,
+      orgatexBaseUrl: "http://localhost:4100",
     });
   });
 
@@ -38,6 +39,7 @@ describe("loadConfig", () => {
       API_PORT: "5000",
       DUMMY_SERVICES_PORT: "5100",
       SESSION_TTL_MINUTES: "60",
+      ORGTEX_BASE_URL: "https://orgatex.example.com",
       DATABASE_URL,
     });
 
@@ -48,8 +50,27 @@ describe("loadConfig", () => {
       dummyPort: 5100,
       sessionTtlMinutes: 60,
       databaseUrl: DATABASE_URL,
+      orgatexBaseUrl: "https://orgatex.example.com",
     });
   });
+
+  it("removes a trailing slash from the OrgaTEX base URL", () => {
+    expect(
+      loadConfig({
+        DATABASE_URL,
+        ORGTEX_BASE_URL: "https://orgatex.example.com/",
+      }).orgatexBaseUrl,
+    ).toBe("https://orgatex.example.com");
+  });
+
+  it.each(["", "   ", "not a url", "ftp://orgatex.example.com"])(
+    "rejects the OrgaTEX base URL %j",
+    (value) => {
+      expect(problemsOf({ DATABASE_URL, ORGTEX_BASE_URL: value })).toEqual([
+        expect.stringContaining("ORGTEX_BASE_URL"),
+      ]);
+    },
+  );
 
   it.each(["0", "-5", "abc", "1.5", "", "100000"])(
     "rejects the session lifetime %j",

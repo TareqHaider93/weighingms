@@ -23,6 +23,8 @@ export default defineConfig({
         "src/auth/operator-repository.ts",
         "src/auth/session-repository.ts",
         "src/auth/seed-operators-cli.ts",
+        "src/orgatex/orgatex-types.ts",
+        "src/orgatex/orgatex-port.ts",
       ],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
     },
