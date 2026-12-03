@@ -35,14 +35,11 @@ describe("loadDummyConfig", () => {
     ).toEqual({ nodeEnv: "production", logLevel: "warn", port: 5100 });
   });
 
-  it.each(["0", "70000", "abc", "1.5", ""])(
-    "rejects the port %j",
-    (value) => {
-      expect(problemsOf({ DUMMY_SERVICES_PORT: value })).toEqual([
-        expect.stringContaining("DUMMY_SERVICES_PORT"),
-      ]);
-    },
-  );
+  it.each(["0", "70000", "abc", "1.5", ""])("rejects the port %j", (value) => {
+    expect(problemsOf({ DUMMY_SERVICES_PORT: value })).toEqual([
+      expect.stringContaining("DUMMY_SERVICES_PORT"),
+    ]);
+  });
 
   it("reports every problem at once without echoing the values", () => {
     const problems = problemsOf({

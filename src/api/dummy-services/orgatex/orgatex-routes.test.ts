@@ -45,8 +45,11 @@ describe("GET /api/batches", () => {
     });
     expect(
       response.body.batches.map(
-        (batch: { batchId: string; status: string; componentCount: number }) =>
-          [batch.batchId, batch.status, batch.componentCount],
+        (batch: {
+          batchId: string;
+          status: string;
+          componentCount: number;
+        }) => [batch.batchId, batch.status, batch.componentCount],
       ),
     ).toEqual([
       ["B-24187", "RELEASED", 5],

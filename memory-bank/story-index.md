@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 63
-- **Last updated**: 2026-12-01T13:08:48Z
+- **Generated**: 60
+- **Last updated**: 2026-12-03T18:35:00Z
 
 ---
 
@@ -35,9 +35,9 @@
 
 #### 004-dummy-services
 
-- [ ] **001-weighingms-weighing-station/004-dummy-services/001-dummy-services-skeleton**: dummy services skeleton - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/004-dummy-services/002-dummy-orgatex-batches-and-recipes**: dummy orgatex batches and recipes - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/004-dummy-services/003-dummy-orgatex-consumption-and-status**: dummy orgatex consumption and status - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/004-dummy-services/001-dummy-services-skeleton**: dummy services skeleton - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/004-dummy-services/002-dummy-orgatex-batches-and-recipes**: dummy orgatex batches and recipes - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/004-dummy-services/003-dummy-orgatex-consumption-and-status**: dummy orgatex consumption and status - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/004-dummy-services/004-dummy-scales**: dummy scales - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/004-dummy-services/005-dummy-scale-scenarios**: dummy scale scenarios - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/004-dummy-services/006-dummy-scanner-and-printer**: dummy scanner and printer - Must - ✅ GENERATED
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 63
+- **Generated**: 60
 - **In Progress**: 0
-- **Completed**: 8
+- **Completed**: 11

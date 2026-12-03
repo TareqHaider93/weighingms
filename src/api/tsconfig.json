@@ -3,5 +3,10 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "dummy-services", "prisma.config.ts", "../../tests/**/*.ts"]
+  "include": [
+    "src",
+    "dummy-services",
+    "prisma.config.ts",
+    "../../tests/**/*.ts"
+  ]
 }
