@@ -38,6 +38,22 @@ model Operator {
   active  Boolean
 }
 
+enum ContainerType {
+  BUCKET
+  DRUM
+  BAG
+}
+
+// Unit 003 (station-configuration). The id is our own container id such as C-12. The tag is what a scanner
+// delivers. The tare is a whole number of milligrams; a container is out of service when isInService is false.
+model Container {
+  id          String        @id @map("_id")
+  type        ContainerType
+  tag         String        @unique
+  tareMg      Int
+  isInService Boolean
+}
+
 // Only the hash of the session token is stored, never the token.
 model Session {
   id         String   @id @map("_id")
@@ -67,4 +83,32 @@ model AuditEvent {
 
   @@index([type, occurredAt])
   @@index([occurredAt])
+}
+
+// Unit 003 (station-configuration). Quantities are whole milligrams and percentages are whole basis points
+// (50 is 0.5%). MongoDB integers in Prisma are 32-bit, so the service refuses larger values before they are saved.
+// The ids are our own text ids, like the operators.
+model ScaleDefinition {
+  id                 String    @id @map("_id")
+  name               String
+  capacityMg         Int
+  resolutionMg       Int
+  displayDecimals    Int
+  calibrationDueDate DateTime?
+}
+
+// Exactly one record, with the id "station".
+model RuleConfiguration {
+  id                               String @id @map("_id")
+  thresholdMg                      Int
+  approachingPercentageBasisPoints Int
+  smallScaleId                     String
+  largeScaleId                     String
+}
+
+// One record per scale; the id is the scale's id.
+model DefaultTolerance {
+  scaleId               String @id @map("_id")
+  percentageBasisPoints Int
+  minimumMg             Int
 }

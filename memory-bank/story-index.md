@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 61
-- **Last updated**: 2026-12-03T18:45:00Z
+- **Generated**: 56
+- **Last updated**: 2026-12-03T23:40:00Z
 
 ---
 
@@ -15,9 +15,9 @@
 
 - [x] **001-weighingms-weighing-station/001-weighing-rules/001-quantities-in-milligrams**: quantities in milligrams - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/001-weighing-rules/002-select-scale-by-target**: select scale by target - Must - ✅ COMPLETED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/004-classify-weight**: classify weight - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/005-hints-and-surplus**: hints and surplus - Should - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/004-classify-weight**: classify weight - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/005-hints-and-surplus**: hints and surplus - Should - ✅ COMPLETED
 
 #### 002-operator-and-audit
 
@@ -28,10 +28,10 @@
 
 #### 003-station-configuration
 
-- [ ] **001-weighingms-weighing-station/003-station-configuration/001-scale-and-rule-configuration**: scale and rule configuration - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/003-default-tolerance-per-scale**: default tolerance per scale - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/004-container-master-and-lookup**: container master and lookup - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/003-station-configuration/001-scale-and-rule-configuration**: scale and rule configuration - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/003-station-configuration/002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/003-station-configuration/003-default-tolerance-per-scale**: default tolerance per scale - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/003-station-configuration/004-container-master-and-lookup**: container master and lookup - Must - ✅ COMPLETED
 
 #### 004-dummy-services
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 61
+- **Generated**: 56
 - **In Progress**: 0
-- **Completed**: 10
+- **Completed**: 15
