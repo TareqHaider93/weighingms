@@ -10,6 +10,15 @@ import type { Quantity } from "@weighingms/shared";
 
 export type OrgatexComponentKind = "DYE" | "AUXILIARY";
 
+/**
+ * The outside system's own vocabulary for a batch's state.
+ *
+ * The vocabulary is not closed: the outside system may add states. The station treats any state it does not
+ * know as not selectable, rather than failing.
+ */
+export type OrgatexBatchStatus =
+  "QUEUED" | "RELEASED" | "WEIGHING" | "WEIGHED" | (string & {});
+
 /** One weighed component of a recipe. */
 export interface OrgatexComponent {
   position: number;
@@ -31,6 +40,8 @@ export interface OrgatexBatchSummary {
   fabricDescription: string;
   shade: string;
   componentCount: number;
+  /** The outside system's state for this batch. The station decides what it may work on; see unit 008. */
+  status: OrgatexBatchStatus;
 }
 
 /** A full recipe: the batch it belongs to and its components in order. */

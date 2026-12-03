@@ -1,7 +1,7 @@
 ---
 intent: 001-weighingms-weighing-station
 phase: inception
-status: complete
+status: units-defined
 created: 2026-12-01T12:19:08Z
 updated: 2026-12-01T12:36:28Z
 ---
