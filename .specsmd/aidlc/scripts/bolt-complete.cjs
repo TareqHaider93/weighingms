@@ -125,8 +125,10 @@
  */
 
 const fs = require('fs-extra');
+const nodeFs = require('node:fs');
 const path = require('path');
 const yaml = require('js-yaml');
+const { execFileSync } = require('child_process');
 
 // Theme colors for output
 const colors = {
@@ -143,6 +145,80 @@ const colors = {
 const MEMORY_BANK_DIR = 'memory-bank';
 const BOLTS_DIR = path.join(MEMORY_BANK_DIR, 'bolts');
 const INTENTS_DIR = path.join(MEMORY_BANK_DIR, 'intents');
+const LOCK_FILE = path.join(__dirname, '.bolt-complete.lock');
+const LOCK_STALE_MS = 60 * 1000;
+
+/**
+ * Detect whether this script is running inside a git worktree.
+ *
+ * Bolts run in their own worktree so that several can be in flight at once.
+ * The memory bank's shared files (unit-brief.md, requirements.md) are written
+ * by the status cascade, which is skipped with --no-cascade for exactly this
+ * reason: two worktrees are two copies of the same file.
+ */
+function detectWorktree() {
+    try {
+        const gitDir = execFileSync('git', ['rev-parse', '--git-dir'], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        const topLevel = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        const isWorktree = gitDir.replace(/\\/g, '/').includes('/worktrees/');
+        return { isWorktree, gitDir, topLevel };
+    } catch {
+        return { isWorktree: false, gitDir: null, topLevel: null };
+    }
+}
+
+/**
+ * Acquire an exclusive lock so two completions in the same worktree cannot
+ * interleave their read-modify-write of the memory bank.
+ *
+ * The lock is advisory and process-scoped: it protects one working directory.
+ * It cannot protect two worktrees, because they hold two separate copies of
+ * the same file. That is what --no-cascade and the post-merge --fix-cascade
+ * are for.
+ */
+function acquireLock() {
+    for (let attempt = 0; attempt < 60; attempt++) {
+        try {
+            const handle = nodeFs.openSync(LOCK_FILE, 'wx');
+            nodeFs.writeSync(handle, String(process.pid));
+            nodeFs.closeSync(handle);
+            return true;
+        } catch (error) {
+            if (error.code !== 'EEXIST') {
+                throw error;
+            }
+
+            // Break a stale lock: a completion that died holding it.
+            try {
+                const age = Date.now() - nodeFs.statSync(LOCK_FILE).mtimeMs;
+                if (age > LOCK_STALE_MS) {
+                    nodeFs.unlinkSync(LOCK_FILE);
+                    continue;
+                }
+            } catch {
+                continue;
+            }
+
+            // Wait 100ms and try again, up to 6 seconds.
+            execFileSync(process.execPath, ['-e', 'setTimeout(() => {}, 100)']);
+        }
+    }
+    return false;
+}
+
+function releaseLock() {
+    try {
+        nodeFs.unlinkSync(LOCK_FILE);
+    } catch {
+        // Already gone; nothing to do.
+    }
+}
 
 /**
  * Extract frontmatter from a markdown file
@@ -278,6 +354,50 @@ async function findStoryFile(intent, unit, storyId) {
 }
 
 /**
+ * Normalise the `stages_completed` list and make sure the final stage is in it.
+ *
+ * The schema in memory-bank.yaml specifies the object form:
+ *
+ *   stages_completed:
+ *     - name: plan
+ *       completed: {timestamp}
+ *       artifact: implementation-plan.md
+ *
+ * But 30 of the 34 bolt files carry a plain list of stage names instead:
+ *
+ *   stages_completed:
+ *     - plan
+ *     - implement
+ *
+ * The old guard read `s.name` off both shapes, which is undefined for a string,
+ * so it never matched and every completion appended a duplicate object entry to
+ * a string list — mixing the two shapes in one file. This appends in whatever
+ * shape the file already uses.
+ */
+function normaliseStagesCompleted(existing, lastStage) {
+    const stages = Array.isArray(existing) ? [...existing] : [];
+    const usesObjects = stages.some(entry => entry && typeof entry === 'object');
+
+    const stageNames = stages.map(entry =>
+        entry && typeof entry === 'object' ? entry.name : entry
+    );
+
+    if (lastStage && !stageNames.includes(lastStage)) {
+        if (usesObjects) {
+            stages.push({
+                name: lastStage,
+                completed: getTimestamp(),
+                artifact: `completion-stage-${lastStage}.md`
+            });
+        } else {
+            stages.push(lastStage);
+        }
+    }
+
+    return stages;
+}
+
+/**
  * Update bolt file to complete status
  */
 async function updateBoltStatus(bolt, lastStage) {
@@ -288,16 +408,10 @@ async function updateBoltStatus(bolt, lastStage) {
         current_stage: null
     };
 
-    // Ensure stages_completed includes the final stage
-    const stagesCompleted = bolt.frontmatter.stages_completed || [];
-    if (lastStage && !stagesCompleted.find(s => s.name === lastStage)) {
-        stagesCompleted.push({
-            name: lastStage,
-            completed: getTimestamp(),
-            artifact: `completion-stage-${lastStage}.md`
-        });
-    }
-    newFrontmatter.stages_completed = stagesCompleted;
+    newFrontmatter.stages_completed = normaliseStagesCompleted(
+        bolt.frontmatter.stages_completed,
+        lastStage
+    );
 
     const newContent = updateFrontmatter(bolt.content, newFrontmatter);
     if (!newContent) {
@@ -376,8 +490,12 @@ async function updateStories(bolt) {
 
 /**
  * Update unit status if all bolts are complete
+ *
+ * When `apply` is false the status is computed and reported but not written.
+ * That is the --no-cascade mode: the bolt branch must not write the unit brief,
+ * because another bolt of the same unit may be writing it in another worktree.
  */
-async function updateUnitStatus(bolt) {
+async function updateUnitStatus(bolt, apply = true) {
     const unit = bolt.frontmatter.unit;
     const intent = bolt.frontmatter.intent;
 
@@ -420,6 +538,13 @@ async function updateUnitStatus(bolt) {
     const currentStatus = unitBriefFrontmatter.status || 'unknown';
 
     if (allComplete && currentStatus !== 'complete') {
+        if (!apply) {
+            console.log(
+                `\n${colors.dim}Unit status would be: ${currentStatus} → complete${colors.reset}`
+            );
+            return { updated: false, wouldUpdate: true, from: currentStatus, to: 'complete' };
+        }
+
         const newFrontmatter = {
             ...unitBriefFrontmatter,
             status: 'complete'
@@ -443,7 +568,7 @@ async function updateUnitStatus(bolt) {
 /**
  * Update intent status if all units are complete
  */
-async function updateIntentStatus(bolt) {
+async function updateIntentStatus(bolt, apply = true) {
     const intent = bolt.frontmatter.intent;
 
     // Find all units for this intent
@@ -490,6 +615,13 @@ async function updateIntentStatus(bolt) {
     const currentStatus = requirementsFrontmatter.status || 'unknown';
 
     if (unitsAllComplete && currentStatus !== 'complete') {
+        if (!apply) {
+            console.log(
+                `\n${colors.dim}Intent status would be: ${currentStatus} → complete${colors.reset}`
+            );
+            return { updated: false, wouldUpdate: true, from: currentStatus, to: 'complete' };
+        }
+
         const newFrontmatter = {
             ...requirementsFrontmatter,
             status: 'complete'
@@ -514,15 +646,15 @@ async function updateIntentStatus(bolt) {
  * Validate bolt status before allowing completion
  *
  * Pre-flight checks to ensure:
- * - Bolt is in "in-progress" status (can't complete already-complete or not-started bolts)
- * - Bolt has not already been completed
+ * - Bolt is in "in-progress" status (can't complete a not-started bolt)
+ * - Bolt has not already been completed (a re-run is a no-op, not a failure)
  */
 function validateBoltStatus(bolt) {
     const status = bolt.frontmatter.status || 'unknown';
 
-    // Cannot complete a bolt that's already complete
+    // Already complete: a re-run after a partial failure must be safe.
     if (status === 'complete') {
-        return { valid: false, reason: 'Bolt is already complete' };
+        return { valid: false, alreadyComplete: true, reason: 'Bolt is already complete' };
     }
 
     // Bolt should be in-progress before completing
@@ -536,10 +668,23 @@ function validateBoltStatus(bolt) {
 /**
  * Main: Mark bolt as complete with all dependent updates
  */
-async function boltMarkComplete(boltId, lastStage) {
+async function boltMarkComplete(boltId, lastStage, options = {}) {
+    const noCascade = options.noCascade === true;
+
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}Bolt Completion: ${boltId}${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}\n`);
+
+    const worktree = detectWorktree();
+    if (worktree.isWorktree) {
+        console.log(`${colors.dim}Worktree: ${worktree.topLevel}${colors.reset}`);
+    }
+    if (noCascade) {
+        console.log(
+            `${colors.dim}Mode: --no-cascade (the unit and intent statuses are set after the merge)${colors.reset}`
+        );
+    }
+    console.log('');
 
     try {
         // Step 1: Read bolt file
@@ -548,6 +693,10 @@ async function boltMarkComplete(boltId, lastStage) {
         // Step 1.5: Validate bolt status before proceeding
         const validation = validateBoltStatus(bolt);
         if (!validation.valid) {
+            if (validation.alreadyComplete) {
+                console.log(`${colors.green}✓${colors.reset} ${validation.reason}. Nothing to do.`);
+                return 0;
+            }
             console.error(`\n${colors.red}Error:${colors.reset} ${validation.reason}`);
             console.error(`${colors.dim}Use bolt-status command to check current state.${colors.reset}`);
             return 1;
@@ -568,12 +717,25 @@ async function boltMarkComplete(boltId, lastStage) {
         console.log(`\n${colors.dim}Stories: ${colors.green}${storyResults.updated} updated${colors.reset}, ${colors.dim}${storyResults.skipped} skipped${colors.reset}${storyResults.errors > 0 ? `, ${colors.red}${storyResults.errors} errors${colors.reset}` : ''}\n`);
 
         // Step 4: Update unit status
-        await updateUnitStatus(bolt);
+        await updateUnitStatus(bolt, !noCascade);
         console.log();
 
         // Step 5: Update intent status
-        await updateIntentStatus(bolt);
+        await updateIntentStatus(bolt, !noCascade);
         console.log();
+
+        if (noCascade) {
+            console.log(
+                `${colors.dim}The unit brief and the requirements file were not written.${colors.reset}`
+            );
+            console.log(
+                `${colors.dim}After this branch is merged, run in the main checkout:${colors.reset}`
+            );
+            console.log(
+                `${colors.dim}  node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade${colors.reset}`
+            );
+            console.log();
+        }
 
         // Final summary
         console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
@@ -588,19 +750,97 @@ async function boltMarkComplete(boltId, lastStage) {
     }
 }
 
-// CLI entry point
-const boltId = process.argv[2];
-const lastStage = process.argv['--last-stage'] || null;
+/**
+ * Parse the command line.
+ *
+ * The old entry point read `process.argv[2]` as the bolt id and
+ * `process.argv['--last-stage']` for the flag — argv is an array, so that
+ * lookup was always undefined and the flag never worked.
+ */
+function parseArgs(argv) {
+    const options = { boltId: null, lastStage: null, noCascade: false, help: false };
 
-if (!boltId) {
-    console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
-    console.error(`${colors.dim}Usage: node bolt-complete.cjs <bolt-id> [--last-stage <stage-name>]${colors.reset}`);
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+
+        if (arg === '--help' || arg === '-h') {
+            options.help = true;
+        } else if (arg === '--no-cascade') {
+            options.noCascade = true;
+        } else if (arg === '--last-stage') {
+            options.lastStage = argv[++i] || null;
+        } else if (arg.startsWith('--last-stage=')) {
+            options.lastStage = arg.slice('--last-stage='.length);
+        } else if (arg.startsWith('-')) {
+            throw new Error(`Unknown option '${arg}'`);
+        } else if (!options.boltId) {
+            options.boltId = arg;
+        } else {
+            throw new Error(`Expected one bolt id, got '${options.boltId}' and '${arg}'`);
+        }
+    }
+
+    return options;
+}
+
+function printUsage() {
+    console.log(`
+Usage: node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id> [options]
+
+Options:
+  --no-cascade           Do not write the unit brief or the requirements file.
+                         Use this on a bolt branch: the shared files are written
+                         after the merge with:
+                           node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
+  --last-stage <name>    The final stage's name, recorded in stages_completed.
+  --help, -h             Show this help message.
+
+Examples:
+  node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker
+  node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker --last-stage test
+  node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker --no-cascade
+`);
+}
+
+// CLI entry point
+let parsed;
+try {
+    parsed = parseArgs(process.argv.slice(2));
+} catch (error) {
+    console.error(`${colors.red}Error:${colors.reset} ${error.message}`);
+    printUsage();
     process.exit(1);
 }
 
-boltMarkComplete(boltId, lastStage)
-    .then(exitCode => process.exit(exitCode))
+if (parsed.help) {
+    printUsage();
+    process.exit(0);
+}
+
+if (!parsed.boltId) {
+    console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
+    printUsage();
+    process.exit(1);
+}
+
+// Guard the memory bank's read-modify-write against two completions in the
+// same working directory.
+const locked = acquireLock();
+if (!locked) {
+    console.error(
+        `${colors.red}Error:${colors.reset} Could not acquire the completion lock (${LOCK_FILE}).`
+    );
+    console.error(`${colors.dim}Another completion is running in this directory.${colors.reset}`);
+    process.exit(1);
+}
+
+boltMarkComplete(parsed.boltId, parsed.lastStage, { noCascade: parsed.noCascade })
+    .then(exitCode => {
+        releaseLock();
+        process.exit(exitCode);
+    })
     .catch(error => {
+        releaseLock();
         console.error(`${colors.red}Error:${colors.reset}`, error.message);
         process.exit(1);
     });
