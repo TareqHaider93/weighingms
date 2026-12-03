@@ -23,3 +23,7 @@ generated/
 
 # local-only puku-cli settings (skills are committed, local settings are not)
 .puku-cli/settings.local.json
+
+# per-bolt worktree manifest and completion locks
+.bolt-worktree.json
+*.lock

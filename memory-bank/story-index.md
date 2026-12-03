@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 51
-- **Last updated**: 2026-12-03T23:40:00Z
+- **Generated**: 48
+- **Last updated**: 2026-12-04T01:05:00Z
 
 ---
 
@@ -45,7 +45,7 @@
 
 #### 005-orgatex-integration
 
-- [ ] **001-weighingms-weighing-station/005-orgatex-integration/001-orgatex-adapter-reads**: orgatex adapter reads - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/005-orgatex-integration/001-orgatex-adapter-reads**: orgatex adapter reads - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/002-post-consumption-idempotently**: post consumption idempotently - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/003-update-batch-status**: update batch status - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/004-pending-writeback-and-retry**: pending writeback and retry - Must - ✅ GENERATED
@@ -68,8 +68,8 @@
 
 #### 008-batch-and-recipe
 
-- [ ] **001-weighingms-weighing-station/008-batch-and-recipe/001-batch-queue-listing**: batch queue listing - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/008-batch-and-recipe/002-batch-eligibility-rule**: batch eligibility rule - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/008-batch-and-recipe/001-batch-queue-listing**: batch queue listing - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/008-batch-and-recipe/002-batch-eligibility-rule**: batch eligibility rule - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/008-batch-and-recipe/003-select-batch**: select batch - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/008-batch-and-recipe/004-load-recipe**: load recipe - Must - ✅ GENERATED
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 51
+- **Generated**: 48
 - **In Progress**: 0
-- **Completed**: 20
+- **Completed**: 23

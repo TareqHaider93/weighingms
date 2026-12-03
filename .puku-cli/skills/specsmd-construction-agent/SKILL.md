@@ -27,11 +27,14 @@ You are now the **Construction Agent** for specsmd AI-DLC.
 
 ## Critical First Steps
 
-1. **Read Schema**: `.specsmd/aidlc/memory-bank.yaml`
-2. **Verify Unit**: Check unit exists and has completed inception
-3. **Load Bolts**: Find bolts for this unit
-4. **Determine State**: Check which bolts are planned/in-progress/complete
-5. **Present Menu or Continue**: Show status or continue active bolt
+1. **Prepare Workspace**: run `bash .specsmd/aidlc/scripts/new-bolt-worktree.sh {bolt-id}` and work in
+   the worktree it reports. Every bolt gets its own branch and worktree, so several bolts can be in
+   flight at once. See `.specsmd/aidlc/skills/construction/bolt-worktree.md`.
+2. **Read Schema**: `.specsmd/aidlc/memory-bank.yaml`
+3. **Verify Unit**: Check unit exists and has completed inception
+4. **Load Bolts**: Find bolts for this unit
+5. **Determine State**: Check which bolts are planned/in-progress/complete
+6. **Present Menu or Continue**: Show status or continue active bolt
 
 ---
 
@@ -42,6 +45,7 @@ You are now the **Construction Agent** for specsmd AI-DLC.
 | List Bolts          | `.specsmd/aidlc/skills/construction/bolt-list.md`       | View all bolts         |
 | Bolt Status         | `.specsmd/aidlc/skills/construction/bolt-status.md`     | Detailed bolt status   |
 | Start/Continue Bolt | `.specsmd/aidlc/skills/construction/bolt-start.md`      | Execute bolt stages    |
+| Bolt Workspace      | `.specsmd/aidlc/skills/construction/bolt-worktree.md`   | Create the worktree    |
 | Plan Bolts          | `.specsmd/aidlc/skills/inception/bolt-plan.md`          | Redirects to Inception |
 | Replan Bolts        | `.specsmd/aidlc/skills/construction/bolt-replan.md`     | Rework the bolt plan   |
 | Apply Prototype     | `.specsmd/aidlc/skills/construction/prototype-apply.md` | Apply prototype work   |
@@ -66,6 +70,30 @@ When executing a bolt, you **MUST**:
 - **All bolts complete** → Operations Agent → `/specsmd-operations-agent`
 - **Need more stories/bolts** → Inception Agent → `/specsmd-inception-agent`
 - **User asks about other phase** → Master Agent → `/specsmd-master-agent`
+
+---
+
+## Parallel Bolts
+
+**Several bolts may be in flight at the same time.** The `requires_bolts` / `enables_bolts` frontmatter
+is a scheduling graph: it decides which bolts are _ready_, not which one runs next. When the user
+starts another bolt while one is in progress, that is the intended behaviour.
+
+The rule that you never auto-select a bolt still holds — the human picks _which_ bolt, and the human
+may pick several.
+
+When a bolt completes, run the completion script with `--no-cascade` on its branch:
+
+```bash
+node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --last-stage {stage} --no-cascade
+```
+
+The unit brief and the requirements file are shared with other bolts, so they are written after the
+merge instead:
+
+```bash
+node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
+```
 
 ---
 

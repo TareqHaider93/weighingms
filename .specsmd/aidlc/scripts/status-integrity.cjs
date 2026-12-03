@@ -418,6 +418,108 @@ async function fixIntentStatus(inconsistency) {
 }
 
 /**
+ * Check the shape of a bolt file's stages_completed list.
+ *
+ * The schema in memory-bank.yaml specifies the object form:
+ *
+ *   stages_completed:
+ *     - name: plan
+ *       completed: {timestamp}
+ *       artifact: implementation-plan.md
+ *
+ * but most of the bolt files carry a plain list of stage names. Both are
+ * readable; what matters is that a file does not MIX the two, because a
+ * consumer that expects one shape will mis-read the other.
+ *
+ * This is a warning, not an error: the repository carries a legacy mix and the
+ * migration to the object form is a separate, deliberate commit.
+ */
+function checkStagesCompletedShape(bolt) {
+    const stages = bolt.frontmatter.stages_completed;
+    if (!Array.isArray(stages) || stages.length === 0) {
+        return null;
+    }
+
+    const hasStrings = stages.some(entry => typeof entry === 'string');
+    const hasObjects = stages.some(
+        entry => entry && typeof entry === 'object' && typeof entry.name === 'string'
+    );
+
+    if (hasStrings && hasObjects) {
+        return {
+            type: 'stages_completed',
+            path: bolt.path,
+            current: 'mixed shapes',
+            expected: 'one shape (strings or objects)',
+            reason: `Bolt ${bolt.id} mixes plain stage names with stage objects in stages_completed`
+        };
+    }
+
+    return null;
+}
+
+/**
+ * Recompute the unit and intent statuses and write them.
+ *
+ * This is the post-merge step that replaces the cascade for bolts that ran in
+ * parallel. On a bolt branch the cascade is skipped with --no-cascade, because
+ * another bolt of the same unit may be writing the same unit brief in another
+ * worktree. After the branches are merged, the main checkout holds the
+ * authoritative state, and this is where the shared files are written — once.
+ */
+async function fixCascade(bolts) {
+    const intents = [];
+    for (const bolt of bolts) {
+        if (bolt.frontmatter.intent && !intents.includes(bolt.frontmatter.intent)) {
+            intents.push(bolt.frontmatter.intent);
+        }
+    }
+
+    const fixedItems = [];
+
+    for (const intent of intents) {
+        const unitsDir = path.join(INTENTS_DIR, intent, 'units');
+        if (!(await fs.pathExists(unitsDir))) {
+            continue;
+        }
+
+        const unitDirs = await fs.readdir(unitsDir).catch(() => []);
+
+        for (const unit of unitDirs) {
+            // checkUnitStatus returns an array of issues, not a single one.
+            for (const issue of await checkUnitStatus(unit, intent)) {
+                if (await fixUnitStatus(issue)) {
+                    console.log(
+                        `  ${colors.green}✓${colors.reset} Fixed: ${issue.path.replace(/^memory-bank\//, '')} (${issue.current} → ${issue.expected})`
+                    );
+                    fixedItems.push(issue);
+                } else {
+                    console.log(
+                        `  ${colors.red}✗${colors.reset} Failed: ${issue.path.replace(/^memory-bank\//, '')}`
+                    );
+                }
+            }
+        }
+
+        // checkIntentStatus returns an array of issues too.
+        for (const intentIssue of await checkIntentStatus(intent)) {
+            if (await fixIntentStatus(intentIssue)) {
+                console.log(
+                    `  ${colors.green}✓${colors.reset} Fixed: ${intentIssue.path.replace(/^memory-bank\//, '')} (${intentIssue.current} → ${intentIssue.expected})`
+                );
+                fixedItems.push(intentIssue);
+            } else {
+                console.log(
+                    `  ${colors.red}✗${colors.reset} Failed: ${intentIssue.path.replace(/^memory-bank\//, '')}`
+                );
+            }
+        }
+    }
+
+    return fixedItems;
+}
+
+/**
  * Log fixes to maintenance log
  */
 async function logToMaintenanceLog(fixedItems) {
@@ -453,7 +555,7 @@ ${fixedItems.map(item => {
 /**
  * Main: Check and fix status inconsistencies
  */
-async function statusIntegrity(fix = false) {
+async function statusIntegrity(fix = false, fixCascadeOnly = false) {
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}Status Integrity Check${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}\n`);
@@ -504,6 +606,72 @@ async function statusIntegrity(fix = false) {
     for (const intent of intents) {
         const intentIssues = await checkIntentStatus(intent);
         inconsistencies.push(...intentIssues);
+    }
+
+    // Step 5: Warn about a stages_completed list that mixes shapes.
+    const shapeWarnings = bolts.map(checkStagesCompletedShape).filter(Boolean);
+
+    if (shapeWarnings.length > 0) {
+        console.log();
+        console.log(
+            `${colors.bright}${colors.yellow}⚠️ ${shapeWarnings.length} bolt file(s) mix stage names with stage objects${colors.reset}\n`
+        );
+        for (const warning of shapeWarnings) {
+            console.log(
+                `  ${colors.yellow}⚠${colors.reset} ${warning.path.replace(/^memory-bank\//, '')} — ${warning.reason}`
+            );
+        }
+        console.log(
+            `${colors.dim}This is a warning, not a failure. The migration to the object form is a separate commit.${colors.reset}`
+        );
+    }
+
+    // The post-merge cascade: recompute and write the shared unit and intent
+    // statuses, once, from the merged tree.
+    if (fixCascadeOnly) {
+        console.log();
+        console.log(`${colors.bright}Applying the status cascade...${colors.reset}\n`);
+
+        const fixedItems = await fixCascade(bolts);
+
+        if (fixedItems.length > 0) {
+            await logToMaintenanceLog(fixedItems);
+            console.log(`\n${colors.dim}Logged to: ${MAINTENANCE_LOG}${colors.reset}`);
+        }
+
+        console.log();
+        console.log(
+            `${colors.green}Cascade applied: ${fixedItems.length} status file(s) written.${colors.reset}\n`
+        );
+
+        // Report what remains, so the operator sees the result of the cascade.
+        const remaining = [];
+        for (const intent of intents) {
+            if (!(await fs.pathExists(path.join(INTENTS_DIR, intent, 'units')))) {
+                continue;
+            }
+            const unitDirs = await fs.readdir(path.join(INTENTS_DIR, intent, 'units')).catch(() => []);
+            for (const unit of unitDirs) {
+                remaining.push(...(await checkUnitStatus(unit, intent)));
+            }
+            remaining.push(...(await checkIntentStatus(intent)));
+        }
+
+        if (remaining.length === 0) {
+            console.log(`${colors.green}✓${colors.reset} The memory bank is consistent.\n`);
+        } else {
+            console.log(
+                `${colors.bright}${colors.yellow}⚠️ ${remaining.length} remaining discrepancy(ies):${colors.reset}\n`
+            );
+            for (const issue of remaining) {
+                console.log(
+                    `  ${issue.path.replace(/^memory-bank\//, '')} — ${issue.current} (expected ${issue.expected})`
+                );
+            }
+            console.log();
+        }
+
+        return 0;
     }
 
     // Display results
@@ -574,24 +742,29 @@ async function statusIntegrity(fix = false) {
 // CLI entry point
 const args = process.argv.slice(2);
 const shouldFix = args.includes('--fix') || args.includes('-f');
+const shouldFixCascade = args.includes('--fix-cascade');
 
 if (args.includes('--help') || args.includes('-h')) {
     console.log(`
 Usage: node status-integrity.cjs [options]
 
 Options:
-  --fix, -f    Automatically fix status inconsistencies
-  --help, -h   Show this help message
+  --fix, -f       Automatically fix status inconsistencies
+  --fix-cascade   Recompute and write the unit and intent statuses from the
+                  current tree, then report what remains. Run this in the main
+                  checkout after a parallel bolt's branch has been merged.
+  --help, -h      Show this help message
 
 Examples:
   node .specsmd/aidlc/scripts/status-integrity.cjs
   node .specsmd/aidlc/scripts/status-integrity.cjs --fix
+  node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
 `);
     process.exit(0);
 }
 
-statusIntegrity(shouldFix)
-    .then(count => process.exit(count > 0 && !shouldFix ? 1 : 0))
+statusIntegrity(shouldFix, shouldFixCascade)
+    .then(count => process.exit(count > 0 && !shouldFix && !shouldFixCascade ? 1 : 0))
     .catch(error => {
         console.error(`\n${colors.red}Error:${colors.reset}`, error.message);
         process.exit(1);

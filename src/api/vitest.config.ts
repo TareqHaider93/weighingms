@@ -25,6 +25,8 @@ export default defineConfig({
         "src/auth/operator-repository.ts",
         "src/auth/session-repository.ts",
         "src/auth/seed-operators-cli.ts",
+        "src/orgatex/orgatex-types.ts",
+        "src/orgatex/orgatex-port.ts",
         "src/containers/prisma-*.ts",
         "src/containers/container.ts",
         "src/containers/container-repository.ts",
