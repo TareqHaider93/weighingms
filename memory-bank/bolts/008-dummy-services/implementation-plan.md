@@ -76,6 +76,27 @@ them too.
 
 **`src/api/dummy-services/app.ts`** (modified): the scale router mounts under `/api`.
 
+### The Workspace This Bolt Runs In
+
+Bolt 008 is built in its own worktree, on its own branch:
+
+| | |
+|---|---|
+| Branch | `bolt/008-dummy-services` |
+| Worktree | `../weighingms-worktrees/bolt-008-dummy-services` |
+| Base | `1e9d541` — main, carrying bolt 007's dummy-services skeleton and the Dummy OrgaTEX |
+
+The worktree was created by hand before the AI-DLC tooling gained a provisioner. Going forward the
+same workspace comes from one command, which also copies the untracked local files the build needs
+(the root `.env` for Prisma, and `.specsmd/aidlc/scripts/node_modules/` so the AI-DLC scripts can run):
+
+```bash
+bash .specsmd/aidlc/scripts/new-bolt-worktree.sh 008-dummy-services
+```
+
+Everything for this bolt — reading the memory bank, editing the code, running the tests, committing —
+happens in the worktree, not in the main checkout.
+
 ### The Training Contract's Endpoints
 
 The unit brief and the stories name four endpoints. The unit brief also lists
@@ -223,6 +244,19 @@ Approving this plan covers only the first row.
 4 - **Starting the dummy server and reading a scale against it**: asked at the time; no database or Docker
    is needed.
 
+**When the bolt completes**, the completion script runs on this branch with the cascade off:
+
+```bash
+node .specsmd/aidlc/scripts/bolt-complete.cjs 008-dummy-services --last-stage test --no-cascade
+```
+
+The unit brief and the requirements file are shared with other bolts — bolts 009 and 010 are in this
+same unit — so they are written after this branch's pull request is merged, in the main checkout:
+
+```bash
+node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
+```
+
 ### Acceptance Criteria
 
 - [ ] `GET /api/scales` lists the Precision Scale (3 kg) and the Heavy-Duty Scale (32 kg)
@@ -254,6 +288,13 @@ Approving this plan covers only the first row.
   weight only ever rises. Removing material is not simulated — that is a scale feature, not a simulator one.
 - **`WEIGHED` batches and scale readings are unrelated.** Bolt 012's write side posts consumption; nothing
   in this bolt changes a batch's status.
+- **The memory bank's shared files are written after the merge, not during the bolt.** This bolt's unit
+  brief (`unit-brief.md` for unit 004) and the intent's requirements file (`requirements.md`) belong to
+  every bolt of the unit and the intent — bolts 009 and 010 are in unit 004 too, and they may be in
+  flight at the same time as this one. The completion therefore runs with `--no-cascade`, and the
+  cascade is applied in the main checkout after the merge. A file lock would not help: the two
+  worktrees hold two separate copies of the same file, so their locks never contend and the second
+  write would simply win.
 
 ### Out of Scope
 
