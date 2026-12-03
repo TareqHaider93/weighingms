@@ -15,6 +15,7 @@ import { PrismaContainerRepository } from "./containers/prisma-container-reposit
 import { createConfigurationService } from "./configuration/configuration-service";
 import { PrismaConfigurationRepository } from "./configuration/prisma-configuration-repository";
 import { createLogger } from "./logging/logger";
+import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
 
@@ -60,6 +61,14 @@ const app = createApp({
   containers,
   configuration,
 });
+
+// The adapter to the outside OrgaTEX system. It is a service, not a route: its first consumer is unit 008's
+// batch queue (bolt 017), so until then it is exercised only by its own tests.
+createOrgatexClient({ baseUrl: config.orgatexBaseUrl });
+logger.info(
+  { orgatexBaseUrl: config.orgatexBaseUrl },
+  "OrgaTEX adapter configured",
+);
 
 const server = app.listen(config.apiPort, () => {
   logger.info({ port: config.apiPort }, "WeighingMS API listening");

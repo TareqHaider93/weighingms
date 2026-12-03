@@ -22,6 +22,8 @@ export interface AppConfig {
   /** Absolute lifetime of an operator session, in minutes. */
   sessionTtlMinutes: number;
   databaseUrl: string;
+  /** Base URL of the outside OrgaTEX system. The real one is not on this machine, so it is a URL, not a port. */
+  orgatexBaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -80,6 +82,38 @@ export function parseChoice<T extends string>(
 }
 
 /**
+ * Reads a base URL. Only http and https are accepted, and a trailing slash is removed so the adapter can join
+ * paths without producing a double slash.
+ */
+export function parseBaseUrl(
+  name: string,
+  raw: string | undefined,
+  fallback: string,
+  problems: string[],
+): string {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const text = raw.trim();
+  if (text === "") {
+    problems.push(`${name} must be a URL`);
+    return fallback;
+  }
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    problems.push(`${name} must be a URL`);
+    return fallback;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    problems.push(`${name} must use http or https`);
+    return fallback;
+  }
+  return text.replace(/\/+$/, "");
+}
+
+/**
  * Reads and validates the process environment. Every problem is reported at once, and a value is never
  * echoed back, because the database URL may contain credentials.
  */
@@ -121,6 +155,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems.push("DATABASE_URL is required");
   }
 
+  const orgatexBaseUrl = parseBaseUrl(
+    "ORGTEX_BASE_URL",
+    env["ORGTEX_BASE_URL"],
+    "http://localhost:4100",
+    problems,
+  );
+
   if (problems.length > 0) {
     throw new AppError(
       "CONFIG_INVALID",
@@ -136,5 +177,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     dummyPort,
     sessionTtlMinutes,
     databaseUrl,
+    orgatexBaseUrl,
   };
 }
