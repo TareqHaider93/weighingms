@@ -2,11 +2,11 @@
 id: 001-batch-queue-listing
 unit: 008-batch-and-recipe
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 017-batch-and-recipe
-implemented: false
+implemented: true
 ---
 
 # Story: 001-batch-queue-listing
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** the dummy has four batches, **When** the queue is requested, **Then** all four are returned with every listed field
-- [ ] **Given** OrgaTEX is unreachable, **When** the queue is requested, **Then** an error is returned and no stale list is shown
-- [ ] **Given** a batch changes status, **When** the queue is requested again, **Then** the new status is shown
+- [x] **Given** the dummy has four batches, **When** the queue is requested, **Then** all four are returned with every listed field
+- [x] **Given** OrgaTEX is unreachable, **When** the queue is requested, **Then** an error is returned and no stale list is shown
+- [x] **Given** a batch changes status, **When** the queue is requested again, **Then** the new status is shown
 
 ## Requirements
 

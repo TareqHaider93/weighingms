@@ -14,6 +14,10 @@ agents:
         purpose: "Code style and patterns for generated code"
         critical: true
 
+      - path: standards/git-workflow.md
+        purpose: "Branch, worktree and pull-request conventions for bolt execution"
+        critical: false
+
     optional_context:
       - path: standards/system-architecture.md
         purpose: "Architectural patterns and decisions"

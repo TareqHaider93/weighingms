@@ -3,21 +3,27 @@ id: 004-operator-and-audit
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 003-supervisor-authorization
   - 004-audit-event-trail
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-01T15:22:00Z
+completed: 2026-12-03T12:34:05Z
 current_stage: null
-stages_completed: []
-
-requires_bolts: [003-operator-and-audit]
-enables_bolts: [016-ticket-and-printing, 023-weighing-session, 024-weighing-session, 032-supervision-and-reports]
+stages_completed:
+  - plan
+  - implement
+  - test
+requires_bolts:
+  - 003-operator-and-audit
+enables_bolts:
+  - 016-ticket-and-printing
+  - 023-weighing-session
+  - 024-weighing-session
+  - 032-supervision-and-reports
 requires_units: []
 blocks: false
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
@@ -47,9 +53,9 @@ Deliver 2 stories of unit `002-operator-and-audit`: supervisor authorization; au
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Approved -> implementation-plan.md
+- [x] **2. implement**: Approved -> source code + implementation-walkthrough.md
+- [x] **3. test**: Approved -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -77,10 +83,21 @@ Deliver 2 stories of unit `002-operator-and-audit`: supervisor authorization; au
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
 
 Build wave 3. Workbook steps: Supports the override and Step 25.
+
+The supervisor authoriser is deliberately **not wired into `app.ts` or `main.ts`** in this bolt. It
+is a service for unit 009's override flow, not a public endpoint, so it is reached by calling
+`createSupervisorAuthorizer(...).authorizeSupervisor(badgeId, pin)`. Unit 009 must both call it and
+wire it. The audit service, by contrast, is wired: `main.ts` builds it over
+`PrismaAuditRepository` and `app.ts` mounts `/audit` when it is given.
+
+The audit trail is immutable in two independent layers: the `AuditRepository` interface offers only
+`append` and `query`, and `AuditEvent` is in the Prisma client's `PROTECTED_MODELS` set, so the
+foundation bolt's guard refuses update and delete at the database level too. Both layers were
+exercised against the running MongoDB, not a mock.
