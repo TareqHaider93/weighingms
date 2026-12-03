@@ -375,6 +375,7 @@ function changesBetween(
   const previous = flatten(before);
   const changes: { field: string; from: FlatValue; to: FlatValue }[] = [];
   for (const [field, to] of flatten(after)) {
+    // Both sides come from the same shape, so every field of the new one is in the old one too.
     const from = previous.get(field) ?? null;
     if (from !== to) {
       changes.push({ field, from, to });

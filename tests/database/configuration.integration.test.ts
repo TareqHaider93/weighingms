@@ -82,12 +82,12 @@ describe("station configuration in MongoDB", () => {
     });
     expect(configuration.scaleSelection.thresholdMg).toBe(3_000_000);
     expect(configuration.approachingPercentageBasisPoints).toBe(1000);
-    expect(
-      configuration.scales.map((scale) => scale.defaultTolerance),
-    ).toEqual([
-      { percentageBasisPoints: 50, minimumMg: 200 },
-      { percentageBasisPoints: 50, minimumMg: 5000 },
-    ]);
+    expect(configuration.scales.map((scale) => scale.defaultTolerance)).toEqual(
+      [
+        { percentageBasisPoints: 50, minimumMg: 200 },
+        { percentageBasisPoints: 50, minimumMg: 5000 },
+      ],
+    );
   });
 
   it("leaves the stored configuration alone when the seed runs a second time", async () => {

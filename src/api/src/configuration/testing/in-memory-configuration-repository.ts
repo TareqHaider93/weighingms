@@ -14,9 +14,7 @@ function copyOf(configuration: StoredConfiguration): StoredConfiguration {
 }
 
 /** Test support: an in-memory stand-in for the Prisma repository. */
-export class InMemoryConfigurationRepository
-  implements ConfigurationRepository
-{
+export class InMemoryConfigurationRepository implements ConfigurationRepository {
   private stored: StoredConfiguration | null = null;
   /** How many times `replace` was called, so a test can show a failed update saved nothing. */
   replaceCount = 0;

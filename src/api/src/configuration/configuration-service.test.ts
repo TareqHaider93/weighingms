@@ -158,6 +158,85 @@ describe("getRuleConfiguration", () => {
       code: "CONFIGURATION_UNAVAILABLE",
     });
   });
+
+  it("answers unavailable when two scales share one id", async () => {
+    const { service, repository } = await build();
+    const stored = await repository.read();
+    if (!stored) {
+      throw new Error("expected a stored configuration");
+    }
+    const first = stored.scales[0];
+    if (!first) {
+      throw new Error("expected a stored scale");
+    }
+    await repository.replace({
+      ...stored,
+      scales: [...stored.scales, { ...first }],
+    });
+
+    await expect(service.getRuleConfiguration()).rejects.toMatchObject({
+      code: "CONFIGURATION_UNAVAILABLE",
+    });
+  });
+
+  it("answers unavailable when a default tolerance names one scale twice", async () => {
+    const { service, repository } = await build();
+    const stored = await repository.read();
+    if (!stored) {
+      throw new Error("expected a stored configuration");
+    }
+    const first = stored.defaultTolerances[0];
+    if (!first) {
+      throw new Error("expected a stored default tolerance");
+    }
+    await repository.replace({
+      ...stored,
+      defaultTolerances: [...stored.defaultTolerances, { ...first }],
+    });
+
+    await expect(service.getRuleConfiguration()).rejects.toMatchObject({
+      code: "CONFIGURATION_UNAVAILABLE",
+    });
+  });
+
+  it("answers unavailable when a default tolerance names a scale that is not stored", async () => {
+    const { service, repository } = await build();
+    const stored = await repository.read();
+    if (!stored) {
+      throw new Error("expected a stored configuration");
+    }
+    await repository.replace({
+      ...stored,
+      defaultTolerances: [
+        ...stored.defaultTolerances,
+        { scaleId: "missing", percentageBasisPoints: 50, minimumMg: 200 },
+      ],
+    });
+
+    await expect(service.getRuleConfiguration()).rejects.toMatchObject({
+      code: "CONFIGURATION_UNAVAILABLE",
+    });
+  });
+
+  it("passes an unexpected failure through untouched", async () => {
+    const { service, repository } = await build();
+    const stored = await repository.read();
+    if (!stored) {
+      throw new Error("expected a stored configuration");
+    }
+    // A corrupted document can hold a value of the wrong type. The kernel then fails with a plain
+    // TypeError, which is not an AppError: it must not be dressed up as "the configuration is unavailable".
+    await repository.replace({
+      ...stored,
+      scales: stored.scales.map((scale) =>
+        scale.scaleId === PRECISION
+          ? { ...scale, scaleId: null as unknown as string }
+          : scale,
+      ),
+    });
+
+    await expect(service.getRuleConfiguration()).rejects.toThrow(TypeError);
+  });
 });
 
 describe("updateConfiguration: changing the threshold", () => {
@@ -321,9 +400,7 @@ describe("updateConfiguration: scales", () => {
     [
       "a default tolerance minimum",
       {
-        defaultTolerances: [
-          { scaleId: HEAVY_DUTY, minimumMg: 2_147_483_648 },
-        ],
+        defaultTolerances: [{ scaleId: HEAVY_DUTY, minimumMg: 2_147_483_648 }],
       },
     ],
   ] satisfies [string, ConfigurationUpdate][])(
