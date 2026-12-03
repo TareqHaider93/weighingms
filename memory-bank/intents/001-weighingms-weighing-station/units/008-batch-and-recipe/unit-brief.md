@@ -4,9 +4,9 @@ intent: 001-weighingms-weighing-station
 unit_type: backend
 default_bolt_type: simple-construction-bolt
 phase: inception
-status: ready
+status: in-progress
 created: 2026-12-01T12:49:02Z
-updated: 2026-12-01T13:08:48Z
+updated: 2026-12-04T01:05:00Z
 ---
 
 # Unit Brief: Batch and Recipe
@@ -57,8 +57,8 @@ Supporting: FR-04, FR-06 (data for the header and recipe list). NFR-02 (recipe w
 
 ### Stories
 
-- [ ] **001-batch-queue-listing**: batch queue listing - Must - Planned
-- [ ] **002-batch-eligibility-rule**: batch eligibility rule - Must - Planned
+- [x] **001-batch-queue-listing**: batch queue listing - Must - Complete
+- [x] **002-batch-eligibility-rule**: batch eligibility rule - Must - Complete
 - [ ] **003-select-batch**: select batch - Must - Planned
 - [ ] **004-load-recipe**: load recipe - Must - Planned
 
@@ -85,13 +85,13 @@ Supporting: FR-04, FR-06 (data for the header and recipe list). NFR-02 (recipe w
 
 ## Success Criteria
 ### Functional
-- [ ] Four seed batches shown with all fields; QUEUED shows "Not released"
+- [x] Four seed batches shown with all fields; QUEUED shows "Not released"
 - [ ] Touch and scan select the same batch; unknown scan changes nothing
 - [ ] B-24187 loads five components within 3 seconds
 ### Non-Functional
 - [ ] Recipe displayed within 3 s of selection (NFR-02)
 ### Quality
-- [ ] Eligibility rule unit tested first
+- [x] Eligibility rule unit tested first
 
 ## Planned Bolts
 
