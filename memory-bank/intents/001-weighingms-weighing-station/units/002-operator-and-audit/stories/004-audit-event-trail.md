@@ -2,11 +2,11 @@
 id: 004-audit-event-trail
 unit: 002-operator-and-audit
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 004-operator-and-audit
-implemented: false
+implemented: true
 ---
 
 # Story: 004-audit-event-trail

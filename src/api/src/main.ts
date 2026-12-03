@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { config as loadEnvFile } from "dotenv";
 
 import { createApp } from "./app";
+import { createAuditService } from "./audit/audit-service";
+import { PrismaAuditRepository } from "./audit/prisma-audit-repository";
 import { createAuthService } from "./auth/auth-service";
 import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
@@ -34,6 +36,11 @@ const auth = createAuthService({
   sessionTtlMinutes: config.sessionTtlMinutes,
 });
 
+const audit = createAuditService({
+  repository: new PrismaAuditRepository(prisma),
+  clock: { now: () => new Date() },
+});
+
 const containers = createContainerService({
   containers: new PrismaContainerRepository(prisma),
 });
@@ -49,6 +56,7 @@ const app = createApp({
   healthCheck: () =>
     checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
   auth,
+  audit,
   containers,
   configuration,
 });

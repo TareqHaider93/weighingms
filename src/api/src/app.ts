@@ -4,6 +4,8 @@ import express, { type Express } from "express";
 import pinoHttp from "pino-http";
 import type { Logger } from "pino";
 
+import { createAuditRouter } from "./audit/audit-routes";
+import type { AuditService } from "./audit/audit-service";
 import { createAuthRouter } from "./auth/auth-routes";
 import type { AuthService } from "./auth/auth-service";
 import { createContainerRouter } from "./containers/container-routes";
@@ -19,18 +21,21 @@ export interface AppDependencies {
   healthCheck: () => Promise<HealthStatus>;
   /** When given, the `/auth` routes are mounted. */
   auth?: AuthService;
+  /** When given together with `auth`, the supervisor-only `/audit` route is mounted. */
+  audit?: AuditService;
   /** When given together with `auth`, the signed-in `/containers` route is mounted. */
   containers?: ContainerService;
   /** When given, the `/config` routes are mounted. They need `auth` as well, to know who is asking. */
   configuration?: ConfigurationService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/containers` and `/config` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers` and `/config` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
   healthCheck,
   auth,
+  audit,
   containers,
   configuration,
 }: AppDependencies): Express {
@@ -62,6 +67,9 @@ export function createApp({
 
   if (auth) {
     app.use("/auth", createAuthRouter(auth));
+    if (audit) {
+      app.use("/audit", createAuditRouter(auth, audit));
+    }
   }
 
   if (auth && containers) {

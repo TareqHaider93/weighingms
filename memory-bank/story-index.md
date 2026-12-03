@@ -23,8 +23,8 @@
 
 - [x] **001-weighingms-weighing-station/002-operator-and-audit/001-operator-sign-in**: operator sign in - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/002-operator-and-audit/002-role-guard-and-session-expiry**: role guard and session expiry - Must - ✅ COMPLETED
-- [ ] **001-weighingms-weighing-station/002-operator-and-audit/003-supervisor-authorization**: supervisor authorization - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/002-operator-and-audit/004-audit-event-trail**: audit event trail - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/002-operator-and-audit/003-supervisor-authorization**: supervisor authorization - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/002-operator-and-audit/004-audit-event-trail**: audit event trail - Must - ✅ COMPLETED
 
 #### 003-station-configuration
 
