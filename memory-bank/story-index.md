@@ -28,9 +28,9 @@
 
 #### 003-station-configuration
 
-- [ ] **001-weighingms-weighing-station/003-station-configuration/001-scale-and-rule-configuration**: scale and rule configuration - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/003-station-configuration/003-default-tolerance-per-scale**: default tolerance per scale - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/003-station-configuration/001-scale-and-rule-configuration**: scale and rule configuration - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/003-station-configuration/002-configuration-updates-without-redeploy**: configuration updates without redeploy - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/003-station-configuration/003-default-tolerance-per-scale**: default tolerance per scale - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/003-station-configuration/004-container-master-and-lookup**: container master and lookup - Must - ✅ GENERATED
 
 #### 004-dummy-services

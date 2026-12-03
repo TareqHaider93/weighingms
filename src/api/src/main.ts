@@ -8,6 +8,8 @@ import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
 import { PrismaSessionRepository } from "./auth/prisma-session-repository";
 import { loadConfig } from "./config/config";
+import { createConfigurationService } from "./configuration/configuration-service";
+import { PrismaConfigurationRepository } from "./configuration/prisma-configuration-repository";
 import { createLogger } from "./logging/logger";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
@@ -30,12 +32,18 @@ const auth = createAuthService({
   sessionTtlMinutes: config.sessionTtlMinutes,
 });
 
+const configuration = createConfigurationService({
+  repository: new PrismaConfigurationRepository(prisma),
+  logger,
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
   healthCheck: () =>
     checkDatabaseHealth(() => prisma.$runCommandRaw({ ping: 1 })),
   auth,
+  configuration,
 });
 
 const server = app.listen(config.apiPort, () => {
