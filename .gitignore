@@ -20,3 +20,6 @@ generated/
 
 # local-only Claude Code settings
 .claude/settings.local.json
+
+# local-only puku-cli settings (skills are committed, local settings are not)
+.puku-cli/settings.local.json
