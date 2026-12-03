@@ -1,84 +1,126 @@
 ---
-stage: model
+unit: 001-weighing-rules
 bolt: 002-weighing-rules
-created: 2026-12-01T15:25:00Z
+stage: model
+status: complete
+updated: 2026-12-03T15:56:00Z
 ---
 
-## Static Model: weighing-rules (bolt 002: tolerance, classification, hints and surplus)
+# Static Model - Weighing Rules (tolerance, classification, hints, surplus)
 
-Stories covered: **003-tolerance-and-acceptable-range**, **004-classify-weight** and **005-hints-and-surplus**. This bolt extends the shared kernel from bolt 001 (quantities, scale profiles, scale selection). It is still pure logic: no I/O, no clock, no persistence. As before the model has value objects and domain services only.
+## Bounded Context
 
-### Entities
+**Weighing Rules** is a shared kernel: a pure, stateless bounded context that turns a weight reading and a
+target into a decision. It owns the vocabulary of "acceptable", "over", "approaching" and "surplus", and
+nothing else. It has no storage, no clock, no randomness and no I/O of any kind; every input arrives as an
+argument and every output is a frozen value object.
 
-- **None.** Nothing here has an identity or lifecycle. A reading is judged, not tracked.
+The context is deliberately **not** the weighing session (unit 009). The session owns when a reading is
+taken, who took it and whether a confirmed weight may be written. This context only answers the question
+"given this reading and this target, what does the reading mean?" — which is why the same code serves the
+API (server-side confirmation gate, FR-20) and the UI (colour of the readout, FR-21) and guarantees they
+can never disagree.
 
-### Value Objects
+Three decisions shape the model:
 
-- **BasisPoints**: *Properties*: a whole number of hundredths of a percent (50 means 0.5%, 10000 means 100%). *Constraints*: a safe integer from 0 up; creating one outside that is rejected. All percentages in the rules are stored this way so no floating-point percentage ever enters a weighing decision. (Proposed as ADR-2, see the review points.)
-- **ToleranceRule**: *Properties*: a percentage of the target (BasisPoints) and an absolute minimum (a Quantity). *Constraints*: the percentage is above zero and at most 100%; the minimum is above zero. It describes the default tolerance for one scale when the recipe gives none.
-- **Tolerance**: *Properties*: a Quantity, the allowed distance below and above the target. *Constraints*: above zero. It is either taken from the recipe or worked out from a ToleranceRule.
-- **AcceptableRange**: *Properties*: a minimum and a maximum Quantity. *Constraints*: minimum is at most the target and maximum is at least the target; both ends are **inclusive**; the minimum never goes below zero (a tolerance larger than the target clamps it to zero); the maximum must stay within the safe integer range. The target and the range are always kept as separate values (PDF section 7).
-- **WeighingTarget**: *Properties*: the target, its Tolerance, the resulting AcceptableRange and the ScaleProfile the weighing happens on. *Constraints*: the target is above zero; the range follows from target and tolerance and cannot be set separately.
-- **WeightResult**: *Properties*: one of UNDER, ACCEPTABLE, OVER. *Constraints*: exactly one per reading; it is the only thing that gates confirmation.
-- **WeightHints**: *Properties*: two true-or-false flags, *target achieved* and *approaching*. *Constraints*: they never change the WeightResult. *Approaching* can only be true while the result is UNDER.
-- **Surplus**: *Properties*: the amount above the target (a Quantity) and that amount as a percentage of the target (BasisPoints). *Constraints*: zero unless the result is OVER.
-- **WeightEvaluation**: *Properties*: the WeightResult, the WeightHints, the Surplus and the quantity still to weigh (never negative). It is the single answer the API and the UI use for a reading.
+1. **All arithmetic is integer milligrams.** No floating point anywhere in the decision path (NFR-03). A
+   tolerance of ±0.5 g is 500 mg, never 0.5. The representation itself is fixed by ADR-1 (branded
+   integer milligrams); the rounding rules for the values *derived* in this context are recorded in
+   ADR-2.
+2. **Expected outcomes are values, not exceptions.** Underweight and overweight are normal results of
+   weighing, so `classify` returns them rather than throwing. Only genuinely invalid *input* (a negative
+   tolerance, a malformed rule) is an error, and those are `AppError` with HTTP 400.
+3. **The configuration is an input, never a constant.** The threshold, the default tolerance percentage and
+   the minimum tolerance, and the approaching percentage are all parameters. The shared kernel must not know
+   that this factory's default tolerance is 10% — that belongs to unit 003 (station configuration), which
+   holds it as data and passes it in.
 
-### Aggregates
+### Story coverage
 
-- **None.** Each value validates itself on creation; there is no object whose consistency spans several changes.
+| Story | Covered by |
+|---|---|
+| 003-tolerance-and-acceptable-range | `ToleranceRule`, `WeighingTarget`, `resolveTolerance`, `acceptableRange` |
+| 004-classify-weight | `WeightClassification`, `WeighingTarget`, `classify` |
+| 005-hints-and-surplus | `WeightHints`, `Surplus`, `computeHints`, `computeSurplus` |
 
-### Domain Events
+## Domain Entities
 
-- **None.** Evaluation is a pure calculation. Events such as "weight confirmed" belong to the weighing session (unit 009).
+| Entity | Properties | Business Rules |
+|--------|------------|----------------|
+| (none) | - | This context defines no entity with identity. Every concept below is a value object: a weighing decision is fully described by its numbers and has no life span of its own. The session that owns a weighing is modelled in unit 009. |
 
-### Domain Services
+## Value Objects
 
-- **ToleranceResolver**: *Operations*: give the tolerance for a target. *Rules*:
-  - A tolerance supplied by the recipe is used as given.
-  - Otherwise the tolerance is the target times the rule's percentage, but never below the rule's minimum.
-  - The percentage part is rounded **up** to a whole multiple of the scale's resolution, so the band edges are values the scale can really show (proposed, see the review points).
-  - *Dependencies*: ToleranceRule, ScaleProfile.
-- **RangeBuilder**: *Operations*: turn a target and a tolerance into an AcceptableRange (minimum clamped at zero). Example from the stories: 1.000 kg with 0.010 kg gives 0.990 to 1.010 kg.
-- **WeightClassifier**: *Operations*: classify a reading against a WeighingTarget. Below the minimum is UNDER; above the maximum is OVER; the minimum, the maximum and everything between are ACCEPTABLE. Examples: Yellow RGB 94.0 g with 0.5 g gives 93.4 UNDER, 93.5, 94.0 and 94.5 ACCEPTABLE, 94.6 OVER. The PDF example 1.000 kg with 0.010 kg gives 0.980 UNDER, 0.995, 1.000 and 1.008 ACCEPTABLE, 1.020 OVER.
-- **HintCalculator**: *Operations*: work out the two hints. *Target achieved* is true when the reading is within one resolution step of the target. *Approaching* is true when the result is UNDER and the reading is at least the target reduced by the configured percentage (default 10%, from the mockup's 90%).
-- **SurplusCalculator**: *Operations*: for an OVER reading, the amount above the target and its percentage of the target (rounded half-up in basis points). Example from the stories: target 94.0 g and reading 96.4 g gives +2.4 g, which is 2.55%.
-- **WeightEvaluator**: *Operations*: combine the services above into one WeightEvaluation for a reading. The "still to weigh" amount is the target minus the reading, never below zero.
-- **QuantityArithmetic**: *Operations*: add two quantities; subtract with the result floored at zero; absolute difference. All checked for the safe integer range.
+| Value Object | Properties | Constraints |
+|--------------|------------|-------------|
+| `ToleranceRule` | `percentage` (whole number, 0 or more), `minimumMg` (whole number of milligrams, 0 or more) | A default tolerance rule is a percentage of the target with an absolute floor. Both members are whole numbers; the percentage is expressed in whole percent (e.g. `2` means 2%), never a fraction. Creating one validates both members once and returns it frozen. The rule carries no tolerance of its own — it is a *recipe* for deriving one. |
+| `WeighingTarget` | `targetMg`, `toleranceMg`, `minMg`, `maxMg` (all `Quantity`, integer milligrams) | The immutable statement of what must be weighed and what counts as acceptable. Invariant: `minMg <= targetMg <= maxMg`, and the band is symmetric about the target (`targetMg - minMg === maxMg - targetMg`). `targetMg` is above zero. The range is **inclusive at both ends** (D-3). The lower bound is clamped at zero: a tolerance wider than the target cannot produce a negative minimum, because a negative minimum of material is meaningless. |
+| `WeightClassification` | `result`: `UNDER` \| `ACCEPTABLE` \| `OVER` | The three-state outcome of comparing a reading against a target. `UNDER` means below `minMg`; `ACCEPTABLE` means within `[minMg, maxMg]` inclusive; `OVER` means above `maxMg`. There is no fourth state and no "unknown": a reading is always exactly one of the three. |
+| `WeightHints` | `isTargetAchieved` (boolean), `isApproaching` (boolean) | Advisory flags that never influence the classification. "Target achieved" means the reading is within one scale resolution step of the target. "Approaching" means the reading is still `UNDER` **and** is at or above `target * (1 - approachingPercent / 100)` — the configured gap below the target that still counts as approaching (FR-21; default 10%, i.e. approaching once the reading reaches 90% of the target). A reading that is `ACCEPTABLE` or `OVER` is never "approaching". Both flags can be true at once. |
+| `Surplus` | `amountMg` (whole milligrams, 0 or more), `percentOfTarget` (number, 0 or more) | How much material was poured past the target. Only meaningful when the reading is `OVER`; for any other classification the surplus is absent rather than zero. `percentOfTarget` is a percentage (e.g. `2.55` means 2.55%), derived from `amountMg` against `targetMg`. |
 
-### Repository Interfaces
+## Aggregates
 
-- **None.** The configuration these rules need (default tolerance per scale and the approaching percentage) is supplied by unit 003 through the factories; this unit never reads or stores anything.
+| Aggregate Root | Members | Invariants |
+|----------------|---------|------------|
+| `WeighingTarget` | `targetMg`, `toleranceMg`, `minMg`, `maxMg` | The only aggregate in this context. It guarantees that the band it exposes is internally consistent: `minMg = max(0, targetMg - toleranceMg)`, `maxMg = targetMg + toleranceMg`, and the band is symmetric about the target whenever the target exceeds the tolerance. Because it is the root, a caller cannot construct a target whose range contradicts its tolerance: `createWeighingTarget` derives the bounds itself rather than accepting them. |
+| (none) | - | `ToleranceRule`, `WeightClassification`, `WeightHints` and `Surplus` are not aggregate roots. They are immutable values that either travel with a `WeighingTarget` or are produced by a pure function. |
 
-### Domain Errors
+## Domain Events
 
-All through the shared `AppError`, status 400:
+| Event | Trigger | Payload |
+|-------|---------|---------|
+| (none) | - | This context emits no events. It is a pure function of its inputs: the same reading and target always produce the same decision, and nothing that happens inside it changes the state of the world. Events that matter to the session — a reading confirmed, a batch completed — are raised by unit 009, which owns the weighing lifecycle. |
 
-- **INVALID_PERCENTAGE**: a percentage that is not a whole number of basis points in range
-- **INVALID_TOLERANCE_RULE**: a rule that breaks its constraints
-- **INVALID_TOLERANCE**: a tolerance of zero or one that overflows the range
-- **INVALID_QUANTITY**: arithmetic that would leave the safe integer range (existing code)
+## Domain Services
 
-### Ubiquitous Language
+| Service | Operations | Dependencies |
+|---------|------------|--------------|
+| `ToleranceResolver` | `resolveTolerance(recipeToleranceMg \| null, rule, targetMg)` → `toleranceMg` | Depends on `ToleranceRule` and `Quantity`. Determines the tolerance in force: a recipe tolerance always wins; when the recipe has none, the configured default rule applies, taking the **greater** of the rule's percentage of the target and the rule's absolute minimum. When the rule yields less than the minimum, the minimum is used. |
+| `AcceptableRange` | `acceptableRange(targetMg, toleranceMg)` → `{ minMg, maxMg }` | Depends on `Quantity` only. Derives the inclusive band, clamping the lower bound at zero. |
+| `WeightClassifier` | `classify(weightMg, target, scale, approachingPercent)` → `WeightResult` | Depends on `WeighingTarget`, `ScaleProfile` (for the resolution step and for scale-specific evaluation) and the approaching percentage. Produces the classification together with the hints and the surplus, so that the three can never be computed inconsistently with one another. |
+| `SurplusCalculator` | `computeSurplus(weightMg, targetMg)` → `Surplus \| null` | Depends on `Quantity`. Computes the surplus amount and its percentage of the target; returns nothing when the reading is not `OVER`. |
 
-- **Tolerance**: the allowed distance from the target, below and above
-- **Acceptable range**: the target minus and plus the tolerance, ends included
-- **Target**: what the recipe asks for. It is not the range; both are always shown separately.
-- **Basis point**: one hundredth of a percent
-- **Result**: UNDER, ACCEPTABLE or OVER; the only thing that allows or blocks confirmation
-- **Hint**: an advisory flag ("target achieved", "approaching"); never changes the result
-- **Surplus**: how far a reading is above the target
-- **Resolution step**: the smallest step of the scale in use
+### `WeightResult` — the composed output
 
-### Coverage of the Stories
+The classifier returns a single composed value rather than three loose results:
 
-- **003-tolerance-and-acceptable-range**: RangeBuilder and ToleranceResolver (recipe tolerance, default fallback, the minimum floor, the zero clamp)
-- **004-classify-weight**: WeightClassifier, with the workbook's five readings and the PDF's five readings, plus the same weight judged on two different scale configurations
-- **005-hints-and-surplus**: HintCalculator and SurplusCalculator, including the unchanged three-state result
+| Property | Type | Meaning |
+|---|---|---|
+| `classification` | `WeightClassification` | `UNDER` \| `ACCEPTABLE` \| `OVER` |
+| `hints` | `WeightHints` | Advisory flags; never changes the classification |
+| `surplus` | `Surplus \| null` | Present only when the classification is `OVER` |
 
-### Points for Your Review
+This composition is what makes the acceptance criterion "hints never change the three-state result"
+(structurally true rather than merely tested): there is no code path that computes a hint and then
+recomputes the classification.
 
-1. **Surplus definition.** The BRD glossary defines surplus as the quantity above the tolerance **maximum** (96.4 g against 94.5 g gives 1.9 g). The story, the mockup's panel and requirement FR-28 all measure it above the **target** (2.4 g, 2.55%). I follow the story and the mockup, and the model can also expose the amount above the maximum if you want both.
-2. **Rounding the default tolerance up to the scale's resolution.** A 0.5% tolerance of 94 g is 470 mg, which a 100 mg scale cannot show as a band edge. I round such a computed tolerance **up to a whole resolution step** (500 mg). Recipe-supplied tolerances are never changed.
-3. **Percentages as basis points.** I recommend recording this in Stage 3 as **ADR-2**, because bolts 005 (configuration) and the database use the same representation.
-4. **No tolerance above the target.** A tolerance larger than the target is allowed but clamps the minimum at zero.
+## Repository Interfaces
+
+| Repository | Entity | Methods |
+|------------|--------|---------|
+| (none) | - | This context stores nothing. It has no repository interfaces by design (the unit brief puts "any I/O, persistence" out of scope). The inputs it needs — the scale profile and the tolerance rule — are *configuration*, owned by unit 003 (station configuration), which holds it as data and passes it in as arguments. The shared kernel therefore has no dependency on the database, on unit 003, or on anything else beyond its own types. |
+
+## Ubiquitous Language
+
+| Term | Definition |
+|------|------------|
+| Quantity | An amount of material held as a whole number of milligrams, validated on construction. |
+| Target | The amount that must be weighed, `targetMg`, in whole milligrams. |
+| Tolerance | The permitted deviation from the target, `toleranceMg`, in whole milligrams, applied symmetrically. |
+| Acceptable range | The inclusive band `[minMg, maxMg]` around the target. A reading inside it, including both edges, is acceptable. |
+| Minimum / Maximum | The lower and upper edges of the acceptable range. |
+| Classification | The three-state outcome of a reading: `UNDER`, `ACCEPTABLE` or `OVER`. |
+| Under | A reading strictly below the acceptable range. More material is needed. |
+| Acceptable | A reading within the acceptable range, inclusive of both edges. The weight may be confirmed. |
+| Over | A reading strictly above the acceptable range. The material was poured past the target. |
+| Tolerance rule | The configured default tolerance: a percentage of the target with an absolute minimum floor. Used only when the recipe specifies no tolerance. |
+| Scale-specific evaluation | Evaluating a reading against a target using the *selected scale's* resolution and tolerance, so the same weight can classify differently on a different scale. |
+| Resolution step | The smallest difference the selected scale can resolve, `resolutionMg`. Used to decide whether the target has been reached. |
+| Target achieved | Hint: the reading is within one resolution step of the target. |
+| Approaching | Hint: the reading is still `UNDER` but has reached the configured approaching percentage of the target (default 10%, from the mockup's 90% threshold). |
+| Approaching percentage | The configured share of the target at which the approaching hint appears. A parameter, never a constant. |
+| Surplus | How much material was poured past the target: an amount in milligrams and that amount as a percentage of the target. Present only for an `OVER` reading. |
+| Scale profile | The behaviour of one scale: capacity, resolution and display decimals. Supplied by unit 003 as input. |
+| Symmetric tolerance | The same tolerance applies below and above the target. Asymmetric tolerances are explicitly out of scope. |
+| Clamped minimum | The lower edge of the acceptable range never goes below zero, however large the tolerance is. |

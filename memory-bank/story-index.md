@@ -2,8 +2,8 @@
 
 ## Overview
 - **Total stories**: 71
-- **Generated**: 63
-- **Last updated**: 2026-12-01T13:08:48Z
+- **Generated**: 60
+- **Last updated**: 2026-12-03T22:50:00Z
 
 ---
 
@@ -15,9 +15,9 @@
 
 - [x] **001-weighingms-weighing-station/001-weighing-rules/001-quantities-in-milligrams**: quantities in milligrams - Must - ✅ COMPLETED
 - [x] **001-weighingms-weighing-station/001-weighing-rules/002-select-scale-by-target**: select scale by target - Must - ✅ COMPLETED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/004-classify-weight**: classify weight - Must - ✅ GENERATED
-- [ ] **001-weighingms-weighing-station/001-weighing-rules/005-hints-and-surplus**: hints and surplus - Should - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/003-tolerance-and-acceptable-range**: tolerance and acceptable range - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/004-classify-weight**: classify weight - Must - ✅ COMPLETED
+- [x] **001-weighingms-weighing-station/001-weighing-rules/005-hints-and-surplus**: hints and surplus - Should - ✅ COMPLETED
 
 #### 002-operator-and-audit
 
@@ -123,6 +123,6 @@
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 63
+- **Generated**: 60
 - **In Progress**: 0
-- **Completed**: 8
+- **Completed**: 11

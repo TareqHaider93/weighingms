@@ -3,22 +3,39 @@ id: 002-weighing-rules
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 003-tolerance-and-acceptable-range
   - 004-classify-weight
   - 005-hints-and-surplus
 created: 2026-12-01T13:08:48Z
-started: 2026-12-01T15:22:00Z
-completed: null
-current_stage: adr
-stages_completed: [model, design]
-
-requires_bolts: [001-weighing-rules]
-enables_bolts: [022-weighing-session, 025-weighing-session, 028-weighingms-weighing-station-ui]
+started: 2026-12-03T21:50:00Z
+completed: 2026-12-03T11:46:11Z
+current_stage: null
+stages_completed:
+  - name: model
+    completed: 2026-12-03T21:56:00Z
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: 2026-12-03T22:08:00Z
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: 2026-12-03T22:24:00Z
+    artifact: adr-2-tolerance-derivation-and-rounding.md
+  - name: implement
+    completed: 2026-12-03T22:45:00Z
+    artifact: source code
+  - name: test
+    completed: 2026-12-03T22:50:00Z
+    artifact: ddd-03-test-report.md
+requires_bolts:
+  - 001-weighing-rules
+enables_bolts:
+  - 022-weighing-session
+  - 025-weighing-session
+  - 028-weighingms-weighing-station-ui
 requires_units: []
 blocks: false
-
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
@@ -49,11 +66,11 @@ Deliver 3 stories of unit `001-weighing-rules`: tolerance and acceptable range; 
 
 ## Stages
 
-- [ ] **1. model**: Pending -> ddd-01-domain-model.md
-- [ ] **2. design**: Pending -> ddd-02-technical-design.md
-- [ ] **3. adr (optional)**: Pending -> adr-{n}-{slug}.md
-- [ ] **4. implement**: Pending -> source code
-- [ ] **5. test**: Pending -> tests + ddd-03-test-report.md
+- [x] **1. model**: Complete -> ddd-01-domain-model.md
+- [x] **2. design**: Complete -> ddd-02-technical-design.md
+- [x] **3. adr (optional)**: Complete -> adr-2-tolerance-derivation-and-rounding.md
+- [x] **4. implement**: Complete -> source code
+- [x] **5. test**: Complete -> ddd-03-test-report.md
 
 ## Expected Outcome
 
