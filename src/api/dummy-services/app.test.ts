@@ -1,0 +1,100 @@
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+
+import { createLogger } from "../src/logging/logger";
+import { createDummyApp } from "./app";
+import { createDummyState, type DummyState } from "./state";
+
+function build(state: DummyState = createDummyState()) {
+  const logger = createLogger({ level: "silent", nodeEnv: "test" });
+  return { app: createDummyApp({ logger, state }), state };
+}
+
+describe("createDummyApp", () => {
+  it("GET /health answers 200 and ok", async () => {
+    const { app } = build();
+
+    const response = await request(app).get("/health");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      status: "ok",
+      service: "dummy-services",
+    });
+  });
+
+  it("answers with a request id header", async () => {
+    const { app } = build();
+
+    const generated = await request(app).get("/health");
+    const supplied = await request(app)
+      .get("/health")
+      .set("x-request-id", "req-42");
+
+    expect(generated.headers["x-request-id"]).toEqual(expect.any(String));
+    expect(supplied.headers["x-request-id"]).toBe("req-42");
+  });
+
+  it("POST /admin/reset returns all state to the seed", async () => {
+    const { app } = build();
+    await request(app)
+      .patch("/api/batches/B-24187/status")
+      .send({ status: "WEIGHING" });
+    await request(app)
+      .post("/api/batches/B-24187/consumption")
+      .set("Idempotency-Key", "key-1")
+      .send({ components: [] });
+
+    const reset = await request(app).post("/admin/reset");
+
+    expect(reset.status).toBe(200);
+    expect(reset.body).toEqual({ status: "reset" });
+    const batch = await request(app).get("/api/batches/B-24187");
+    expect(batch.body.status).toBe("RELEASED");
+  });
+
+  it("answers an unknown route with 404 in the dummy's own error format", async () => {
+    const { app } = build();
+
+    const response = await request(app).get("/nope");
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      httpStatus: 404,
+      errorCode: "ROUTE_NOT_FOUND",
+      errorMessage: "No route for GET /nope",
+    });
+  });
+
+  it("answers malformed JSON with 400", async () => {
+    const { app } = build();
+
+    const response = await request(app)
+      .post("/api/batches/B-24187/consumption")
+      .set("Idempotency-Key", "key-1")
+      .set("Content-Type", "application/json")
+      .send("{not json");
+
+    expect(response.status).toBe(400);
+    expect(response.body.errorCode).toBe("INVALID_JSON");
+  });
+
+  it("hides the details of an unexpected failure behind a 500", async () => {
+    const real = createDummyState();
+    const { app } = build({
+      orgatex: real.orgatex,
+      reset: () => {
+        throw new Error("secret internal detail");
+      },
+    });
+
+    const response = await request(app).post("/admin/reset");
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      httpStatus: 500,
+      errorCode: "INTERNAL_ERROR",
+      errorMessage: "An unexpected error occurred",
+    });
+  });
+});
