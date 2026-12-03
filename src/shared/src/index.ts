@@ -26,3 +26,26 @@ export type {
   ScaleSelectionRule,
   ScaleSelectionRuleInput,
 } from "./weighing-rules/scale-selection";
+export { createToleranceRule } from "./weighing-rules/tolerance-rule";
+export type {
+  ToleranceRule,
+  ToleranceRuleInput,
+} from "./weighing-rules/tolerance-rule";
+export {
+  acceptableRange,
+  createWeighingTarget,
+} from "./weighing-rules/weighing-target";
+export type {
+  WeighingTarget,
+  WeighingTargetInput,
+} from "./weighing-rules/weighing-target";
+export { WeightClassification } from "./weighing-rules/weight-classification";
+export type { WeightHints } from "./weighing-rules/weight-hints";
+export type { Surplus } from "./weighing-rules/surplus";
+export {
+  approachingThreshold,
+  classify,
+  computeSurplus,
+  resolveTolerance,
+} from "./weighing-rules/weight-classifier";
+export type { WeightResult } from "./weighing-rules/weight-classifier";

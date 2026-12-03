@@ -51,3 +51,41 @@ export function targetExceedsCapacity(
     },
   );
 }
+
+export function invalidTolerance(reason: string): AppError {
+  return new AppError("INVALID_TOLERANCE", "Not a valid tolerance", {
+    status: 400,
+    details: { reason },
+  });
+}
+
+export function invalidToleranceRule(reason: string): AppError {
+  return new AppError("INVALID_TOLERANCE_RULE", "Not a valid tolerance rule", {
+    status: 400,
+    details: { reason },
+  });
+}
+
+export function invalidApproachingPercent(
+  approachingPercent: number,
+): AppError {
+  return new AppError(
+    "INVALID_APPROACHING_PERCENT",
+    "The approaching percentage must be between 0 and 100",
+    {
+      status: 400,
+      details: { approachingPercent },
+    },
+  );
+}
+
+export function invalidScaleResolution(reason: string): AppError {
+  return new AppError(
+    "INVALID_SCALE_RESOLUTION",
+    "The scale cannot resolve this difference",
+    {
+      status: 400,
+      details: { reason },
+    },
+  );
+}
