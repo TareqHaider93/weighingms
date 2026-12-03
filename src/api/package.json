@@ -11,7 +11,8 @@
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push",
     "seed:operators": "tsx src/auth/seed-operators-cli.ts",
-    "seed:containers": "tsx src/containers/seed-containers-cli.ts"
+    "seed:containers": "tsx src/containers/seed-containers-cli.ts",
+    "seed:configuration": "tsx src/configuration/seed-configuration-cli.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

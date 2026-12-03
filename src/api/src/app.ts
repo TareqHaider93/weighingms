@@ -8,6 +8,8 @@ import { createAuthRouter } from "./auth/auth-routes";
 import type { AuthService } from "./auth/auth-service";
 import { createContainerRouter } from "./containers/container-routes";
 import type { ContainerService } from "./containers/container-service";
+import { createConfigurationRouter } from "./configuration/configuration-routes";
+import type { ConfigurationService } from "./configuration/configuration-service";
 import { createErrorHandler, notFoundHandler } from "./errors/error-handler";
 import type { HealthStatus } from "./persistence/health";
 
@@ -19,15 +21,18 @@ export interface AppDependencies {
   auth?: AuthService;
   /** When given together with `auth`, the signed-in `/containers` route is mounted. */
   containers?: ContainerService;
+  /** When given, the `/config` routes are mounted. They need `auth` as well, to know who is asking. */
+  configuration?: ConfigurationService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth` and `/containers` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/containers` and `/config` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
   healthCheck,
   auth,
   containers,
+  configuration,
 }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -61,6 +66,16 @@ export function createApp({
 
   if (auth && containers) {
     app.use("/containers", createContainerRouter(containers, auth));
+  }
+
+  if (configuration) {
+    if (!auth) {
+      throw new Error("the /config routes need the auth service");
+    }
+    app.use(
+      "/config",
+      createConfigurationRouter({ service: configuration, auth }),
+    );
   }
 
   app.use(notFoundHandler);
