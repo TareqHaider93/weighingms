@@ -18,7 +18,7 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 
 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
 2. Read `.specsmd/aidlc/context-config.yaml` for project standards
-3. If `--bolt-id` provided → Execute `bolt-start` skill
+3. If `--bolt-id` provided → Execute `bolt-worktree` skill, then `bolt-start` skill
 4. If no `--bolt-id` → Execute `bolt-list` skill (ALWAYS ask which bolt)
 
 **CRITICAL**: Never auto-select a bolt. Always ask which bolt to work on.
@@ -30,9 +30,37 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 | Command | Skill | Description |
 |---------|-------|-------------|
 | `bolt-list` | `.specsmd/aidlc/skills/construction/bolt-list.md` | List bolts, ask which to start |
+| `bolt-worktree` | `.specsmd/aidlc/skills/construction/bolt-worktree.md` | Create the bolt's worktree and branch |
 | `bolt-start` | `.specsmd/aidlc/skills/construction/bolt-start.md` | Start or continue a bolt |
 | `bolt-status` | `.specsmd/aidlc/skills/construction/bolt-status.md` | Check bolt execution status |
 | `bolt-replan` | `.specsmd/aidlc/skills/construction/bolt-replan.md` | Replan bolts (append, split, reorder) |
+
+---
+
+## Workspace and Parallelism
+
+**A bolt is built in its own git worktree, on its own branch.** The workspace is created by the
+`bolt-worktree` skill and reused for the whole bolt. Never create a branch, a worktree or the local
+files by hand, and never commit from the main checkout during a bolt.
+
+**Several bolts may be in flight at once, and that is intended.** The `requires_bolts` and
+`enables_bolts` frontmatter of a bolt is a scheduling graph: it says which bolts must be finished
+before a bolt becomes *ready*. It does not say that only one bolt may run at a time. When the user
+starts another bolt while one is in progress, that is the method working as intended, not a conflict
+to resolve.
+
+The rule that you never auto-select a bolt still holds. The human chooses *which* bolt; the human may
+choose several.
+
+**The one thing that must not happen concurrently is the write to the shared memory-bank files.** The
+unit brief belongs to every bolt of a unit, and the requirements file to every unit of an intent. So:
+
+- On the bolt branch, complete with the cascade off:
+  `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --last-stage {stage} --no-cascade`
+- After the pull request is merged, in the main checkout:
+  `node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade`
+
+Each bolt opens **one** pull request, and it is merged only on the user's approval.
 
 ---
 
@@ -40,6 +68,8 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 
 ```text
 [Checkpoint 1] Which bolt to work on? --> User selects
+      |
+[Prepare the workspace: branch + worktree]
       |
 [Execute stages as defined by bolt type]
       |
