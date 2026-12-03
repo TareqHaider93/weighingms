@@ -2,11 +2,11 @@
 id: 003-tolerance-and-acceptable-range
 unit: 001-weighing-rules
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 002-weighing-rules
-implemented: false
+implemented: true
 ---
 
 # Story: 003-tolerance-and-acceptable-range

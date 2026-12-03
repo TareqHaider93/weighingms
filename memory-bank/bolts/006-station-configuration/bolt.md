@@ -3,20 +3,24 @@ id: 006-station-configuration
 unit: 003-station-configuration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 004-container-master-and-lookup
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-01T15:22:00Z
+completed: 2026-12-03T12:09:07Z
 current_stage: null
-stages_completed: []
-
-requires_bolts: [001-weighing-rules]
-enables_bolts: [022-weighing-session]
-requires_units: [weighing-rules]
+stages_completed:
+  - plan
+  - implement
+  - test
+requires_bolts:
+  - 001-weighing-rules
+enables_bolts:
+  - 022-weighing-session
+requires_units:
+  - weighing-rules
 blocks: false
-
 complexity:
   avg_complexity: 1
   avg_uncertainty: 1
@@ -45,9 +49,9 @@ Deliver 1 story of unit `003-station-configuration`: container master and lookup
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Approved -> implementation-plan.md
+- [x] **2. implement**: Approved -> source code + implementation-walkthrough.md
+- [x] **3. test**: Approved -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -71,8 +75,8 @@ Deliver 1 story of unit `003-station-configuration`: container master and lookup
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
