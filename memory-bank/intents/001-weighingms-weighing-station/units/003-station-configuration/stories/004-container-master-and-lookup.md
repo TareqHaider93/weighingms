@@ -2,11 +2,11 @@
 id: 004-container-master-and-lookup
 unit: 003-station-configuration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 006-station-configuration
-implemented: false
+implemented: true
 ---
 
 # Story: 004-container-master-and-lookup
