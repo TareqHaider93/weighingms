@@ -27,6 +27,33 @@ Execute a bolt instance through its defined stages, producing artifacts with hum
 
 ## Process
 
+### 0. Prepare Workspace (CRITICAL - DO FIRST)
+
+**Every bolt is executed in its own git worktree, on its own branch.** Several bolts may be in flight
+at once; that is the intended behaviour, not a conflict.
+
+Run the provisioner before anything else:
+
+```bash
+bash .specsmd/aidlc/scripts/new-bolt-worktree.sh {bolt-id}
+```
+
+- If the script reports that the worktree already exists, **work there** for the whole bolt.
+- The script prints `WORKTREE_PATH=<path>` as its last line. That is where the rest of the bolt
+  happens — reading the memory bank, editing code, running tests, committing.
+- **Do NOT create a branch, a worktree or the local files by hand.** The script is the single entry
+  point, so that every workspace is identical and nothing is forgotten.
+
+**Workspace Checklist** — the script guarantees all of these:
+
+- [ ] The branch `bolt/{bolt-id}` exists, based on `origin/main`
+- [ ] The worktree is at `../weighingms-worktrees/bolt-{bolt-id}`
+- [ ] `.env` is present at the worktree root (Prisma needs it)
+- [ ] `.specsmd/aidlc/scripts/node_modules/` is present (the AI-DLC scripts need it)
+- [ ] `src/api/generated/prisma/` is populated
+
+**Never commit or push from the main checkout during a bolt.**
+
 ### 1. Load Bolt Context
 
 Read bolt file from path defined by `schema.bolts`:
@@ -245,15 +272,28 @@ Do NOT manually edit story files - the script handles everything.
 **Run this command:**
 
 ```bash
-node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
+node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --last-stage {final-stage} --no-cascade
 ```
+
+**⚠️ ALWAYS pass `--no-cascade` on a bolt branch.** The unit brief and the requirements file are
+shared with other bolts of the same unit and intent. Writing them here would race with any bolt
+running in parallel; they are written after the merge instead (see "After the merge" below).
 
 **What this command does (deterministically):**
 
 1. Updates bolt file to `status: complete`
 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
-3. Updates unit status if all bolts for unit are complete
-4. Updates intent status if all units for intent are complete
+3. Records the final stage in `stages_completed`, in whichever shape the file already uses
+4. Does NOT write the unit brief or the requirements file (`--no-cascade`); it prints what the
+   cascade would have set
+
+**After the merge** (in the main checkout):
+
+```bash
+node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
+```
+
+That recomputes the unit and intent statuses from the merged tree and writes them once.
 
 **Example output:**
 
@@ -301,11 +341,16 @@ After running the command, verify the changes were applied correctly:
 
 - [ ] **Unit status updated** (if all bolts for this unit are complete):
   - [ ] Check `{intent}/units/{unit}/unit-brief.md` → `status: complete`
+  - [ ] With `--no-cascade` this is NOT written here — `--fix-cascade` writes it after the merge
 
 - [ ] **Intent status updated** (if all units for this intent are complete):
   - [ ] Check `{intent}/intent.md` → `status: complete`
+  - [ ] With `--no-cascade` this is NOT written here — `--fix-cascade` writes it after the merge
 
 **If any verification fails**, the script may have encountered an error. Check the console output for error messages.
+
+**Re-running is safe.** If the bolt is already complete, the script says so and exits 0 without writing
+anything.
 
 ---
 
@@ -417,9 +462,15 @@ If construction log doesn't exist, create it using template:
 □ Status cascade checked (Step 11):
   □ Unit status updated if all bolts complete
   □ Intent status updated if all units complete
+  □ (With --no-cascade these are deferred to --fix-cascade after the merge)
 
 □ Construction log updated:
   □ "{bolt-id} completed" entry added
+
+□ Pull request opened (one per bolt):
+  □ Branch bolt/{bolt-id} pushed
+  □ PR describes the bolt, its stories and its acceptance criteria
+  □ NOT merged without the user's approval
 ```
 
 ---
