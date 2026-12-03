@@ -53,6 +53,77 @@ describe("the OrgaTEX adapter", () => {
       expect(batches.map((batch) => batch.batchId)).toEqual(["B-1", "B-4"]);
     });
 
+    it("returns every batch, with its status, when all of them are asked for", async () => {
+      server.respondWith(() => ({
+        status: 200,
+        body: {
+          batches: [
+            wireBatch({ batchId: "B-1", status: "RELEASED" }),
+            wireBatch({ batchId: "B-2", status: "QUEUED" }),
+            wireBatch({ batchId: "B-3", status: "WEIGHING" }),
+            wireBatch({ batchId: "B-4", status: "WEIGHED" }),
+          ],
+        },
+      }));
+
+      const batches = await client().getAllBatches();
+
+      expect(batches.map((batch) => batch.batchId)).toEqual([
+        "B-1",
+        "B-2",
+        "B-3",
+        "B-4",
+      ]);
+      expect(batches.map((batch) => batch.status)).toEqual([
+        "RELEASED",
+        "QUEUED",
+        "WEIGHING",
+        "WEIGHED",
+      ]);
+    });
+
+    it("gives the released batches their status too", async () => {
+      server.respondWith(() => ({
+        status: 200,
+        body: { batches: [wireBatch({ status: "RELEASED" })] },
+      }));
+
+      const batches = await client().getReleasedBatches();
+
+      expect(batches[0]?.status).toBe("RELEASED");
+    });
+
+    it("passes on a status it does not know, so the station can decide what to do with it", async () => {
+      server.respondWith(() => ({
+        status: 200,
+        body: { batches: [wireBatch({ status: "SOMETHING_ELSE" })] },
+      }));
+
+      const batches = await client().getAllBatches();
+
+      expect(batches[0]?.status).toBe("SOMETHING_ELSE");
+    });
+
+    it("refuses a batch whose status is missing", async () => {
+      const incomplete = wireBatch();
+      delete (incomplete as Record<string, unknown>)["status"];
+      server.respondWith(() => ({
+        status: 200,
+        body: { batches: [incomplete] },
+      }));
+
+      const error = await expectAppError(client().getAllBatches());
+
+      expect(error.code).toBe("ORGTEX_RESPONSE_INVALID");
+      expect(error.details["reason"]).toContain("status");
+    });
+
+    it("returns an empty list when the outside system has no batches", async () => {
+      server.respondWith(() => ({ status: 200, body: { batches: [] } }));
+
+      expect(await client().getAllBatches()).toEqual([]);
+    });
+
     it("translates a batch summary into the station's own terms", async () => {
       server.respondWith(() => ({
         status: 200,
@@ -80,6 +151,7 @@ describe("the OrgaTEX adapter", () => {
         fabricDescription: "100% CTN knit",
         shade: "Teal 4C",
         componentCount: 5,
+        status: "RELEASED",
       });
     });
 
