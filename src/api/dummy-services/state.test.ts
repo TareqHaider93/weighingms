@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import { createDummyState } from "./state";
+
+const NOW = new Date("2026-12-01T08:00:00.000Z");
+
+describe("createDummyState", () => {
+  it("starts with the seed", () => {
+    const state = createDummyState({ now: () => NOW });
+
+    expect(state.orgatex.batches.list()).toHaveLength(4);
+    expect(state.orgatex.batches.find("B-24187")?.status).toBe("RELEASED");
+    expect(state.orgatex.consumptions.find("B-24187")).toBeUndefined();
+  });
+
+  it("returns all state to the seed on reset", () => {
+    const state = createDummyState({ now: () => NOW });
+    const batch = state.orgatex.batches.find("B-24187");
+    if (batch === undefined) {
+      throw new Error("expected B-24187");
+    }
+    state.orgatex.batches.changeStatus(batch, "WEIGHING");
+    state.orgatex.consumptions.save({
+      batchId: "B-24187",
+      idempotencyKey: "key-1",
+      components: [{ code: "DYE-4471", actual: { value: "94.2", unit: "g" } }],
+    });
+
+    state.reset();
+
+    expect(state.orgatex.batches.find("B-24187")?.status).toBe("RELEASED");
+    expect(state.orgatex.consumptions.find("B-24187")).toBeUndefined();
+  });
+
+  it("gives the same numbering after every reset", () => {
+    const state = createDummyState({ now: () => NOW });
+    const save = () =>
+      state.orgatex.consumptions.save({
+        batchId: "B-24187",
+        idempotencyKey: "key-1",
+        components: [],
+      }).record.consumptionId;
+
+    const first = save();
+    state.reset();
+
+    expect(save()).toBe(first);
+  });
+
+  it("uses the real clock when none is given", () => {
+    const state = createDummyState();
+
+    const { record } = state.orgatex.consumptions.save({
+      batchId: "B-24187",
+      idempotencyKey: "key-1",
+      components: [],
+    });
+
+    expect(Number.isNaN(Date.parse(record.receivedAt))).toBe(false);
+  });
+});

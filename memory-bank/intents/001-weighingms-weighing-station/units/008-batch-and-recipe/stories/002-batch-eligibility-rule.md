@@ -2,11 +2,11 @@
 id: 002-batch-eligibility-rule
 unit: 008-batch-and-recipe
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 017-batch-and-recipe
-implemented: false
+implemented: true
 ---
 
 # Story: 002-batch-eligibility-rule
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a QUEUED batch, **When** it is listed, **Then** it is not selectable and shows "Not released"
-- [ ] **Given** a start request for a QUEUED batch, **When** the server receives it, **Then** it is refused with 409
-- [ ] **Given** RELEASED and WEIGHING batches, **When** they are listed, **Then** they are selectable
+- [x] **Given** a QUEUED batch, **When** it is listed, **Then** it is not selectable and shows "Not released"
+- [x] **Given** a start request for a QUEUED batch, **When** the server receives it, **Then** it is refused with 409
+- [x] **Given** RELEASED and WEIGHING batches, **When** they are listed, **Then** they are selectable
 
 ## Requirements
 

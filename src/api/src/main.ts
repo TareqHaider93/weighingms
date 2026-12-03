@@ -9,12 +9,14 @@ import { createAuthService } from "./auth/auth-service";
 import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
 import { PrismaSessionRepository } from "./auth/prisma-session-repository";
+import { createBatchQueueService } from "./batches/batch-queue-service";
 import { loadConfig } from "./config/config";
 import { createContainerService } from "./containers/container-service";
 import { PrismaContainerRepository } from "./containers/prisma-container-repository";
 import { createConfigurationService } from "./configuration/configuration-service";
 import { PrismaConfigurationRepository } from "./configuration/prisma-configuration-repository";
 import { createLogger } from "./logging/logger";
+import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
 
@@ -50,6 +52,15 @@ const configuration = createConfigurationService({
   logger,
 });
 
+// The adapter to the outside OrgaTEX system. The batch queue is its first consumer.
+const orgatex = createOrgatexClient({ baseUrl: config.orgatexBaseUrl });
+logger.info(
+  { orgatexBaseUrl: config.orgatexBaseUrl },
+  "OrgaTEX adapter configured",
+);
+
+const batches = createBatchQueueService({ orgatex });
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -59,6 +70,7 @@ const app = createApp({
   audit,
   containers,
   configuration,
+  batches,
 });
 
 const server = app.listen(config.apiPort, () => {

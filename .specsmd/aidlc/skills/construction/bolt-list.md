@@ -46,7 +46,7 @@ If `--unit` or `--intent` provided:
 - Filter bolts to match the specified criteria
 - Show "No bolts found" if none match
 
-### 4. Calculate Progress
+### 4. Calculate Progress and Readiness
 
 For each bolt, determine progress:
 
@@ -55,14 +55,19 @@ For each bolt, determine progress:
 - **complete**: 100%
 - **blocked**: Show blocker reason
 
+Also determine **readiness**: a bolt is *ready* when every bolt in its `requires_bolts` list is complete.
+`requires_bolts` and `enables_bolts` are a scheduling graph — they say what must be finished before a
+bolt can start, not what must run next.
+
 ### 5. Display Results
 
 Sort bolts by:
 
 1. In-progress first (active work)
-2. Planned (upcoming)
-3. Blocked (needs attention)
-4. Completed (historical)
+2. Ready (planned, unblocked)
+3. Planned but blocked
+4. Blocked (needs attention)
+5. Completed (historical)
 
 ---
 
@@ -131,10 +136,10 @@ Sort bolts by:
 **Checkpoint 1**: Ask user which bolt to work on:
 
 ```text
-### Available Bolts
+### Ready Bolts
 
-1 - 001-{unit-name} (planned) - Stories: 001-*, 002-*
-2 - 002-{unit-name} (planned) - Stories: 003-*, 004-*
+1 - 008-dummy-services (ready) - Stories: 004-*, 005-*
+2 - 009-dummy-services (ready) - Stories: 006-*
 
 Which bolt would you like to work on?
 ```
@@ -143,12 +148,17 @@ Which bolt would you like to work on?
 
 **CRITICAL**: Never auto-select a bolt. Always ask which bolt.
 
+**The user may pick more than one.** Several bolts may be in flight at once — each gets its own
+branch and worktree, and each opens its own pull request. If the user starts a second bolt while one
+is in progress, that is the method working as intended.
+
 ---
 
 ## Transition
 
 After user selects bolt at Checkpoint 1:
 
+- → **Bolt Workspace** - create the branch and worktree
 - → **Bolt Start** - execute selected bolt
 
 ---

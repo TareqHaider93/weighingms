@@ -1,0 +1,29 @@
+
+## 2026-12-03T15:07:58.263Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\003-station-configuration\unit-brief.md | ready | complete | Unit has 2 bolts (2/2 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\unit-brief.md | ready | stories-defined | Unit has 4 bolts (1/4 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\005-orgatex-integration\unit-brief.md | ready | stories-defined | Unit has 2 bolts (1/2 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\unit-brief.md | ready | stories-defined | Unit has 3 bolts (0/3 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\unit-brief.md | ready | stories-defined | Unit has 1 bolts (0/1 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\008-batch-and-recipe\unit-brief.md | in-progress | stories-defined | Unit has 2 bolts (1/2 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\009-weighing-session\unit-brief.md | ready | stories-defined | Unit has 7 bolts (0/7 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\010-supervision-and-reports\unit-brief.md | ready | stories-defined | Unit has 1 bolts (0/1 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\units\011-weighingms-weighing-station-ui\unit-brief.md | ready | stories-defined | Unit has 7 bolts (0/7 complete) |
+| memory-bank\intents\001-weighingms-weighing-station\requirements.md | complete | construction | Intent has 12 units (3/12 complete) |
+
+---
+
+## 2026-12-03T15:09:17.222Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\requirements.md | construction | units-defined | Intent has 12 units (4/12 complete) |
+
+---
