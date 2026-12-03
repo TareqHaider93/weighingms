@@ -45,7 +45,7 @@
 
 #### 005-orgatex-integration
 
-- [ ] **001-weighingms-weighing-station/005-orgatex-integration/001-orgatex-adapter-reads**: orgatex adapter reads - Must - ✅ GENERATED
+- [x] **001-weighingms-weighing-station/005-orgatex-integration/001-orgatex-adapter-reads**: orgatex adapter reads - Must - ✅ COMPLETED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/002-post-consumption-idempotently**: post consumption idempotently - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/003-update-batch-status**: update batch status - Must - ✅ GENERATED
 - [ ] **001-weighingms-weighing-station/005-orgatex-integration/004-pending-writeback-and-retry**: pending writeback and retry - Must - ✅ GENERATED

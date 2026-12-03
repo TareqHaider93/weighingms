@@ -3,14 +3,14 @@ id: 011-orgatex-integration
 unit: 005-orgatex-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 001-orgatex-adapter-reads
 created: 2026-12-01T13:08:48Z
 started: 2026-12-03T18:55:00Z
-completed: null
-current_stage: plan
-stages_completed: []
+completed: 2026-12-03T19:40:00Z
+current_stage: complete
+stages_completed: [plan, implement, test]
 
 requires_bolts: [001-weighing-rules, 007-dummy-services]
 enables_bolts: [012-orgatex-integration, 017-batch-and-recipe]
@@ -45,9 +45,9 @@ Deliver 1 story of unit `005-orgatex-integration`: orgatex adapter reads.
 
 ## Stages
 
-- [x] **1. plan**: Written -> implementation-plan.md (awaiting approval)
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Written -> implementation-plan.md (approved)
+- [x] **2. implement**: Done -> source code + implementation-walkthrough.md
+- [x] **3. test**: Done -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -74,10 +74,14 @@ Deliver 1 story of unit `005-orgatex-integration`: orgatex adapter reads.
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
 
 Build wave 4. Workbook steps: Feeds Step 19.
+
+The adapter reads batches and recipes over HTTP and translates them into whole milligrams. It is a service,
+not a route: unit 008's bolt 017 is its first consumer. The write side (posting consumption, updating the
+status) is bolt 012.

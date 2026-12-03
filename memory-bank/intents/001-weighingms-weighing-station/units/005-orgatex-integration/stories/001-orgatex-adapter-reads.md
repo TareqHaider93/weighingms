@@ -2,11 +2,11 @@
 id: 001-orgatex-adapter-reads
 unit: 005-orgatex-integration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 011-orgatex-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 001-orgatex-adapter-reads
