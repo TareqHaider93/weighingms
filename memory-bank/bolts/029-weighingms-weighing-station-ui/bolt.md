@@ -3,16 +3,16 @@ id: 029-weighingms-weighing-station-ui
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 005-weighing-header-and-preconditions
   - 008-weighing-action-keys
   - 009-overshoot-panel-and-override-form
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T17:40:00Z
+completed: 2026-12-04T20:30:00Z
 current_stage: null
-stages_completed: []
+stages_completed: [plan, implement, test]
 
 requires_bolts: [013-device-integration, 022-weighing-session, 023-weighing-session, 024-weighing-session, 025-weighing-session, 028-weighingms-weighing-station-ui]
 enables_bolts: []
@@ -49,9 +49,9 @@ Deliver 3 stories of unit `011-weighingms-weighing-station-ui`: weighing header 
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Complete -> implementation-plan.md
+- [x] **2. implement**: Complete -> source code + implementation-walkthrough.md
+- [x] **3. test**: Complete -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
