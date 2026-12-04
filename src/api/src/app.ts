@@ -16,6 +16,8 @@ import { createConfigurationRouter } from "./configuration/configuration-routes"
 import type { ConfigurationService } from "./configuration/configuration-service";
 import { createErrorHandler, notFoundHandler } from "./errors/error-handler";
 import type { HealthStatus } from "./persistence/health";
+import { createScaleRouter } from "./scales/scale-routes";
+import type { ScaleService } from "./scales/scale-service";
 import { createTicketRouter } from "./tickets/ticket-routes";
 import type { PrintJobService } from "./tickets/print-job-service";
 import { createWritebackRouter } from "./writeback/writeback-routes";
@@ -37,11 +39,13 @@ export interface AppDependencies {
   batches?: BatchQueueService;
   /** When given together with `auth`, the signed-in `/writeback` routes are mounted. */
   writeback?: WritebackService;
+  /** When given together with `auth`, the signed-in `/scales` routes are mounted. */
+  scales?: ScaleService;
   /** When given together with `auth`, the signed-in `/tickets` routes are mounted. */
   tickets?: PrintJobService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback` and `/tickets` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales` and `/tickets` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
@@ -52,6 +56,7 @@ export function createApp({
   configuration,
   batches,
   writeback,
+  scales,
   tickets,
 }: AppDependencies): Express {
   const app = express();
@@ -97,6 +102,10 @@ export function createApp({
 
   if (auth && writeback) {
     app.use("/writeback", createWritebackRouter(writeback, auth));
+  }
+
+  if (auth && scales) {
+    app.use("/scales", createScaleRouter(scales, auth));
   }
 
   if (auth && tickets) {

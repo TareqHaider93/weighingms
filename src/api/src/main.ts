@@ -20,6 +20,12 @@ import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
 import { createPrinterClient } from "./printer/printer-client";
+import { createScaleClient } from "./scales/scale-client";
+import { createScaleService } from "./scales/scale-service";
+import {
+  createWeightStream,
+  createRealStreamTimer,
+} from "./scales/weight-stream";
 import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
@@ -66,6 +72,19 @@ logger.info(
 
 const batches = createBatchQueueService({ orgatex });
 
+// The adapter to the scale device side. The live weight stream polls it and pushes each reading on,
+// which is what keeps the displayed weight inside the 200 ms bound (NFR-01).
+const scale = createScaleClient({ baseUrl: config.scaleBaseUrl });
+logger.info({ scaleBaseUrl: config.scaleBaseUrl }, "Scale adapter configured");
+
+const weightStream = createWeightStream({
+  scale,
+  clock: { now: () => Date.now() },
+  timer: createRealStreamTimer(),
+});
+
+const scales = createScaleService({ scale, stream: weightStream });
+
 // The adapter to the printer. The ticket is built on this side and printed on the other one.
 const printer = createPrinterClient({ baseUrl: config.printerBaseUrl });
 logger.info(
@@ -102,6 +121,7 @@ const app = createApp({
   configuration,
   batches,
   writeback,
+  scales,
   tickets,
 });
 
@@ -111,6 +131,7 @@ const server = app.listen(config.apiPort, () => {
 
 function shutdown(signal: string): void {
   logger.info({ signal }, "shutting down");
+  weightStream.stopAll();
   server.close(() => {
     void prisma.$disconnect().finally(() => {
       process.exit(0);

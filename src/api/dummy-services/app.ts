@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 import express, { type Express } from "express";
 import pinoHttp from "pino-http";
@@ -9,6 +10,7 @@ import { createOrgatexRouter } from "./orgatex/orgatex-routes";
 import { createPrinterRouter } from "./printer/printer-routes";
 import { createScaleRouter } from "./scales/scale-routes";
 import { createScannerRouter } from "./scanner/scanner-routes";
+import { createControlRouter } from "./simulator/control-routes";
 import type { DummyState } from "./state";
 
 export interface DummyAppDependencies {
@@ -17,9 +19,18 @@ export interface DummyAppDependencies {
 }
 
 /**
+ * The folder the simulator control page is served from. The panel is a static page: it holds no rule of
+ * its own, so it needs no build step and no bundler.
+ */
+const SIMULATOR_PUBLIC_DIR = fileURLToPath(
+  new URL("./simulator/public/", import.meta.url),
+);
+
+/**
  * Builds the Express app of the dummy external systems: request logging, `GET /health`, the training-only
- * `POST /admin/reset`, the Dummy OrgaTEX, the dummy scales, the dummy scanner and the dummy printer under
- * `/api`, and the dummy's own error format.
+ * `POST /admin/reset`, the Dummy OrgaTEX, the dummy scales, the dummy scanner, the dummy printer and the
+ * simulator control API under `/api`, the simulator control page under `/simulator`, and the dummy's own
+ * error format.
  */
 export function createDummyApp({
   logger,
@@ -57,6 +68,19 @@ export function createDummyApp({
   app.use("/api", createScaleRouter(state.scales));
   app.use("/api", createScannerRouter(state.devices.scanner));
   app.use("/api", createPrinterRouter(state.devices.printer));
+  app.use(
+    "/api/simulator",
+    createControlRouter({
+      faults: state.faults,
+      scales: state.scales,
+      orgatex: state.orgatex,
+      devices: state.devices,
+    }),
+  );
+
+  // The simulator control page. It has its own URL, on the dummy's own process, so the operator UI
+  // never shows a demo control (SC-2).
+  app.use("/simulator", express.static(SIMULATOR_PUBLIC_DIR));
 
   app.use(dummyNotFoundHandler);
   app.use(createDummyErrorHandler(logger));

@@ -81,6 +81,26 @@ describe("createDummyApp", () => {
     expect(weight.body.tareMg).toBe(0);
   });
 
+  it("serves the simulator control page at its own URL", async () => {
+    const { app } = build();
+
+    const response = await request(app).get("/simulator/");
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain("Simulator panel");
+  });
+
+  it("serves the control page's script and stylesheet", async () => {
+    const { app } = build();
+
+    const script = await request(app).get("/simulator/panel.js");
+    const stylesheet = await request(app).get("/simulator/panel.css");
+
+    expect(script.status).toBe(200);
+    expect(script.text).toContain("/api/simulator");
+    expect(stylesheet.status).toBe(200);
+  });
+
   it("answers an unknown route with 404 in the dummy's own error format", async () => {
     const { app } = build();
 
@@ -113,6 +133,7 @@ describe("createDummyApp", () => {
       orgatex: real.orgatex,
       scales: real.scales,
       devices: real.devices,
+      faults: real.faults,
       reset: () => {
         throw new Error("secret internal detail");
       },

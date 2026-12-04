@@ -49,3 +49,13 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\stories\006-dummy-scanner-and-printer.md | ready (not implemented) | complete, implemented: true | Bolt 009-dummy-services is complete but story is not marked complete |
 
 ---
+
+## 2026-12-04T07:24:56.303Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\unit-brief.md | stories-defined | complete | Unit has 4 bolts (4/4 complete) |
+
+---
