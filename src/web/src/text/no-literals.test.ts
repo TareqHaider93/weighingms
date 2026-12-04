@@ -67,6 +67,11 @@ const ALLOWED_STRINGS = new Set<string>([
   "/batches/select",
   "/batches/select/scan",
   "/batches/selection",
+  "/weighing-session/batches/B-24187/summary",
+  "/weighing-session/batches/B%2024%2F187/summary",
+  "/tickets/B-24187/retry",
+  "/tickets/B-24187/reprint",
+  "/writeback/batches/B-24187/retry",
   // The session's storage key.
   "weighingms.session.token",
   // The API's own error codes, and the station's own states.
@@ -86,6 +91,29 @@ const ALLOWED_STRINGS = new Set<string>([
   "RELEASED",
   "WEIGHING",
   "WEIGHED",
+  // The completion screen's own states: the write-back's two and the print's two. They are the
+  // station's own vocabulary, and the table carries the word the operator reads for each of them.
+  "CONFIRMED",
+  "PENDING",
+  "PRINTED",
+  "FAILED",
+  // The kinds of component the station knows. They name a case in the code; the unit the weight
+  // is written in follows from them, and the word the operator reads is looked up in the table.
+  "DYE",
+  "AUXILIARY",
+  // The status of one component of a finished batch.
+  "OVERRIDDEN",
+  // The units a weight is written in. A unit is a symbol, not a word.
+  "g",
+  "kg",
+  // The screen's own name in the route table.
+  "completion",
+  // The formats the clock and the date are written in. They are shapes, not words: the operator
+  // reads the numbers they carry.
+  "${String(minutes)} min ${String(seconds)} s",
+  "${String(minutes)} min",
+  "${String(seconds)} s",
+  "${year}-${month}-${day}",
   // The outcomes the API reports for a scan. They name a case in the code; the word the operator
   // reads is looked up in the table by the case's own key.
   "selected",
@@ -175,6 +203,38 @@ const ALLOWED_STRINGS = new Set<string>([
   "tag-now",
   "col",
   "mono",
+  // The completion screen's CSS classes.
+  "completion",
+  "completion-main",
+  "completion-side",
+  "completion-title",
+  "completion-heading",
+  "completion-actions",
+  "completion-print-status",
+  "key key-primary",
+  "key-fn",
+  "summary",
+  "summary-row",
+  "summary-key",
+  "summary-value",
+  "summary-value summary-good",
+  "summary-value summary-warn",
+  "summary-value summary-status",
+  "summary-retry",
+  "ticket",
+  "ticket-caption",
+  "ticket-title",
+  "ticket-line",
+  "ticket-line ticket-row",
+  "ticket-key",
+  "ticket-value",
+  "ticket-name",
+  "ticket-head",
+  "ticket-status",
+  "ticket-barcode",
+  "ticket-barcode-value",
+  // The queue's own word on a row that can be reviewed.
+  "queue-review",
   // The keypad's key identifiers. They name the keys; the words on the keys come from the table.
   "0",
   "1",
@@ -220,6 +280,8 @@ const ALLOWED_STRINGS = new Set<string>([
   // of its own nor one from the app, which is a mistake in the route table and not a state the
   // operator can reach.
   "The batch queue screen has no API client",
+  // The completion screen's own wiring failure, for the same reason and in the same way.
+  "The completion screen has no API client",
   // The roles and the fields the API sends and the UI reads.
   "OPERATOR",
   "SUPERVISOR",

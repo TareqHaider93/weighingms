@@ -63,6 +63,25 @@ const FOUR_BATCHES: BatchQueueEntry[] = [
   },
 ];
 
+/**
+ * A batch that has already been weighed.
+ *
+ * The API's own eligibility rule refuses to select it — "Already weighed" — and it is right to
+ * refuse it, because nothing may be weighed from a finished batch. The batch's stored summary can
+ * still be **read**, so the row stays live and opens the review.
+ */
+const WEIGHED_BATCH: BatchQueueEntry = {
+  batchId: "B-24186",
+  orderNumber: "SO-9928",
+  machine: "JET-01",
+  fabricDescription: "100% CTN knit",
+  shade: "Teal 3C",
+  componentCount: 5,
+  status: "WEIGHED",
+  selectable: false,
+  reason: "Already weighed",
+};
+
 /** A selection, as the API answers it. */
 const SELECTION: BatchSelection = {
   batch: {
@@ -443,5 +462,110 @@ describe("the batch queue screen", () => {
     const body = rule.slice(0, rule.indexOf("}"));
 
     expect(body).toContain("min-height: 44px");
+  });
+
+  it("keeps a weighed row live, so its stored summary can be read", async () => {
+    // The API refuses to select a weighed batch, and it is right to. But the batch's summary can
+    // still be opened for a review, so the row is not dead.
+    renderScreen({
+      client: clientAnswering({
+        batches: [...FOUR_BATCHES, WEIGHED_BATCH],
+      }),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("B-24186")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "B-24186" })).toBeEnabled();
+  });
+
+  it("says that a weighed row can be reviewed", async () => {
+    renderScreen({
+      client: clientAnswering({
+        batches: [...FOUR_BATCHES, WEIGHED_BATCH],
+      }),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("B-24186")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Tap to review")).toBeInTheDocument();
+  });
+
+  it("keeps the API's own reason on a weighed row", async () => {
+    renderScreen({
+      client: clientAnswering({
+        batches: [...FOUR_BATCHES, WEIGHED_BATCH],
+      }),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("B-24186")).toBeInTheDocument();
+    });
+    const row = screen.getByText("B-24186").closest("tr");
+    expect(row).not.toBeNull();
+    expect(
+      within(row as HTMLElement).getByText("Already weighed"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens a weighed batch for a review, and selects nothing", async () => {
+    // The review is a **read**: it does not go through the selection route, because the API
+    // refuses to select a batch that has already been weighed.
+    const client = clientAnswering({
+      batches: [...FOUR_BATCHES, WEIGHED_BATCH],
+    });
+    const reviewed: string[] = [];
+    render(
+      <TextContext.Provider value={createTextReader()}>
+        <BatchQueueScreen
+          client={client}
+          onReview={(batchId) => {
+            reviewed.push(batchId);
+          }}
+        />
+      </TextContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("B-24186")).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "B-24186" }));
+
+    await waitFor(() => {
+      expect(reviewed).toEqual(["B-24186"]);
+    });
+    expect(client.countOf("/batches/select")).toBe(0);
+    expect(client.countOf("/batches/select/scan")).toBe(0);
+  });
+
+  it("still selects a batch that may be started", async () => {
+    // The review is **added** to the queue's behaviour and does not replace it.
+    const client = clientAnswering();
+    const reviewed: string[] = [];
+    const chosen: BatchSelection[] = [];
+    render(
+      <TextContext.Provider value={createTextReader()}>
+        <BatchQueueScreen
+          client={client}
+          onSelected={(selection) => {
+            chosen.push(selection);
+          }}
+          onReview={(batchId) => {
+            reviewed.push(batchId);
+          }}
+        />
+      </TextContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("B-24187")).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "B-24187" }));
+
+    await waitFor(() => {
+      expect(chosen).toHaveLength(1);
+    });
+    expect(reviewed).toEqual([]);
   });
 });
