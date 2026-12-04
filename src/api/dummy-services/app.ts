@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 
 import { createDummyErrorHandler, dummyNotFoundHandler } from "./dummy-error";
 import { createOrgatexRouter } from "./orgatex/orgatex-routes";
+import { createScaleRouter } from "./scales/scale-routes";
 import type { DummyState } from "./state";
 
 export interface DummyAppDependencies {
@@ -50,6 +51,7 @@ export function createDummyApp({
   });
 
   app.use("/api", createOrgatexRouter(state.orgatex));
+  app.use("/api", createScaleRouter(state.scales));
 
   app.use(dummyNotFoundHandler);
   app.use(createDummyErrorHandler(logger));
