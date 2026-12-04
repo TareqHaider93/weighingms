@@ -37,3 +37,15 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\005-orgatex-integration\unit-brief.md | stories-defined | complete | Unit has 2 bolts (2/2 complete) |
 
 ---
+
+## 2026-12-04T06:56:04.322Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\stories\004-dummy-scales.md | ready (not implemented) | complete, implemented: true | Bolt 008-dummy-services is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\stories\005-dummy-scale-scenarios.md | ready (not implemented) | complete, implemented: true | Bolt 008-dummy-services is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\stories\006-dummy-scanner-and-printer.md | ready (not implemented) | complete, implemented: true | Bolt 009-dummy-services is complete but story is not marked complete |
+
+---
