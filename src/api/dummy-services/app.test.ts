@@ -83,6 +83,7 @@ describe("createDummyApp", () => {
     const real = createDummyState();
     const { app } = build({
       orgatex: real.orgatex,
+      scales: real.scales,
       reset: () => {
         throw new Error("secret internal detail");
       },
