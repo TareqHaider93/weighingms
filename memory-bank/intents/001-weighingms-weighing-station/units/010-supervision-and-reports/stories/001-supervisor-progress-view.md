@@ -2,11 +2,11 @@
 id: 001-supervisor-progress-view
 unit: 010-supervision-and-reports
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 032-supervision-and-reports
-implemented: false
+implemented: true
 ---
 
 # Story: 001-supervisor-progress-view

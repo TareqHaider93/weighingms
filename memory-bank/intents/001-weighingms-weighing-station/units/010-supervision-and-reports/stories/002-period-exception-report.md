@@ -2,11 +2,11 @@
 id: 002-period-exception-report
 unit: 010-supervision-and-reports
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 032-supervision-and-reports
-implemented: false
+implemented: true
 ---
 
 # Story: 002-period-exception-report
