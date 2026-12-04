@@ -14,10 +14,14 @@ import { createContainerRouter } from "./containers/container-routes";
 import type { ContainerService } from "./containers/container-service";
 import { createConfigurationRouter } from "./configuration/configuration-routes";
 import type { ConfigurationService } from "./configuration/configuration-service";
+import { createDeviceStatusRouter } from "./devices/device-status-routes";
+import type { DeviceStatusService } from "./devices/device-status-service";
 import { createErrorHandler, notFoundHandler } from "./errors/error-handler";
 import type { HealthStatus } from "./persistence/health";
 import { createScaleRouter } from "./scales/scale-routes";
 import type { ScaleService } from "./scales/scale-service";
+import { createScannerRouter } from "./scanner/scanner-routes";
+import type { ScannerService } from "./scanner/scanner-service";
 import { createTicketRouter } from "./tickets/ticket-routes";
 import type { PrintJobService } from "./tickets/print-job-service";
 import { createWritebackRouter } from "./writeback/writeback-routes";
@@ -41,11 +45,15 @@ export interface AppDependencies {
   writeback?: WritebackService;
   /** When given together with `auth`, the signed-in `/scales` routes are mounted. */
   scales?: ScaleService;
+  /** When given together with `auth`, the signed-in `/scanner` routes are mounted. */
+  scanner?: ScannerService;
+  /** When given together with `auth`, the signed-in `/devices` routes are mounted. */
+  devices?: DeviceStatusService;
   /** When given together with `auth`, the signed-in `/tickets` routes are mounted. */
   tickets?: PrintJobService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales` and `/tickets` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales`, `/scanner`, `/devices` and `/tickets` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
@@ -57,6 +65,8 @@ export function createApp({
   batches,
   writeback,
   scales,
+  scanner,
+  devices,
   tickets,
 }: AppDependencies): Express {
   const app = express();
@@ -106,6 +116,14 @@ export function createApp({
 
   if (auth && scales) {
     app.use("/scales", createScaleRouter(scales, auth));
+  }
+
+  if (auth && scanner) {
+    app.use("/scanner", createScannerRouter(scanner, auth));
+  }
+
+  if (auth && devices) {
+    app.use("/devices", createDeviceStatusRouter(devices, auth));
   }
 
   if (auth && tickets) {

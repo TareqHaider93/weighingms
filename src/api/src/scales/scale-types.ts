@@ -43,3 +43,21 @@ export interface ScaleTareResult {
   /** The tare in force after the command, in whole milligrams. */
   readonly tareMg: number;
 }
+
+/**
+ * The health of one scale.
+ *
+ * The device says whether it is plugged in, and when it is next due for calibration. The device
+ * answers this even for a scale that is not connected — that is how the station learns a scale is
+ * down, which is why the status is asked of the status endpoint and not of the weight endpoint.
+ */
+export interface ScaleStatus {
+  /** Which scale this status is about. */
+  readonly scaleId: string;
+  /** Whether the device says the scale is plugged in. */
+  readonly isConnected: boolean;
+  /** When the scale is next due for calibration, as an ISO timestamp, or null when it has none. */
+  readonly calibrationDueAt: string | null;
+  /** Whether the scale is past its calibration date. */
+  readonly isCalibrationDue: boolean;
+}

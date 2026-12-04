@@ -5,11 +5,17 @@ import { AppError } from "@weighingms/shared";
  * server-side problem, 503) from "the printer answered with something unusable" (a bad gateway, 502).
  */
 
-/** The printer could not be reached, or did not answer in time. */
-export function printerUnavailable(reason: string): AppError {
+/**
+ * The printer could not be reached, or did not answer in time.
+ *
+ * The `status` detail says where the failure came from: a status of 503 is the printer's own word
+ * about itself, and its absence means the station could not reach the printer at all. The two are
+ * different facts, and the status strip shows them differently.
+ */
+export function printerUnavailable(reason: string, status?: number): AppError {
   return new AppError("PRINTER_UNAVAILABLE", "The printer is not available", {
     status: 503,
-    details: { reason },
+    details: status === undefined ? { reason } : { reason, status },
   });
 }
 

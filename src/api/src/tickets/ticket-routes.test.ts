@@ -61,6 +61,9 @@ async function build(down = false) {
         printedAt: new Date("2026-12-04T08:30:00.000Z"),
       };
     },
+    async isAvailable() {
+      return !isDown;
+    },
   };
 
   const hasher = createPinHasher({ cost: 1024 });

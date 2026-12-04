@@ -2,6 +2,7 @@ import { scaleResponseInvalid, scaleUnavailable } from "./scale-errors";
 import type { ScalePort } from "./scale-port";
 import type {
   ScaleReading,
+  ScaleStatus,
   ScaleSummary,
   ScaleTareResult,
 } from "./scale-types";
@@ -119,6 +120,40 @@ function translateSummary(body: unknown): ScaleSummary {
   };
 }
 
+/**
+ * Translates the health of one scale from the wire format.
+ *
+ * The calibration date is optional: a scale that has never been calibrated has none, and the
+ * station says so rather than inventing a date. The date is kept as text, like every other instant
+ * the station holds.
+ */
+function translateStatus(body: unknown, scaleId: string): ScaleStatus {
+  if (!isRecord(body)) {
+    throw scaleResponseInvalid("a scale status must be an object");
+  }
+  const named = body["scaleId"];
+  if (named !== undefined && named !== scaleId) {
+    throw scaleResponseInvalid(
+      `the answer names the scale ${String(named)}, not the one that was asked for`,
+    );
+  }
+  const dueDate = body["calibrationDueDate"];
+  if (dueDate !== null && typeof dueDate !== "string") {
+    throw scaleResponseInvalid(
+      "calibrationDueDate must be an ISO timestamp or null",
+    );
+  }
+  return {
+    scaleId,
+    isConnected: requireBoolean(body["isConnected"], "isConnected"),
+    calibrationDueAt: dueDate,
+    isCalibrationDue: requireBoolean(
+      body["isCalibrationDue"],
+      "isCalibrationDue",
+    ),
+  };
+}
+
 /** A call to the device side: the method and the path. */
 interface CallOptions {
   method: string;
@@ -196,6 +231,14 @@ export function createScaleClient({
 
       const reading = translateReading(answer.body, scaleId);
       return { reading, tareMg: reading.tareMg };
+    },
+
+    async getStatus(scaleId: string): Promise<ScaleStatus> {
+      const answer = await call({
+        method: "GET",
+        path: `/api/scales/${encodeURIComponent(scaleId)}/status`,
+      });
+      return translateStatus(answer.body, scaleId);
     },
   };
 }

@@ -1,3 +1,5 @@
+import { AppError } from "@weighingms/shared";
+
 import { printerResponseInvalid, printerUnavailable } from "./printer-errors";
 import type { PrinterPort } from "./printer-port";
 import type {
@@ -101,6 +103,49 @@ export function createPrinterClient({
 }: PrinterClientOptions): PrinterPort {
   const root = baseUrl.replace(/\/+$/, "");
 
+  /**
+   * Reads the printer's printed jobs.
+   *
+   * It is the lightest call the printer offers: it asks nothing of the printer, and a printer that
+   * is down refuses it, which is exactly what the status strip needs to know.
+   */
+  async function listJobs(): Promise<unknown> {
+    let response: Response;
+    try {
+      response = await fetchImpl(`${root}/api/tickets`, {
+        method: "GET",
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { accept: "application/json" },
+      });
+    } catch (error) {
+      throw printerUnavailable(
+        error instanceof Error ? error.message : "the request failed",
+      );
+    }
+
+    if (!response.ok) {
+      if (response.status === 503) {
+        // The printer answered and said it is unavailable. That is the printer's own word about
+        // itself, and it is not the same as the station failing to reach it.
+        throw printerUnavailable(
+          `the printer answered with status ${response.status.toString()}`,
+          response.status,
+        );
+      }
+      throw printerResponseInvalid(
+        `the printer answered with status ${response.status.toString()}`,
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw printerResponseInvalid("the answer was not JSON");
+    }
+    return body;
+  }
+
   return {
     async print(ticket: PrinterTicket): Promise<PrinterPrintResult> {
       let response: Response;
@@ -136,6 +181,25 @@ export function createPrinterClient({
       }
 
       return translateAnswer(body);
+    },
+
+    async isAvailable(): Promise<boolean> {
+      try {
+        await listJobs();
+        return true;
+      } catch (error) {
+        // The printer said it is down: that is its own word about itself, and the status strip
+        // shows it as unavailable. A printer that could not be reached at all is a different
+        // fact, and it is raised so the caller can tell the two apart.
+        if (
+          error instanceof AppError &&
+          error.code === "PRINTER_UNAVAILABLE" &&
+          error.details["status"] === 503
+        ) {
+          return false;
+        }
+        throw error;
+      }
     },
   };
 }
