@@ -56,6 +56,17 @@ Check `schema.bolts` directory:
 - What is their status? (planned, in-progress, complete)
 - What stage are in-progress bolts at?
 
+**Also check the branches**, because a bolt may be in flight in a worktree rather than in the current
+checkout:
+
+```bash
+git branch -a --list 'bolt/*'
+git worktree list
+```
+
+Several bolts may be in flight at once — each on its own branch and worktree. A bolt that shows
+`planned` in the main checkout may be `in-progress` on its branch, and that is not an inconsistency.
+
 ### 5. Determine Phase
 
 Based on evidence found:
