@@ -42,10 +42,12 @@ import {
   applyOverride,
   confirmContainer,
   confirmLot,
+  handOver,
   overrideNotPending,
   overrideReasonMissing,
   quitComponent,
   recordWeighing,
+  resume,
   selectComponent,
   sessionNotFound,
   sessionOwnedByAnotherOperator,
@@ -157,6 +159,25 @@ export interface OverrideOutcome {
   readonly record: WeighingRecord | null;
   /** The gate's verdict, with every condition that was missing. */
   readonly verdict: OverrideVerdict;
+}
+
+/**
+ * The answer to a resume attempt.
+ *
+ * It carries the session as the browser receives it, plus what the resume itself did: whether the
+ * session changed hands, and who held it before if it did.
+ */
+export interface ResumeOutcome {
+  /** The session as it is after the resume. */
+  readonly session: WeighingSessionView;
+  /** Always true on an accepted resume. It says "this was a resume". */
+  readonly resumed: boolean;
+  /** Whether the session changed hands. */
+  readonly handedOver: boolean;
+  /** The operator who held the session before, when it changed hands. */
+  readonly previousOperatorId: string | null;
+  /** That operator's name, when the session changed hands. */
+  readonly previousOperatorName: string | null;
 }
 
 export interface WeighingSessionService {
@@ -281,6 +302,17 @@ export interface WeighingSessionService {
     request: OverrideRequest,
     actor: SessionActor,
   ): Promise<OverrideOutcome>;
+  /**
+   * Resumes an interrupted session (FR-44).
+   *
+   * The component that was in progress restarts cleanly: its measurement and its preconditions are
+   * cleared and it stays active, so the operator is put back on the chemical they were working on
+   * (ADR-5). The components already weighed are untouched, and **no** weighing record is written.
+   *
+   * A different operator may resume the batch. The session then changes hands, and the change is
+   * recorded: the `RESUME` audit event names the new operator and the previous one.
+   */
+  resumeSession(sessionId: string, actor: SessionActor): Promise<ResumeOutcome>;
 }
 
 export interface WeighingSessionDependencies {
@@ -1131,6 +1163,77 @@ export function createWeighingSessionService({
         classification: verdict.classification,
         record,
         verdict,
+      };
+    },
+
+    async resumeSession(sessionId, actor): Promise<ResumeOutcome> {
+      const session = await sessions.findById(sessionId);
+      if (session === null || session.status !== "ACTIVE") {
+        // A session that is not there, and a session that is closed work, are the same answer: the
+        // operator's business is not disclosed, and a completed batch cannot be resumed.
+        throw sessionNotFound(sessionId);
+      }
+
+      // The handover comes first, because the resumed session is saved with the new owner. The
+      // session's components are untouched by it: a change of operator is not a change of what has
+      // been weighed.
+      const handedOver = session.operatorId !== actor.operatorId;
+      const previousOperatorId = handedOver ? session.operatorId : null;
+      const previousOperatorName = handedOver ? session.operatorName : null;
+
+      // The resume itself. The interrupted attempt ends with the browser (ADR-5): the measurement
+      // and the preconditions are cleared and the component stays active. No weighing record is
+      // written — a resume is not a weighing.
+      const resumed = resume(session);
+      const changed = handedOver
+        ? handOver(resumed, {
+            operatorId: actor.operatorId,
+            operatorName: actor.operatorName,
+          })
+        : resumed;
+
+      if (audit === undefined) {
+        // A handover that could not be recorded is refused rather than performed. The whole point
+        // of the resume is that the change of hands is visible afterwards.
+        throw new AppError(
+          "AUDIT_UNAVAILABLE",
+          "The audit trail is not available",
+          { status: 503 },
+        );
+      }
+
+      const component = changed.components.find(
+        (entry) => entry.chemicalId === changed.activeChemicalId,
+      );
+
+      // The audit event is written before the session is saved, and it is awaited: an audit service
+      // that fails with 503 must fail the resume, because a handover that happened but was not
+      // recorded is the worst outcome there is.
+      await audit.record({
+        type: "RESUME",
+        actorId: actor.operatorId,
+        sessionId: changed.sessionId,
+        detail: {
+          batchId: changed.batchId,
+          chemicalId: changed.activeChemicalId ?? "",
+          chemicalName: component?.name ?? "",
+          ...(previousOperatorId === null
+            ? {}
+            : {
+                previousOperatorId,
+                previousOperatorName: previousOperatorName ?? "",
+              }),
+        },
+      });
+
+      await sessions.save(changed);
+
+      return {
+        session: await viewOf(changed),
+        resumed: true,
+        handedOver,
+        previousOperatorId,
+        previousOperatorName,
       };
     },
   };

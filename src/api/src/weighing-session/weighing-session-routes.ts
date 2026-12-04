@@ -489,5 +489,38 @@ export function createWeighingSessionRouter(
     },
   );
 
+  /**
+   * Resumes an interrupted session (FR-44).
+   *
+   * The component that was in progress restarts cleanly: its measurement and its preconditions are
+   * cleared and it stays active, so the operator is put back on the chemical they were working on
+   * (ADR-5). The components already weighed are untouched and **no** weighing record is written.
+   *
+   * A different operator may resume the batch. The session then changes hands and the change is
+   * recorded: the `RESUME` audit event names the new operator and the previous one.
+   *
+   * The answer is the session body plus four fields about the resume itself. The previous
+   * operator's id and name are present **only** when the session changed hands.
+   */
+  router.post(
+    "/sessions/:sessionId/resume",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const outcome = await service.resumeSession(sessionId, actorOf(res));
+      res.json({
+        ...sessionBody(outcome.session),
+        resumed: outcome.resumed,
+        handedOver: outcome.handedOver,
+        ...(outcome.previousOperatorId === null
+          ? {}
+          : {
+              previousOperatorId: outcome.previousOperatorId,
+              previousOperatorName: outcome.previousOperatorName ?? "",
+            }),
+      });
+    },
+  );
+
   return router;
 }

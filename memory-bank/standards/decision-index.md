@@ -1,6 +1,6 @@
 ---
 last_updated: 2026-12-04T18:10:00Z
-total_decisions: 7
+total_decisions: 8
 ---
 
 # Decision Index
@@ -24,6 +24,14 @@ Use this to find relevant prior decisions when working on related features.
 -->
 
 -->
+
+### ADR-5: The interrupted attempt ends with the browser
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 027-weighing-session (weighing-session)
+- **Path**: `bolts/027-weighing-session/adr-5-the-interrupted-attempt-ends-with-the-browser.md`
+- **Summary**: A resume is a quit of the interrupted attempt followed by a re-selection of the same component, so the live measurement and the three preconditions are cleared and the component stays active. The attempt ends with the browser because ADR-3's evidence argument applies more strongly after an interruption than after a component switch, and because a handover would otherwise let one operator confirm on another operator's evidence.
+- **Read when**: Working on the resume of an interrupted session, the handover of a batch to another operator, the reset of a component's preconditions or live measurement, or any bolt that decides what survives an interruption (025 overshoot, 026 completion, 029 UI header); adding a field to the session's component document
 
 ### ADR-2 (bolt 026): The result vocabulary of an overridden record is the measurement, not the decision
 - **Status**: accepted
