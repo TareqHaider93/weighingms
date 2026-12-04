@@ -1,0 +1,365 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "vitest";
+
+import { en } from "./locales/en";
+
+/**
+ * The proof that no visible text is a literal in the code.
+ *
+ * NFR-13 asks for the UI text to be externalised so it can be translated later, and story 001's
+ * acceptance criterion says it plainly: "Given any visible text, when it is inspected, then it
+ * comes from a text table, not literals in logic".
+ *
+ * A test that checks the text table covers the words would only prove the table is complete for
+ * the words it knows. This test goes the other way: it reads the source of every component and
+ * every piece of logic, and it fails when it finds a string that could reach the operator's eyes
+ * and is not a table lookup.
+ *
+ * **What the rule looks at.** Only a string that a component renders can be visible text. Three
+ * kinds of string are therefore not the rule's business:
+ *
+ * - A string in a comment. Comments explain why, and they are written in words.
+ * - A module path. `"./api-client"` is not shown to anybody.
+ * - The message of an `ApiError`. The UI never renders it: the UI branches on the error's **code**
+ *   and shows the table's word for that code. The message is for a developer reading a log.
+ *
+ * Everything else is checked: a string in a component, in a hook or in a helper that is not one of
+ * those three is a failure.
+ */
+
+/**
+ * The folder the sources live in.
+ *
+ * The folder is found from this file's own place, not from the working directory: the suite is run
+ * both from the package and from the repository root, and a rule that only holds in one of the two
+ * is a rule that is quietly broken half the time.
+ */
+const SOURCE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** The files the rule applies to: the components and the logic. */
+const SCANNED_FOLDERS = ["api", "features", "session", "text"];
+
+/**
+ * The folders that are not checked, and why.
+ *
+ * The text table itself holds every word in the app, so it is where the words are *supposed* to
+ * be. Checking it would be checking the table against itself.
+ */
+const EXCLUDED_FOLDERS = ["locales"];
+
+/**
+ * The strings that are allowed, and why.
+ *
+ * Every entry is a technical string: a URL path, a storage key, a data attribute, a CSS class, or
+ * a value the API itself sent. None of them is a word the operator reads.
+ */
+const ALLOWED_STRINGS = new Set<string>([
+  // The API's routes. A path is not a word.
+  "/auth/sign-in",
+  "/auth/sign-out",
+  "/auth/me",
+  "/devices/status",
+  "/scanner/scans",
+  // The session's storage key.
+  "weighingms.session.token",
+  // The API's own error codes, and the station's own states.
+  "INVALID_CREDENTIALS",
+  "UNEXPECTED_ERROR",
+  "STATION_UNREACHABLE",
+  "READY",
+  "UNAVAILABLE",
+  "UNKNOWN",
+  "OPERATOR_BADGE",
+  "BATCH_CARD",
+  "DYESTUFF_BARCODE",
+  "CONTAINER_TAG",
+  "precision",
+  "heavy-duty",
+  "scanner",
+  "printer",
+  "orgatex",
+  "GET",
+  "POST",
+  "Bearer ${token}",
+  "${root}${path}",
+  "application/json",
+  // The CSS classes the components carry.
+  "screen",
+  "stage",
+  "stage-signin",
+  "topbar",
+  "brandmark",
+  "n",
+  "s",
+  "crumb",
+  "spacer",
+  "op-chip",
+  "dot",
+  "strip",
+  "stat",
+  "stat-failed",
+  "stat-clock",
+  "dot-ready",
+  "dot-unavailable",
+  "dot-unknown",
+  "stat stat-failed",
+  "stat stat-clock",
+  "dot dot-unknown",
+  "dot dot-ready",
+  "signin",
+  "signin-title",
+  "signin-step",
+  "scan-prompt",
+  "beam",
+  "big",
+  "sm",
+  "notice",
+  "error",
+  "field",
+  "field-label",
+  "field-input",
+  "key",
+  "key-wide",
+  "key-primary",
+  "key-ghost",
+  "key-digit",
+  "key key-wide key-ghost",
+  "key key-digit",
+  "keypad",
+  "pin-preview",
+  "keypad-keys",
+  "signin-actions",
+  "badge-line",
+  "status",
+  "alert",
+  "group",
+  "heading",
+  "text",
+  "button",
+  "true",
+  "false",
+  "en",
+  // The keypad's key identifiers. They name the keys; the words on the keys come from the table.
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "clear",
+  "delete",
+  // The clock's own shape.
+  "--:--:--",
+  "${hours}:${minutes}:${seconds}",
+  // The name of the library the components are built with.
+  "react",
+  // The identifiers the flow and the screen use for their own steps and failures. They name a
+  // case in the code; the word the operator reads is looked up in the table by that name.
+  "badge",
+  "pin",
+  "invalidCredentials",
+  "unreachable",
+  "failed",
+  "signin-heading",
+  "key key-wide key-primary",
+  "${current}${digit}",
+  // The text table's own failures. They are thrown at a developer who asked for a key that is not
+  // there, and they stop the app rather than showing anything to an operator.
+  ".",
+  'The text table has no key "${path}"',
+  'The text table has no text at "${path}"',
+  // The roles and the fields the API sends and the UI reads.
+  "OPERATOR",
+  "SUPERVISOR",
+  "operatorId",
+  "name",
+  "role",
+  "token",
+  "expiresAt",
+  "operator",
+  "badgeId",
+  "pin",
+  "devices",
+  "scans",
+  "failures",
+  "orgatexLinkAt",
+  "readAt",
+  "deviceId",
+  "label",
+  "state",
+  "lastSeenAt",
+  "checkedAt",
+  "type",
+  "code",
+  "scannedAt",
+  "eventId",
+  "reason",
+  "message",
+  "details",
+  // The kinds of value the code checks for.
+  "string",
+  "object",
+  "number",
+  "boolean",
+  "undefined",
+  // The names of the things the code touches.
+  "ApiError",
+  "fetch",
+  "isUnreachable",
+  "message",
+  "code",
+  "status",
+  "details",
+  "cause",
+  "authorization",
+  "content-type",
+  "accept",
+  "numeric",
+  "off",
+  "en",
+]);
+
+/** Every source file under a folder. */
+function sourceFiles(folder: string): string[] {
+  const root = join(SOURCE_ROOT, folder);
+  const found: string[] = [];
+
+  for (const entry of readdirSync(root)) {
+    const path = join(root, entry);
+    if (statSync(path).isDirectory()) {
+      // The text table's own folders hold the words, so they are not checked.
+      if (EXCLUDED_FOLDERS.includes(entry)) {
+        continue;
+      }
+      found.push(...sourceFiles(join(folder, entry)));
+      continue;
+    }
+    if (path.endsWith(".ts") || path.endsWith(".tsx")) {
+      // The tests are not logic. A test names the behaviour it checks in words, and that is the
+      // right place for a literal.
+      if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) {
+        continue;
+      }
+      found.push(path);
+    }
+  }
+
+  return found;
+}
+
+/**
+ * The source with its comments taken out.
+ *
+ * A comment is written in words, and a word in a comment never reaches the screen. Taking the
+ * comments out is what makes the rule about the code rather than about the prose around it.
+ */
+function withoutComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+/**
+ * The string literals in a piece of source.
+ *
+ * A template literal is taken whole. A literal that carries no words at all — a path, a class
+ * name — is on the allow-list, so the rule stays about the words.
+ */
+function stringLiterals(source: string): string[] {
+  const found: string[] = [];
+  const pattern = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`\\]*)`/g;
+  let match = pattern.exec(source);
+
+  while (match !== null) {
+    const literal = match[1] ?? match[2] ?? match[3] ?? "";
+    found.push(literal);
+    match = pattern.exec(source);
+  }
+
+  return found;
+}
+
+/**
+ * The literals that are not the rule's business.
+ *
+ * A module path names a file. A path into the text table is the rule's own goal: a component
+ * that asks the table for a word is doing the right thing. A message passed to an `ApiError` is
+ * for a developer reading a log: the UI branches on the error's code and shows the table's word
+ * for it.
+ */
+function isTechnical(literal: string): boolean {
+  if (literal.startsWith("./") || literal.startsWith("../")) {
+    return true;
+  }
+  if (literal.startsWith("/") && !literal.includes(" ")) {
+    return true;
+  }
+  // A path into the text table. The table's own groups are the ones a component asks for.
+  if (isTextPath(literal)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a string names a key in the text table.
+ *
+ * The table is the reference: a dotted path that resolves to a word in it is the good case. The
+ * check is made against the English table itself, so it stays true when a language is added.
+ *
+ * A path with an interpolation in it — `"strip.devices.${deviceId}"` — is checked on its static
+ * parts: the group it names has to be a group of the table.
+ */
+function isTextPath(literal: string): boolean {
+  if (!literal.includes(".")) {
+    return false;
+  }
+  const parts = literal.split(".");
+  let current: unknown = en;
+
+  for (const part of parts) {
+    if (part.includes("${")) {
+      // The rest of the path is worked out at runtime. What has to be true is that the group the
+      // path has reached so far is a group of the table.
+      return typeof current === "object" && current !== null;
+    }
+    if (typeof current !== "object" || current === null) {
+      return false;
+    }
+    current = (current as Record<string, unknown>)[part];
+  }
+
+  return typeof current === "string";
+}
+
+describe("the no-literals rule", () => {
+  for (const folder of SCANNED_FOLDERS) {
+    const files = sourceFiles(folder);
+
+    it(`has files to check in ${folder}`, () => {
+      expect(files.length).toBeGreaterThan(0);
+    });
+
+    for (const file of files) {
+      it(`has no visible text literal in ${file.slice(SOURCE_ROOT.length)}`, () => {
+        const source = withoutComments(readFileSync(file, "utf8"));
+        const literals = stringLiterals(source).filter(
+          (literal) =>
+            literal !== "" &&
+            literal !== " " &&
+            !isTechnical(literal) &&
+            !ALLOWED_STRINGS.has(literal),
+        );
+
+        expect(literals).toEqual([]);
+      });
+    }
+  }
+});
