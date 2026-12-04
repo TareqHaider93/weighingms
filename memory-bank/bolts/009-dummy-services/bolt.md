@@ -3,13 +3,13 @@ id: 009-dummy-services
 unit: 004-dummy-services
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 006-dummy-scanner-and-printer
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-04T09:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: [007-dummy-services]
