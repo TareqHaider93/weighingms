@@ -19,12 +19,15 @@ import { createLogger } from "./logging/logger";
 import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
+import { createPrinterClient } from "./printer/printer-client";
 import { createScaleClient } from "./scales/scale-client";
 import { createScaleService } from "./scales/scale-service";
 import {
   createWeightStream,
   createRealStreamTimer,
 } from "./scales/weight-stream";
+import { createPrintJobService } from "./tickets/print-job-service";
+import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
 import { createWritebackService } from "./writeback/writeback-service";
 
@@ -82,6 +85,22 @@ const weightStream = createWeightStream({
 
 const scales = createScaleService({ scale, stream: weightStream });
 
+// The adapter to the printer. The ticket is built on this side and printed on the other one.
+const printer = createPrinterClient({ baseUrl: config.printerBaseUrl });
+logger.info(
+  { printerBaseUrl: config.printerBaseUrl },
+  "printer adapter configured",
+);
+
+// The printing side of the station: the ticket, the print job and the reprint.
+const tickets = createPrintJobService({
+  printer,
+  jobs: new InMemoryPrintJobRepository(),
+  audit,
+  logger,
+  clock: { now: () => new Date() },
+});
+
 // The write-back side of the OrgaTEX adapter: the consumption posting, the status updates and the
 // pending item that survives an outage. The pending store is in memory until the durable one lands.
 const writeback = createWritebackService({
@@ -103,6 +122,7 @@ const app = createApp({
   batches,
   writeback,
   scales,
+  tickets,
 });
 
 const server = app.listen(config.apiPort, () => {

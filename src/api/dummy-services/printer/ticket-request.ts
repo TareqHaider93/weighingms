@@ -21,6 +21,19 @@ export interface TicketRequest {
   operator: string;
   statusLine: string;
   components: TicketComponent[];
+  /**
+   * The barcode the ticket carries. Its value is the batch id.
+   *
+   * It is optional: a ticket that was written before the barcode existed still prints, and the
+   * renderer falls back to the batch id.
+   */
+  barcode?: string;
+  /**
+   * Whether this print is a reprint of a ticket that was already printed.
+   *
+   * It is optional, and a ticket that does not say is not a reprint.
+   */
+  isReprint?: boolean;
 }
 
 function invalid(message: string): DummyError {
@@ -64,6 +77,42 @@ function readQuantity(
 }
 
 /**
+ * Reads an optional barcode. A ticket without one is not refused: the renderer falls back to the
+ * batch id, which is what the barcode's value is anyway.
+ */
+function readOptionalText(
+  source: Record<string, unknown>,
+  field: string,
+): string | undefined {
+  const value = source[field];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    throw invalid(`The ${field} must be text`);
+  }
+  return value;
+}
+
+/**
+ * Reads the reprint flag. A ticket that does not say is not a reprint, so the flag is optional and
+ * never refused.
+ */
+function readOptionalFlag(
+  source: Record<string, unknown>,
+  field: string,
+): boolean | undefined {
+  const value = source[field];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== "boolean") {
+    throw invalid(`The ${field} must be true or false`);
+  }
+  return value;
+}
+
+/**
  * Reads the body of a ticket post. Every field the printed ticket shows is required: a ticket with
  * a missing field is a 400 in the dummy's error format. The quantities keep their exact text, so
  * the printer prints what it is given and never re-formats it.
@@ -97,6 +146,9 @@ export function parseTicketRequest(body: unknown): TicketRequest {
     return { name, target, actual };
   });
 
+  const barcode = readOptionalText(body, "barcode");
+  const isReprint = readOptionalFlag(body, "isReprint");
+
   return {
     batchId,
     orderNumber,
@@ -106,5 +158,7 @@ export function parseTicketRequest(body: unknown): TicketRequest {
     operator,
     statusLine,
     components,
+    ...(barcode === undefined ? {} : { barcode }),
+    ...(isReprint === undefined ? {} : { isReprint }),
   };
 }

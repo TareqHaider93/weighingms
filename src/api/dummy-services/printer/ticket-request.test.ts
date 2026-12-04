@@ -146,4 +146,43 @@ describe("parseTicketRequest", () => {
       expect.objectContaining({ code: "INVALID_TICKET" }),
     );
   });
+
+  it("reads the barcode when the ticket carries one", () => {
+    const parsed = parseTicketRequest({
+      ...ticket(),
+      barcode: "B-24187-BC",
+    });
+
+    expect(parsed.barcode).toBe("B-24187-BC");
+  });
+
+  it("accepts a ticket without a barcode", () => {
+    const parsed = parseTicketRequest(ticket());
+
+    expect(parsed.barcode).toBeUndefined();
+  });
+
+  it("reads the reprint flag when the ticket carries one", () => {
+    const parsed = parseTicketRequest({ ...ticket(), isReprint: true });
+
+    expect(parsed.isReprint).toBe(true);
+  });
+
+  it("treats a ticket without a reprint flag as not a reprint", () => {
+    const parsed = parseTicketRequest(ticket());
+
+    expect(parsed.isReprint).toBeUndefined();
+  });
+
+  it("refuses a barcode that is not text with 400", () => {
+    expect(() => parseTicketRequest({ ...ticket(), barcode: 42 })).toThrowError(
+      expect.objectContaining({ code: "INVALID_TICKET" }),
+    );
+  });
+
+  it("refuses a reprint flag that is not true or false with 400", () => {
+    expect(() =>
+      parseTicketRequest({ ...ticket(), isReprint: "yes" }),
+    ).toThrowError(expect.objectContaining({ code: "INVALID_TICKET" }));
+  });
 });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { renderTicket, TICKET_HEADING } from "./ticket-renderer";
+import {
+  renderTicket,
+  REPRINT_MARKER,
+  TICKET_HEADING,
+} from "./ticket-renderer";
 import type { TicketRequest } from "./ticket-request";
 
 function ticket(): TicketRequest {
@@ -102,5 +106,30 @@ describe("renderTicket", () => {
     const second = renderTicket(ticket());
 
     expect(first).toBe(second);
+  });
+
+  it("marks a reprinted ticket on its heading", () => {
+    const rendered = renderTicket({ ...ticket(), isReprint: true });
+
+    expect(rendered.split("\n")[0]).toContain(REPRINT_MARKER);
+    expect(rendered.split("\n")[0]).toContain(TICKET_HEADING);
+  });
+
+  it("does not mark a ticket that is not a reprint", () => {
+    const rendered = renderTicket(ticket());
+
+    expect(rendered.split("\n")[0]).not.toContain(REPRINT_MARKER);
+  });
+
+  it("prints the barcode the ticket carries", () => {
+    const rendered = renderTicket({ ...ticket(), barcode: "B-24187-BC" });
+
+    expect(rendered).toContain("[BARCODE] B-24187-BC");
+  });
+
+  it("falls back to the batch id when the ticket carries no barcode", () => {
+    const rendered = renderTicket(ticket());
+
+    expect(rendered).toContain("[BARCODE] B-24187");
   });
 });

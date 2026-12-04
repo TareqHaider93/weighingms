@@ -30,6 +30,7 @@ describe("loadConfig", () => {
       databaseUrl: DATABASE_URL,
       orgatexBaseUrl: "http://localhost:4100",
       scaleBaseUrl: "http://localhost:4100",
+      printerBaseUrl: "http://localhost:4100",
     });
   });
 
@@ -42,6 +43,7 @@ describe("loadConfig", () => {
       SESSION_TTL_MINUTES: "60",
       ORGTEX_BASE_URL: "https://orgatex.example.com",
       SCALE_BASE_URL: "http://scale.local:9200",
+      PRINTER_BASE_URL: "https://printer.example.com",
       DATABASE_URL,
     });
 
@@ -54,6 +56,7 @@ describe("loadConfig", () => {
       databaseUrl: DATABASE_URL,
       orgatexBaseUrl: "https://orgatex.example.com",
       scaleBaseUrl: "http://scale.local:9200",
+      printerBaseUrl: "https://printer.example.com",
     });
   });
 
@@ -64,6 +67,15 @@ describe("loadConfig", () => {
         ORGTEX_BASE_URL: "https://orgatex.example.com/",
       }).orgatexBaseUrl,
     ).toBe("https://orgatex.example.com");
+  });
+
+  it("removes a trailing slash from the printer base URL", () => {
+    expect(
+      loadConfig({
+        DATABASE_URL,
+        PRINTER_BASE_URL: "https://printer.example.com/",
+      }).printerBaseUrl,
+    ).toBe("https://printer.example.com");
   });
 
   it("removes a trailing slash from the scale base URL", () => {
@@ -89,6 +101,15 @@ describe("loadConfig", () => {
     (value) => {
       expect(problemsOf({ DATABASE_URL, ORGTEX_BASE_URL: value })).toEqual([
         expect.stringContaining("ORGTEX_BASE_URL"),
+      ]);
+    },
+  );
+
+  it.each(["", "   ", "not a url", "ftp://printer.example.com"])(
+    "rejects the printer base URL %j",
+    (value) => {
+      expect(problemsOf({ DATABASE_URL, PRINTER_BASE_URL: value })).toEqual([
+        expect.stringContaining("PRINTER_BASE_URL"),
       ]);
     },
   );

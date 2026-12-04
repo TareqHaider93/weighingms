@@ -26,6 +26,8 @@ export interface AppConfig {
   orgatexBaseUrl: string;
   /** Base URL of the scale device side. It is a URL, not a port, because a real scale may not live on this machine. */
   scaleBaseUrl: string;
+  /** Base URL of the printer. The real one is not on this machine, so it is a URL, not a port. */
+  printerBaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -173,6 +175,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
 
+  const printerBaseUrl = parseBaseUrl(
+    "PRINTER_BASE_URL",
+    env["PRINTER_BASE_URL"],
+    "http://localhost:4100",
+    problems,
+  );
+
   if (problems.length > 0) {
     throw new AppError(
       "CONFIG_INVALID",
@@ -190,5 +199,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     databaseUrl,
     orgatexBaseUrl,
     scaleBaseUrl,
+    printerBaseUrl,
   };
 }
