@@ -168,7 +168,13 @@ export function createWeightStream({
 
   async function poll(state: PollState): Promise<void> {
     try {
-      const reading = await scale.getWeight(state.scaleId);
+      // The adapter's tolerant read is preferred when it offers one: a device that sends no stable
+      // flag then streams readings that are simply never stable, instead of failing the poll with an
+      // unusable answer. An adapter that has not been widened yet is still read the strict way.
+      const reading = await (scale.getWeightState ?? scale.getWeight).call(
+        scale,
+        state.scaleId,
+      );
       // The device's own id is checked against the scale that was asked, so a reading that belongs
       // to another scale can never reach a subscriber that asked for this one.
       if (reading.scaleId !== state.scaleId) {

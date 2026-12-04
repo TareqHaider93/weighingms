@@ -83,7 +83,14 @@ const weightStream = createWeightStream({
   timer: createRealStreamTimer(),
 });
 
-const scales = createScaleService({ scale, stream: weightStream });
+const scales = createScaleService({
+  scale,
+  stream: weightStream,
+  // The calibration block is written through the audit service, so a refusal on an uncalibrated
+  // scale leaves a record (FR-13).
+  audit,
+  clock: { now: () => new Date() },
+});
 
 // The adapter to the printer. The ticket is built on this side and printed on the other one.
 const printer = createPrinterClient({ baseUrl: config.printerBaseUrl });

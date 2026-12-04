@@ -43,3 +43,20 @@ export interface ScaleTareResult {
   /** The tare in force after the command, in whole milligrams. */
   readonly tareMg: number;
 }
+
+/**
+ * What the device says about a scale's health.
+ *
+ * This is the device's own report and nothing more. Whether the scale is *within its calibration*
+ * is the station's judgement, made against the station's own clock, because a calibration due date
+ * is a calendar day and two processes with two clocks would otherwise answer two different
+ * questions about the same scale.
+ */
+export interface ScaleStatus {
+  /** Which scale the status is about. */
+  readonly scaleId: string;
+  /** Whether the device says it is plugged in. */
+  readonly isConnected: boolean;
+  /** When the scale is next due for calibration, as an ISO timestamp. Null when the device names no date. */
+  readonly calibrationDueDate: string | null;
+}
