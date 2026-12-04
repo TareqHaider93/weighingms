@@ -24,6 +24,8 @@ import { createScaleRouter } from "./scales/scale-routes";
 import type { ScaleService } from "./scales/scale-service";
 import { createScannerRouter } from "./scanner/scanner-routes";
 import type { ScannerService } from "./scanner/scanner-service";
+import { createSupervisorRouter } from "./supervision/supervisor-routes";
+import type { SupervisorService } from "./supervision/supervisor-service";
 import { createTicketRouter } from "./tickets/ticket-routes";
 import type { PrintJobService } from "./tickets/print-job-service";
 import { createWritebackRouter } from "./writeback/writeback-routes";
@@ -66,9 +68,14 @@ export interface AppDependencies {
    * weighing session's own, on the same path.
    */
   weighingSessionCompletion?: WeighingSessionCompletionService;
+  /**
+   * When given together with `auth`, the supervisor-only `/supervisor` routes are mounted: the
+   * progress view and the period report.
+   */
+  supervisor?: SupervisorService;
 }
 
-/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales`, `/scanner`, `/devices` and `/tickets` routes and the standard error responses. */
+/** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales`, `/scanner`, `/devices`, `/tickets` and `/supervisor` routes and the standard error responses. */
 export function createApp({
   logger,
   exposeStack,
@@ -86,6 +93,7 @@ export function createApp({
   tickets,
   weighingSession,
   weighingSessionCompletion,
+  supervisor,
 }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -180,6 +188,13 @@ export function createApp({
       "/config",
       createConfigurationRouter({ service: configuration, auth }),
     );
+  }
+
+  // The supervisor's two views: the progress of the batches and the exceptions of a period.
+  // They are behind the same guard as the audit route, so an operator's session never reaches
+  // them.
+  if (auth && supervisor) {
+    app.use("/supervisor", createSupervisorRouter(supervisor, auth));
   }
 
   app.use(notFoundHandler);

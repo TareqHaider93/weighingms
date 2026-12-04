@@ -35,4 +35,17 @@ export interface WeighingRecordRepository {
     sessionId: string,
     chemicalId: string,
   ): Promise<WeighingRecord | null>;
+  /**
+   * The records confirmed within a range of instants, oldest first.
+   *
+   * The range is `[from, to)`: the start is inclusive and the end is exclusive, so a range that
+   * ends at the first moment of the next day covers the last day whole. The comparison is on the
+   * **instants**, never on the calendar days the range was named with — the caller resolves the
+   * days into instants before it gets here.
+   *
+   * This is how the supervisor's period report finds the exceptions of a period (FR-46): the
+   * records are the source of the list, and the range is asked of the store rather than filtered
+   * out of every record in the database.
+   */
+  findWithinRange(from: Date, to: Date): Promise<WeighingRecord[]>;
 }

@@ -35,6 +35,7 @@ import {
 import { createScannerClient } from "./scanner/scanner-client";
 import { createScannerService } from "./scanner/scanner-service";
 import { createScanStream } from "./scanner/scan-stream";
+import { createSupervisorService } from "./supervision/supervisor-service";
 import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
@@ -232,6 +233,19 @@ const weighingSessionCompletion = createCompletionService({
   logger,
 });
 
+// The supervisor's two views (FR-45, FR-46): the progress of the batches and the exceptions of a
+// period. They are read-only, they read the same stores as the rest of the station, and the
+// period report speaks in the station's own calendar — so the zone is the configured one and not
+// the server's.
+const supervisor = createSupervisorService({
+  orgatex,
+  sessions: new PrismaWeighingSessionRepository(prisma),
+  records: new PrismaWeighingRecordRepository(prisma),
+  writeback,
+  audit,
+  timeZone: config.stationTimeZone,
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -250,6 +264,7 @@ const app = createApp({
   tickets,
   weighingSession,
   weighingSessionCompletion,
+  supervisor,
 });
 
 const server = app.listen(config.apiPort, () => {

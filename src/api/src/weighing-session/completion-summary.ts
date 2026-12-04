@@ -183,6 +183,43 @@ export function statusOf(record: WeighingRecord): SummaryComponentStatus {
 }
 
 /**
+ * How far a session's weighing has got: the "n of N" the supervisor's progress view shows.
+ *
+ * It is the same rule the summary tells, read from the same place: a component is finished when
+ * the **store** holds a record for it, and it is finished on its weight or on a supervisor's
+ * judgement. The count is therefore derived from the records rather than from the session's own
+ * component states, because a component the session calls `WEIGHED` whose record is missing is a
+ * broken store, and a progress view that claimed such a component was done would be wrong.
+ *
+ * The **total** is the recipe the session was opened with: the session's own component list is a
+ * snapshot taken when the session started (ADR-3 of bolt 024), so the total does not move while
+ * the batch is being weighed and a recipe edited afterwards does not move it either.
+ *
+ * The function is **pure**, like `buildSummary`: it is given the session and the records, it
+ * derives everything it shows, and it holds nothing and writes nothing. It exists because
+ * `buildSummary` refuses a session that has not been completed — which is right for a summary of
+ * a finished batch, and wrong for the progress of one that is still being weighed.
+ */
+export function progressOf(
+  session: WeighingSession,
+  records: readonly WeighingRecord[],
+): { readonly weighed: number; readonly total: number } {
+  const byChemicalId = new Map<string, WeighingRecord>();
+  for (const record of records) {
+    byChemicalId.set(record.chemicalId, record);
+  }
+
+  // A component is finished when the store holds a record for it. The record's own `override` is
+  // what says whether it was accepted on its weight or on a supervisor's judgement, and both
+  // count as finished — the same rule `isFinishedComponent` states for the session.
+  const weighed = session.components.filter(
+    (component) => byChemicalId.get(component.chemicalId) !== undefined,
+  ).length;
+
+  return { weighed, total: session.components.length };
+}
+
+/**
  * Builds the completion summary of a session from its stored records.
  *
  * The records are the source of truth for everything about the weighing: the target, the actual,
