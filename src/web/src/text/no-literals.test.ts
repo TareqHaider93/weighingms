@@ -555,6 +555,70 @@ const ALLOWED_STRINGS = new Set<string>([
   "numeric",
   "off",
   "en",
+  // The supervisor screens' own technical strings (bolt 033). None of them is a word the
+  // supervisor reads: they are the API's own vocabulary, the CSS classes the screens carry, the
+  // identifiers the flows use for their own cases, and the formats the pure helpers write. The
+  // words themselves are all in the table.
+  // The API's routes for the two supervisor views. A path is not a word.
+  "/supervisor/progress",
+  "/supervisor/report",
+  // The API's own vocabulary: the batch's state, the write-back's state and the result of an
+  // exception. The station shows the text table's word for each of them.
+  "SUPERVISOR",
+  "WEIGHING",
+  "WEIGHED",
+  "CONFIRMED",
+  "PENDING",
+  "UNDER",
+  "OVER",
+  // The API's own failure codes. The range's refusal is a case in the code; the word the
+  // supervisor reads is looked up in the table by that case's own key.
+  "SUPERVISOR_DATE_RANGE_INVALID",
+  "VALIDATION_ERROR",
+  // The identifiers the supervisor flows use for their own failures and their own state. They
+  // name a case in the code; the word the supervisor reads is looked up in the table by that name.
+  "forbidden",
+  "invalidRange",
+  "unavailable",
+  "failed",
+  "range",
+  // The screen's own two views, and the name it is known by in the route table.
+  "progress",
+  "report",
+  "supervisor",
+  // The supervisor screens' CSS classes.
+  "supervisor",
+  "supervisor-head",
+  "supervisor-title",
+  "supervisor-subtitle",
+  "supervisor-views",
+  "supervisor-range",
+  "supervisor-counts",
+  "supervisor-report",
+  "notice supervisor-refused",
+  "notice supervisor-empty",
+  "notice supervisor-unaudited",
+  "error supervisor-range-error",
+  // The write-back's two tags and the exception's two results. The words are in the table.
+  "tag tag-ok",
+  "tag tag-warn",
+  "tag tag-under",
+  "tag tag-over",
+  // The ids the screens' own headings and fields carry.
+  "supervisor-heading",
+  "supervisor-report-heading",
+  "supervisor-from",
+  "supervisor-to",
+  // The HTML attributes the range's fields carry.
+  "date",
+  "submit",
+  // The supervisor screen's own wiring failure. It is thrown when the screen is given neither a
+  // client of its own nor one from the app, which is a mistake in the route table and not a state
+  // the supervisor can reach.
+  "The supervisor screen has no API client",
+  // The formats the pure helpers write: the tolerance band and the date and time of a moment.
+  "${kilogramsText(minimumMg)} – ${kilogramsText(maximumMg)}",
+  "${dateText(isoTimestamp)} ${hours}:${minutes}:${seconds}",
 ]);
 
 /** Every source file under a folder. */
