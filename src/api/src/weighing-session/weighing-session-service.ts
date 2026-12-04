@@ -9,6 +9,7 @@ import {
 } from "@weighingms/shared";
 
 import type { AuditService } from "../audit/audit-service";
+import type { SupervisorAuthorizer } from "../auth/supervisor-authorization";
 import type { BatchQueueService } from "../batches/batch-queue-service";
 import { recipeView, type RecipeView } from "../batches/batch-recipe";
 import type { RuleConfiguration } from "../configuration/configuration-service";
@@ -27,11 +28,15 @@ import {
 import type { WeighingRecordRepository } from "./weighing-record-repository";
 import {
   evaluateConfirmationVerdict,
+  evaluateOverrideVerdict,
   type ConfirmationVerdict,
+  type OverrideVerdict,
 } from "./weighing-session-gate";
 import {
+  applyOverride,
   confirmContainer,
   confirmLot,
+  overrideReasonMissing,
   quitComponent,
   recordWeighing,
   selectComponent,
@@ -41,6 +46,7 @@ import {
   suggestedComponent,
   verifyIdentity,
   weighingRecordExists,
+  type OverrideAuthorisation,
   type SessionComponent,
   type WeighingSession,
 } from "./weighing-session";
@@ -98,6 +104,42 @@ export interface ConfirmationOutcome {
    * component as WEIGHED is showing a record that already exists.
    */
   readonly record: WeighingRecord | null;
+}
+
+/**
+ * The supervisor's badge and PIN, and the reason for the exception.
+ *
+ * The PIN is passed to the supervisor authoriser and to nothing else. It is never hashed, compared
+ * or logged by this module.
+ */
+export interface OverrideRequest {
+  /** The supervisor's badge id. */
+  readonly badgeId: string;
+  /** The supervisor's PIN, entered at the time of the action. */
+  readonly pin: string;
+  /** Why the weighing was accepted. Never empty and never blank. */
+  readonly reason: string;
+  /** The reading that is being authorised, in whole milligrams. */
+  readonly netMg: number;
+}
+
+/**
+ * The answer to an override attempt.
+ *
+ * The result is `OVERRIDDEN` when the attempt was accepted and never `ACCEPTABLE`: a weighing that
+ * was out of tolerance was not acceptable, it was overridden.
+ */
+export interface OverrideOutcome {
+  /** Whether the override was accepted. */
+  readonly accepted: boolean;
+  /** The result of the weighing: `OVERRIDDEN` when accepted, null otherwise. */
+  readonly result: "OVERRIDDEN" | null;
+  /** The authorisation, when the attempt was accepted. */
+  readonly override: OverrideAuthorisation | null;
+  /** The classification of the authorised reading, so the record can show it was under or over. */
+  readonly classification: WeightClassification | null;
+  /** The gate's verdict, with every condition that was missing. */
+  readonly verdict: OverrideVerdict;
 }
 
 export interface WeighingSessionService {
@@ -193,6 +235,19 @@ export interface WeighingSessionService {
     chemicalId: string,
     actor: SessionActor,
   ): Promise<WeighingSessionView>;
+  /**
+   * Attempts a supervisor override of an out-of-tolerance weighing (FR-26).
+   *
+   * The submitted reading is the one judged and the one authorised. An operator's PIN is refused,
+   * a blank reason is refused, and a valid supervisor PIN with a reason confirms the weighing with
+   * the result `OVERRIDDEN` and leaves an `OVERRIDE` audit event.
+   */
+  overrideWeighing(
+    sessionId: string,
+    chemicalId: string,
+    request: OverrideRequest,
+    actor: SessionActor,
+  ): Promise<OverrideOutcome>;
 }
 
 export interface WeighingSessionDependencies {
@@ -206,12 +261,6 @@ export interface WeighingSessionDependencies {
    * no record behind.
    */
   readonly records?: WeighingRecordRepository;
-  /**
-   * The audit trail, for the `ABANDON` event of a quit (bolt 004).
-   *
-   * It is optional for the same reason as the other ports: the API always hands one in.
-   */
-  readonly audit?: Pick<AuditService, "record">;
   /** The outside system's read side: the recipe of a batch. */
   readonly orgatex: OrgatexPort;
   /** The outside system's write side: the batch status. */
@@ -250,6 +299,53 @@ export interface WeighingSessionDependencies {
     ScaleService,
     "getConfirmationGate" | "attemptConfirmation"
   >;
+  /**
+   * The supervisor authoriser, for the badge and PIN check of an override (bolt 004).
+   *
+   * It is optional so that a session wired before the authoriser existed still works; the API
+   * always hands one in. Without it an override is refused rather than pretended.
+   */
+  readonly supervisorAuthorizer?: Pick<
+    SupervisorAuthorizer,
+    "authorizeSupervisor"
+  >;
+  /**
+   * The audit trail, for the `OVERRIDE` event of an override and the `ABANDON` event of a quit
+   * (bolt 004).
+   *
+   * It is optional for the same reason: without it an override is refused rather than left
+   * unrecorded, and a quit is refused rather than left unlogged.
+   */
+  readonly audit?: Pick<AuditService, "record">;
+}
+
+/** The refusal of an override attempt, with the reasons that caused it. */
+export function overrideRefused(
+  sessionId: string,
+  chemicalId: string,
+  verdict: OverrideVerdict,
+): AppError {
+  const onlyTheReading = verdict.reasons.length === 1;
+  return new AppError(
+    onlyTheReading ? "OVERRIDE_NOT_ALLOWED" : "OVERRIDE_REFUSED",
+    onlyTheReading
+      ? "This weight is within the tolerance, so it does not need an override"
+      : "This weighing cannot be overridden yet",
+    {
+      status: 422,
+      details: {
+        sessionId,
+        chemicalId,
+        reasons: [...verdict.reasons],
+        message: verdict.message,
+        scaleId: verdict.scaleId,
+        ...(verdict.netMg === null ? {} : { netMg: verdict.netMg }),
+        ...(verdict.classification === null
+          ? {}
+          : { classification: verdict.classification }),
+      },
+    },
+  );
 }
 
 function unknownBatch(batchId: string): AppError {
@@ -304,7 +400,6 @@ function viewParts(session: WeighingSession): {
 export function createWeighingSessionService({
   sessions,
   records,
-  audit,
   orgatex,
   orgatexWrite,
   queue,
@@ -314,6 +409,8 @@ export function createWeighingSessionService({
   containers,
   configuration,
   scales,
+  supervisorAuthorizer,
+  audit,
 }: WeighingSessionDependencies): WeighingSessionService {
   /**
    * Reads the recipe of a batch and turns it into the session's components.
@@ -784,6 +881,95 @@ export function createWeighingSessionService({
 
       await sessions.save(changed);
       return viewOf(changed);
+    },
+
+    async overrideWeighing(sessionId, chemicalId, request, actor) {
+      const session = await read(sessionId, actor);
+      const { active } = viewParts(session.session);
+      if (active === null) {
+        // There is no component to override, so there is nothing to weigh.
+        throw new AppError(
+          "COMPONENT_NOT_ACTIVE",
+          "This component is not the one being weighed",
+          {
+            status: 409,
+            details: { sessionId, activeChemicalId: null },
+          },
+        );
+      }
+
+      // The gate is judged before the PIN is checked, so the caller learns whether the weighing
+      // even needs an override before they are asked for a PIN.
+      const scale = await selectScaleFor(active, await readConfiguration());
+      const verdict = evaluateOverrideVerdict({
+        component: active,
+        scale,
+        requestedScaleId: null,
+        netMg: request.netMg,
+        scaleGate: await readScaleGate(scale),
+      });
+
+      if (!verdict.canOverride) {
+        throw overrideRefused(sessionId, chemicalId, verdict);
+      }
+
+      // The reason is checked before the PIN is checked: an empty reason is the operator's own
+      // mistake and is worth saying so about without asking a supervisor for their PIN.
+      if (request.reason.trim() === "") {
+        throw overrideReasonMissing(chemicalId);
+      }
+
+      if (supervisorAuthorizer === undefined || audit === undefined) {
+        // The station has no way to authorise or to record the exception, so the exception is
+        // refused. It is never accepted quietly.
+        throw new AppError(
+          "SUPERVISOR_AUTHORIZATION_UNAVAILABLE",
+          "A supervisor override is not available at this station",
+          { status: 503 },
+        );
+      }
+
+      // The supervisor's own refusal is passed on unchanged: the operator is told that the badge
+      // and PIN are not valid and nothing more.
+      const authorization = await supervisorAuthorizer.authorizeSupervisor(
+        request.badgeId,
+        request.pin,
+      );
+
+      const authorisation: OverrideAuthorisation = {
+        supervisorId: authorization.supervisorId,
+        supervisorName: authorization.name,
+        reason: request.reason.trim(),
+        authorizedAt: authorization.authorizedAt.toISOString(),
+        netMg: request.netMg,
+      };
+
+      const changed = applyOverride(session.session, chemicalId, authorisation);
+      await sessions.save(changed);
+
+      // The audit event is written before the answer is sent: an override that happened but was
+      // not recorded is the worst outcome there is. The supervisor is the actor, because the
+      // supervisor is the one who authorised the exception.
+      await audit.record({
+        type: "OVERRIDE",
+        actorId: authorisation.supervisorId,
+        sessionId,
+        detail: {
+          chemicalId,
+          netMg: authorisation.netMg,
+          reason: authorisation.reason,
+          authorizedAt: authorisation.authorizedAt,
+          supervisorName: authorisation.supervisorName,
+        },
+      });
+
+      return {
+        accepted: true,
+        result: "OVERRIDDEN",
+        override: authorisation,
+        classification: verdict.classification,
+        verdict,
+      };
     },
   };
 }

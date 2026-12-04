@@ -16,6 +16,7 @@ import {
   type LiveMeasurement,
   type Lot,
   type LotState,
+  type OverrideAuthorisation,
   type Preconditions,
   type SessionComponent,
   type SessionStatus,
@@ -175,6 +176,49 @@ function toPreconditions(value: unknown, index: number): Preconditions {
   };
 }
 
+/**
+ * Reads the stored override, or null when the component carries none.
+ *
+ * A component stored before the override existed has none, and is read as a component that was
+ * never overridden — which is exactly what it was. Anything else malformed is refused rather than
+ * trusted, because an authorisation the station cannot read would silently unblock a component
+ * that was never finished.
+ */
+function toOverride(
+  value: unknown,
+  index: number,
+): OverrideAuthorisation | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!isRecord(value)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed override`,
+    );
+  }
+  const supervisorId = value["supervisorId"];
+  const supervisorName = value["supervisorName"];
+  const reason = value["reason"];
+  const authorizedAt = value["authorizedAt"];
+  if (
+    typeof supervisorId !== "string" ||
+    typeof supervisorName !== "string" ||
+    typeof reason !== "string" ||
+    typeof authorizedAt !== "string"
+  ) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed override`,
+    );
+  }
+  return {
+    supervisorId,
+    supervisorName,
+    reason,
+    authorizedAt,
+    netMg: storedMg(value["netMg"]),
+  };
+}
+
 /** Reads one stored component, refusing anything the domain cannot use. */
 function toComponent(value: unknown, index: number): SessionComponent {
   if (!isRecord(value)) {
@@ -227,6 +271,7 @@ function toComponent(value: unknown, index: number): SessionComponent {
     state,
     preconditions: toPreconditions(value["preconditions"], index),
     recordId: recordId === null || recordId === undefined ? null : recordId,
+    override: toOverride(value["override"], index),
   };
 }
 
@@ -319,6 +364,16 @@ function toDocument(session: WeighingSession) {
           tareMg: component.preconditions.container.tareMg,
         },
       },
+      override:
+        component.override === null
+          ? null
+          : {
+              supervisorId: component.override.supervisorId,
+              supervisorName: component.override.supervisorName,
+              reason: component.override.reason,
+              authorizedAt: component.override.authorizedAt,
+              netMg: component.override.netMg,
+            },
     })),
     activeChemicalId: session.activeChemicalId,
     measurement:

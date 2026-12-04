@@ -224,6 +224,8 @@ describe("the weighing session service", () => {
         },
         // And with no weighing record: nothing has been weighed yet.
         recordId: null,
+        // And with no override.
+        override: null,
       });
       expect(view.session.components[2]?.targetMg).toBe(24_000_000);
     });
