@@ -182,8 +182,96 @@ export const en = deepFreeze({
     empty: "There is no work waiting.",
     /** The key that reads the queue again. */
     refresh: "Refresh queue",
+    /**
+     * The word on a row that has already been weighed.
+     *
+     * The row is still live: it opens the batch's stored summary for a review, which weighs
+     * nothing.
+     */
+    review: "Tap to review",
     /** What is shown while a choice is in flight. */
     working: "Loading...",
+  },
+
+  /** The completion screen, and the review of a completed batch. */
+  completion: {
+    /** The heading of the completion screen. */
+    title: "Batch weighed",
+    /** The heading when a finished batch is opened for a review. */
+    reviewTitle: "Batch review",
+    /**
+     * The notice that says the view is read-only.
+     *
+     * It is shown in the review, so a screen reader says it and not only a sighted operator can
+     * tell that nothing can be weighed from this screen.
+     */
+    reviewNotice:
+      "This batch has been weighed. This view is read-only and nothing can be weighed from it.",
+    /** What is shown while the summary is being read. */
+    loading: "Reading the summary...",
+    /** The summary's rows. */
+    components: "Components weighed",
+    withinTolerance: "All within tolerance",
+    total: "Total dispensed",
+    elapsed: "Elapsed",
+    operator: "Operator",
+    writeback: "Written to OrgaTEX",
+    print: "Ticket printed",
+    /** How many components were weighed, out of the batch's own total. */
+    componentsCount: "{count} of {total}",
+    /** The total's unit. */
+    kilograms: "kg",
+    /** The two answers to "all within tolerance". */
+    yes: "YES",
+    no: "NO",
+    /** The key that retries a pending write-back. */
+    retryWriteback: "Retry",
+    /** The keys on the screen. */
+    printTicket: "Print ticket",
+    reprint: "Reprint",
+    nextBatch: "Next batch",
+    /** The function keys the mockup puts on the two main keys. */
+    fnF1: "F1",
+    fnF3: "F3",
+    /** What is shown when the ticket was printed. */
+    printedStatus: "PRINTED {time}",
+    /** What is shown when the ticket was not printed. */
+    printFailedStatus: "NOT PRINTED",
+    /**
+     * The ticket preview's own words.
+     *
+     * They are the ticket's field names, as the label carries them. The ticket is a printed thing,
+     * so its words are the printed ones.
+     */
+    ticketTitle: "Ticket preview",
+    ticketHeading: "FCI DYEING — WEIGHING TICKET",
+    ticketBatch: "BATCH",
+    ticketOrder: "ORDER",
+    ticketMachine: "MACHINE",
+    ticketShade: "SHADE",
+    ticketDate: "DATE",
+    ticketOperator: "OPER.",
+    ticketComponents: "COMPONENT",
+    ticketTarget: "TGT",
+    ticketActual: "ACT",
+    /** What is shown on the ticket before the printer has answered. */
+    ticketPending: "TICKET NOT PRINTED YET",
+    /**
+     * The states the write-back and the print can be in.
+     *
+     * The API's own spelling is not shown: it cannot be translated. A state the table does not know
+     * is shown as the API spelled it.
+     */
+    status: {
+      writeback: {
+        CONFIRMED: "CONFIRMED",
+        PENDING: "PENDING",
+      },
+      print: {
+        PRINTED: "PRINTED",
+        FAILED: "NOT PRINTED",
+      },
+    },
   },
 
   /** The messages the operator sees when something goes wrong. */
@@ -201,6 +289,10 @@ export const en = deepFreeze({
       "The batch queue is not available. Try again in a moment.",
     /** A batch could not be selected. */
     selectionFailed: "That batch could not be selected.",
+    /** The completion summary could not be read. */
+    summaryUnavailable: "The summary is not available. Try again in a moment.",
+    /** The completion summary could not be read, for some other reason. */
+    summaryFailed: "The summary could not be read.",
     /**
      * The message a failed call carries.
      *
