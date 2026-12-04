@@ -53,6 +53,87 @@ export interface LiveMeasurement {
   readonly updatedAt: string;
 }
 
+/** Whether the dyestuff's identity has been established for the current attempt (FR-08). */
+export const IDENTITY_STATES = ["UNVERIFIED", "VERIFIED"] as const;
+
+export type IdentityState = (typeof IDENTITY_STATES)[number];
+
+export function isIdentityState(value: unknown): value is IdentityState {
+  return (IDENTITY_STATES as readonly unknown[]).includes(value);
+}
+
+/** The identity of a component, and the chemical whose barcode was scanned for it. */
+export interface Identity {
+  readonly state: IdentityState;
+  /** The chemical whose barcode established the identity. Null while it is unverified. */
+  readonly verifiedChemicalId: string | null;
+}
+
+/** Whether the lot has been confirmed by the operator (FR-09). */
+export const LOT_STATES = ["UNCONFIRMED", "CONFIRMED"] as const;
+
+export type LotState = (typeof LOT_STATES)[number];
+
+export function isLotState(value: unknown): value is LotState {
+  return (LOT_STATES as readonly unknown[]).includes(value);
+}
+
+/** The lot of a component, and the lot the operator confirmed for it. */
+export interface Lot {
+  readonly state: LotState;
+  /** The confirmed lot. Null while the lot is unconfirmed. */
+  readonly lot: string | null;
+}
+
+/** Whether a container has been confirmed for the component (FR-10). */
+export const CONTAINER_STATES = ["UNCONFIRMED", "CONFIRMED"] as const;
+
+export type ContainerState = (typeof CONTAINER_STATES)[number];
+
+export function isContainerState(value: unknown): value is ContainerState {
+  return (CONTAINER_STATES as readonly unknown[]).includes(value);
+}
+
+/** The container in use for a component, and the tare that applies to its readings. */
+export interface ConfirmedContainer {
+  readonly state: ContainerState;
+  /** The container's own id. Null while no container is confirmed. */
+  readonly containerId: string | null;
+  /** The tag the container carries, as a scanner reads it. Null while no container is confirmed. */
+  readonly tag: string | null;
+  /** The kind of container, for the operator's display. Null while no container is confirmed. */
+  readonly type: string | null;
+  /** The tare of the confirmed container, in whole milligrams. Null while no container is confirmed. */
+  readonly tareMg: number | null;
+}
+
+/**
+ * The three preconditions of a weighing: the identity, the lot and the container.
+ *
+ * They are independent of one another. Meeting one never implies another, and the confirmation
+ * gate asks about all three separately so that it can name the one that is missing.
+ */
+export interface Preconditions {
+  readonly identity: Identity;
+  readonly lot: Lot;
+  readonly container: ConfirmedContainer;
+}
+
+/** The preconditions a component starts with: nothing has been established yet. */
+export function unmetPreconditions(): Preconditions {
+  return {
+    identity: { state: "UNVERIFIED", verifiedChemicalId: null },
+    lot: { state: "UNCONFIRMED", lot: null },
+    container: {
+      state: "UNCONFIRMED",
+      containerId: null,
+      tag: null,
+      type: null,
+      tareMg: null,
+    },
+  };
+}
+
 /** One component of the recipe, as the session holds it. */
 export interface SessionComponent {
   /** The chemical's own id, as the outside system names it. */
@@ -71,6 +152,13 @@ export interface SessionComponent {
   readonly proposedLot: string;
   /** Where the component is in its life. */
   readonly state: ComponentState;
+  /**
+   * What has been established for the current attempt at this component.
+   *
+   * The preconditions belong to the attempt, not to the component (ADR-3): they are reset when the
+   * operator switches away, exactly as the live measurement is.
+   */
+  readonly preconditions: Preconditions;
 }
 
 /** The session as it is stored and as the browser receives it. */
@@ -186,6 +274,69 @@ export function sessionRecipeEmpty(batchId: string): AppError {
 }
 
 /**
+ * A scan of a chemical that is not the active component's (FR-08).
+ *
+ * The refusal names both chemicals: the one the recipe asked for and the one that was scanned, so
+ * the operator can see which label was in the reader.
+ */
+export function identityMismatch(
+  sessionId: string,
+  expectedChemicalId: string,
+  scannedCode: string,
+): AppError {
+  return new AppError(
+    "IDENTITY_MISMATCH",
+    "This is not the dyestuff for the active component",
+    {
+      status: 422,
+      details: { sessionId, expectedChemicalId, scannedCode },
+    },
+  );
+}
+
+/**
+ * A component that is not the one the operator is working on.
+ *
+ * The identity, the lot and the container all belong to the active component, so a request for
+ * another one has nothing to act on.
+ */
+export function componentNotActive(
+  sessionId: string,
+  chemicalId: string,
+  activeChemicalId: string | null,
+): AppError {
+  return new AppError(
+    "COMPONENT_NOT_ACTIVE",
+    "This component is not the one being weighed",
+    { status: 409, details: { sessionId, chemicalId, activeChemicalId } },
+  );
+}
+
+/**
+ * A dyestuff with no lot to confirm (FR-09's edge case).
+ *
+ * The message says so in words the operator can act on: the lot has to be obtained before this
+ * component can be weighed.
+ */
+export function lotUnavailable(
+  sessionId: string,
+  chemicalId: string,
+): AppError {
+  return new AppError(
+    "LOT_UNAVAILABLE",
+    "No lot is available for this dyestuff",
+    {
+      status: 409,
+      details: {
+        sessionId,
+        chemicalId,
+        reason: "no lot is available for this dyestuff",
+      },
+    },
+  );
+}
+
+/**
  * Builds a new session from a recipe.
  *
  * Every component starts `PENDING`: nothing is active until the operator picks one, and the
@@ -208,6 +359,7 @@ export function startSession(input: {
   const components: SessionComponent[] = input.components.map((component) => ({
     ...component,
     state: "PENDING",
+    preconditions: unmetPreconditions(),
   }));
 
   return {
@@ -245,6 +397,10 @@ export function suggestedComponent(
  * was lost — and the live measurement is cleared, because a reading taken for one chemical means
  * nothing for another.
  *
+ * The previous active component's preconditions are cleared as well (ADR-3). The identity, the lot
+ * and the container are evidence about one attempt at one bag of material; they do not outlive the
+ * attempt, and they say nothing about the component the operator moves to.
+ *
  * A component that was already active is left alone: the operator tapped the row that was
  * already selected and nothing should change.
  */
@@ -272,7 +428,13 @@ export function selectComponent(
       return { ...component, state: "ACTIVE" };
     }
     if (component.state === "ACTIVE") {
-      return { ...component, state: "PENDING" };
+      // The component the operator leaves keeps its place in the recipe, but not the evidence
+      // that was gathered for the attempt it was part of.
+      return {
+        ...component,
+        state: "PENDING",
+        preconditions: unmetPreconditions(),
+      };
     }
     return component;
   });
@@ -320,4 +482,165 @@ export function activeComponent(
       (component) => component.chemicalId === session.activeChemicalId,
     ) ?? null
   );
+}
+
+/**
+ * The component the operator is working on, or a refusal saying why there is none.
+ *
+ * Every precondition and every confirmation belongs to the active component, so this is the guard
+ * that stands in front of all of them.
+ */
+export function requireActiveComponent(
+  session: WeighingSession,
+  chemicalId: string,
+): SessionComponent {
+  const chosen = session.components.find(
+    (component) => component.chemicalId === chemicalId,
+  );
+  if (chosen === undefined) {
+    throw componentNotFound(session.sessionId, chemicalId);
+  }
+  if (session.activeChemicalId !== chemicalId) {
+    throw componentNotActive(
+      session.sessionId,
+      chemicalId,
+      session.activeChemicalId,
+    );
+  }
+  return chosen;
+}
+
+/**
+ * The code as it was scanned, compared the way a reader and a keyboard need it.
+ *
+ * A barcode reader and a keyboard differ far more often in the case and the surrounding spaces
+ * than a chemical id genuinely differs, so the comparison ignores both. The same rule the batch
+ * card uses for the batch id.
+ */
+function sameCode(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+/**
+ * Verifies the identity of the active component against a scanned barcode (FR-08).
+ *
+ * The scan must name the active component's own chemical. A scan of any other chemical is a
+ * mismatch: it is refused with its own error and **nothing changes**. The identity of a component
+ * that was already verified is not destroyed by a bad scan — the operator may scan a label twice,
+ * and a wrong scan must not cost a good verification.
+ */
+export function verifyIdentity(
+  session: WeighingSession,
+  chemicalId: string,
+  scannedCode: string,
+): WeighingSession {
+  const chosen = requireActiveComponent(session, chemicalId);
+  if (!sameCode(chosen.chemicalId, scannedCode)) {
+    throw identityMismatch(
+      session.sessionId,
+      chosen.chemicalId,
+      scannedCode.trim(),
+    );
+  }
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? {
+            ...component,
+            preconditions: {
+              ...component.preconditions,
+              identity: {
+                state: "VERIFIED",
+                verifiedChemicalId: chosen.chemicalId,
+              },
+            },
+          }
+        : component,
+    ),
+  };
+}
+
+/**
+ * Confirms the lot of the active component (FR-09).
+ *
+ * The lot is the operator's confirmation, so it is taken from the caller. The recipe proposes the
+ * lot; the operator confirms it (D-10), and a component with no proposed lot has nothing to
+ * confirm — the refusal says so in words the operator can act on.
+ */
+export function confirmLot(
+  session: WeighingSession,
+  chemicalId: string,
+  lot: string,
+): WeighingSession {
+  const chosen = requireActiveComponent(session, chemicalId);
+  if (chosen.proposedLot.trim() === "") {
+    throw lotUnavailable(session.sessionId, chemicalId);
+  }
+  const confirmed = lot.trim();
+  if (confirmed === "") {
+    throw lotUnavailable(session.sessionId, chemicalId);
+  }
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? {
+            ...component,
+            preconditions: {
+              ...component.preconditions,
+              lot: { state: "CONFIRMED", lot: confirmed },
+            },
+          }
+        : component,
+    ),
+  };
+}
+
+/** The container as the container service answered, before it is held by the session. */
+export interface ContainerConfirmation {
+  readonly containerId: string;
+  readonly tag: string;
+  readonly type: string;
+  /** The tare of the container, in whole milligrams. */
+  readonly tareMg: number;
+}
+
+/**
+ * Confirms the container of the active component (FR-10).
+ *
+ * The container is looked up by the container service, which owns the lookup by id and by tag, the
+ * out-of-service refusal and the tare. The **confirmed** container's tare is the one that applies
+ * to the readings from now on, so a scanned container that replaces the proposal replaces the tare
+ * with it.
+ */
+export function confirmContainer(
+  session: WeighingSession,
+  chemicalId: string,
+  container: ContainerConfirmation,
+): WeighingSession {
+  requireActiveComponent(session, chemicalId);
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? {
+            ...component,
+            preconditions: {
+              ...component.preconditions,
+              container: {
+                state: "CONFIRMED",
+                containerId: container.containerId,
+                tag: container.tag,
+                type: container.type,
+                tareMg: container.tareMg,
+              },
+            },
+          }
+        : component,
+    ),
+  };
 }

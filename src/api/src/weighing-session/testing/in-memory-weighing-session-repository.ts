@@ -42,7 +42,14 @@ export class InMemoryWeighingSessionRepository implements SessionRepository {
 function copyOf(session: WeighingSession): WeighingSession {
   return {
     ...session,
-    components: session.components.map((component) => ({ ...component })),
+    components: session.components.map((component) => ({
+      ...component,
+      preconditions: {
+        identity: { ...component.preconditions.identity },
+        lot: { ...component.preconditions.lot },
+        container: { ...component.preconditions.container },
+      },
+    })),
     ...(session.measurement === null
       ? { measurement: null }
       : { measurement: { ...session.measurement } }),
