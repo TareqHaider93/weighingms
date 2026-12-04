@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-04T11:50:00Z
-total_decisions: 4
+last_updated: 2026-12-04T15:00:00Z
+total_decisions: 5
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-1 (bolt 026): The record carries the override as its own field
+- **Status**: proposed
+- **Date**: 2026-12-04
+- **Bolt**: 026-weighing-session (weighing-session)
+- **Path**: `bolts/026-weighing-session/adr-1-the-record-carries-the-override-as-its-own-field.md`
+- **Summary**: A supervisor-overridden weighing needs a record, because the completion summary is a read model over the stored records and ADR-4's invariant extends from `WEIGHED` to `OVERRIDDEN`. The record carries the override as its own `override` field and keeps its three-valued `WeightClassification` result, because `UNDER`/`ACCEPTABLE`/`OVER` are measurements of where the weight fell and `OVERRIDDEN` is a decision about how it was accepted.
+- **Read when**: Working on the weighing record's shape, the override's result, the `WEIGHING_RESULTS` vocabulary, the `WeightClassification` enum, the completion summary's per-component status, the "all within tolerance" rule, or any bolt that reads or writes an overridden weighing (027 resume, 030 completion screen, 032 supervision reports); the ADR is **proposed** because the choice between a separate field and a fourth result value is the product's
 
 ### ADR-4: The record is written before the session says WEIGHED
 - **Status**: accepted
