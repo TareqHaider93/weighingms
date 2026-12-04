@@ -186,6 +186,33 @@ export const en = deepFreeze({
     working: "Loading...",
   },
 
+  /** The weight readout, and the recipe row. */
+  readout: {
+    /** The three cells' names, as the mockup labels them. */
+    live: "Weighed now",
+    remaining: "Still to weigh",
+    target: "Target",
+    /** What is shown when there is no reading at all. */
+    none: "--",
+    /**
+     * The description of the live value, for a screen reader.
+     *
+     * The digits are read out by the screen reader anyway; what it cannot say is whether the reading
+     * is live, and that is the fact an operator with a screen reader needs most.
+     */
+    liveLabel: "Live weight",
+    /** The description of a readout that is not live because the scale is gone. */
+    notLiveLabel: "Last reading, not live",
+  },
+
+  /** One chemical's row in the recipe. */
+  chemical: {
+    /** The name of the quantity column, for a screen reader. */
+    quantityLabel: "Target quantity",
+    /** The name of the quantity cell, when the component has been weighed. */
+    actualLabel: "Weighed quantity",
+  },
+
   /** The messages the operator sees when something goes wrong. */
   errors: {
     /** A wrong badge or a wrong PIN. */
@@ -201,6 +228,94 @@ export const en = deepFreeze({
       "The batch queue is not available. Try again in a moment.",
     /** A batch could not be selected. */
     selectionFailed: "That batch could not be selected.",
+
+    /**
+     * The banner titles.
+     *
+     * Each one names the failure in the fewest words that still say what it is. A banner an operator
+     * has to read twice is a banner that was worded badly.
+     */
+    banner: {
+      scaleUnavailable: "Scale unavailable",
+      calibrationBlocked: "Calibration overdue",
+      orgatexUnavailable: "OrgaTEX unavailable",
+      writebackPending: "OrgaTEX write-back pending",
+      printerUnavailable: "Printer unavailable",
+      scannerUnavailable: "Scanner unavailable",
+      recipeUnavailable: "Recipe could not be loaded",
+      stationUnavailable: "The station cannot be reached",
+    },
+
+    /**
+     * The banner bodies.
+     *
+     * Each says **what happened and what the operator can still do**, because a banner that only says
+     * what went wrong leaves the operator guessing what to do next.
+     */
+    bannerBody: {
+      scaleUnavailable:
+        "The scale is not answering, so the weight on the screen is not a live reading. Weighing is blocked.",
+      calibrationBlocked:
+        "This scale is past its calibration date. The confirmation is blocked until it is calibrated.",
+      orgatexUnavailable:
+        "The OrgaTEX system cannot be reached. The weighing goes on and the write-back waits.",
+      writebackPending:
+        "The batch is weighed, but the write-back to OrgaTEX is waiting. It can be sent again.",
+      printerUnavailable:
+        "The ticket did not print. The batch stays weighed and the ticket can be printed again.",
+      scannerUnavailable:
+        "The badge reader is not working. Type the badge number instead.",
+      recipeUnavailable:
+        "The recipe could not be loaded, so there is nothing to weigh. Try again.",
+      stationUnavailable:
+        "The station could not complete this. Try again in a moment.",
+    },
+
+    /**
+     * The severity words.
+     *
+     * They are what makes the state readable **without** the colour: a banner that is only red is a
+     * banner an operator who cannot tell red from amber cannot read.
+     */
+    severity: {
+      blocking: "Blocked",
+      advisory: "Degraded",
+      pending: "Pending",
+    },
+
+    /**
+     * The degraded panel: the "what you can still do" half of every degraded state.
+     */
+    degraded: {
+      /** The panel's heading. */
+      title: "What still works",
+      /** The line that introduces what is still possible. */
+      working: "You can still:",
+      /** The line that introduces what is not possible. */
+      notWorking: "You cannot:",
+      /** The words for the parts of the station the panel names. */
+      parts: {
+        weighing: "weigh",
+        queue: "work through the batch queue",
+        scanner: "scan labels",
+        printer: "print tickets",
+        orgatex: "write back to OrgaTEX",
+      },
+    },
+
+    /** The key that tries the failed thing again. */
+    retry: "Retry",
+    /** What is shown while the retry is in flight. */
+    retrying: "Retrying...",
+    /** The heading of the panel that blocks a confirmation. */
+    confirmationBlocked: "This weighing cannot be confirmed yet",
+    /**
+     * The fallback for a failure the station has no specific message for.
+     *
+     * A `500` and an unrecognised code land here, because the UI does not know what went wrong: the
+     * API's error handler deliberately keeps the internal detail in the log.
+     */
+    stationFailed: "The station could not complete this.",
     /**
      * The message a failed call carries.
      *
