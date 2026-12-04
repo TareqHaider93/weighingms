@@ -10,6 +10,8 @@ import { createAuthRouter } from "./auth/auth-routes";
 import type { AuthService } from "./auth/auth-service";
 import { createBatchQueueRouter } from "./batches/batch-queue-routes";
 import type { BatchQueueService } from "./batches/batch-queue-service";
+import { createBatchSelectionRouter } from "./batches/batch-selection-routes";
+import type { BatchSelectionService } from "./batches/batch-selection";
 import { createContainerRouter } from "./containers/container-routes";
 import type { ContainerService } from "./containers/container-service";
 import { createConfigurationRouter } from "./configuration/configuration-routes";
@@ -41,6 +43,8 @@ export interface AppDependencies {
   configuration?: ConfigurationService;
   /** When given together with `auth`, the signed-in `/batches` queue route is mounted. */
   batches?: BatchQueueService;
+  /** When given together with `auth`, the signed-in `/batches` selection routes are mounted. */
+  batchSelection?: BatchSelectionService;
   /** When given together with `auth`, the signed-in `/writeback` routes are mounted. */
   writeback?: WritebackService;
   /** When given together with `auth`, the signed-in `/scales` routes are mounted. */
@@ -63,6 +67,7 @@ export function createApp({
   containers,
   configuration,
   batches,
+  batchSelection,
   writeback,
   scales,
   scanner,
@@ -108,6 +113,12 @@ export function createApp({
 
   if (auth && batches) {
     app.use("/batches", createBatchQueueRouter(batches, auth));
+  }
+
+  // The selection routes sit beside the queue, under the same path: the queue lists the work and the selection
+  // picks one of the rows it listed.
+  if (auth && batchSelection) {
+    app.use("/batches", createBatchSelectionRouter(batchSelection, auth));
   }
 
   if (auth && writeback) {
