@@ -1,1 +1,1 @@
-main version of the note
+MAIN owns this note
