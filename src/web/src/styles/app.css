@@ -1859,13 +1859,13 @@ input:focus-visible {
   min-width: 132px;
 }
 
-.key-fn {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  opacity: 0.72;
-}
-
+/*
+ * The key's own label.
+ *
+ * The function-key label (`.key-fn`) is **not** restyled here: the station's own rule already
+ * styles it, and a second rule for the same selector would quietly change the label of every key
+ * on the screen — the completion screen's keys included.
+ */
 .key-label {
   font-size: 15px;
 }
