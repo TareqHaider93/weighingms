@@ -64,7 +64,11 @@ export function parseCalibrationRequest(body: unknown): {
   if (!PLAIN_DATE.test(calibrationDueDate)) {
     throw invalid("The calibration due date must be given as YYYY-MM-DD");
   }
-  if (Number.isNaN(Date.parse(`${calibrationDueDate}T00:00:00.000Z`))) {
+
+  // A date like 31 February is read as a real day by the date parser, which rolls it over into the
+  // next month. The date is only accepted when it survives the round trip unchanged.
+  const parsed = Date.parse(`${calibrationDueDate}T00:00:00.000Z`);
+  if (new Date(parsed).toISOString().slice(0, 10) !== calibrationDueDate) {
     throw invalid("The calibration due date is not a date");
   }
 

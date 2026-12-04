@@ -63,4 +63,10 @@ describe("parseCalibrationRequest", () => {
       }),
     ).toThrow();
   });
+
+  it("refuses a due date that looks like a date but is not one", () => {
+    expect(() =>
+      parseCalibrationRequest({ calibrationDueDate: "2026-02-31" }),
+    ).toThrow();
+  });
 });
