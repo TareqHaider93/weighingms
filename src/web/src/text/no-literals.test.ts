@@ -216,6 +216,10 @@ const ALLOWED_STRINGS = new Set<string>([
   ".",
   'The text table has no key "${path}"',
   'The text table has no text at "${path}"',
+  // The queue screen's own wiring failure. It is thrown when the screen is given neither a client
+  // of its own nor one from the app, which is a mistake in the route table and not a state the
+  // operator can reach.
+  "The batch queue screen has no API client",
   // The roles and the fields the API sends and the UI reads.
   "OPERATOR",
   "SUPERVISOR",
