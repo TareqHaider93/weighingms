@@ -352,6 +352,44 @@ After running the command, verify the changes were applied correctly:
 **Re-running is safe.** If the bolt is already complete, the script says so and exits 0 without writing
 anything.
 
+### 10b. Sync the Branch with Main, Then Push
+
+**Bolts may run in parallel, but they must land on main in sequence.** Before the branch is pushed,
+it has to contain main — otherwise the pull request conflicts with whatever landed in the meantime,
+and the conflict lands on the reviewer.
+
+Run the sync script from the main checkout:
+
+```bash
+bash .specsmd/aidlc/scripts/sync-bolt-branch.sh {bolt-id}
+```
+
+It does the whole sequence: fetch `origin`, merge `origin/main` into the branch, resolve the
+conflicts, check that the branch's own files survived, and push.
+
+**What it resolves, and what it refuses to resolve:**
+
+- A conflict where **both sides hold the same content** is resolved in main's favour. The branch's
+  commits are already in main by patch-id (they were squash-merged), so main's version is the same
+  work plus whatever landed since.
+- A conflict where **the two sides differ** is refused and left for a human. Taking either side
+  would silently discard the other's version. The script exits with code 2 and prints the files.
+- A file **main does not have at all** is the branch's own work and is never discarded. The script
+  verifies this after the merge and fails if anything went missing.
+
+**Never force-push.** If the push is rejected, another bolt moved main while this one was syncing.
+Re-run the script; it will merge the new main and push again. A force-push would discard work.
+
+**Then open the pull request** from the pushed branch — one PR per bolt, describing the bolt, its
+stories and its acceptance criteria. **Do not merge without the user's approval.**
+
+**Verify the script completed successfully:**
+
+- [ ] The output says `Pushed. The branch is now in sequence with main.`
+- [ ] `Branch vs main:` lists only the files this bolt owns
+- [ ] The branch is not behind `origin/main`
+- [ ] The push was a fast-forward (no force)
+
 ---
 
 ## Update Construction Log
@@ -468,7 +506,8 @@ If construction log doesn't exist, create it using template:
   □ "{bolt-id} completed" entry added
 
 □ Pull request opened (one per bolt):
-  □ Branch bolt/{bolt-id} pushed
+  □ Branch bolt/{bolt-id} synced with origin/main (Step 10b)
+  □ Branch bolt/{bolt-id} pushed (fast-forward, no force)
   □ PR describes the bolt, its stories and its acceptance criteria
   □ NOT merged without the user's approval
 ```
