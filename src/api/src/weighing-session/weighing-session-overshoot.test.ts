@@ -51,6 +51,10 @@ function component(
         tareMg: 214_000,
       },
     },
+    // The component is still ACTIVE, so it has no weighing record behind it and no supervisor
+    // authorisation (bolt 026 added both fields to the component document).
+    recordId: null,
+    override: null,
     ...overrides,
   };
 }

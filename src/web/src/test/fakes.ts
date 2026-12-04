@@ -96,7 +96,14 @@ export interface FakeRoute {
   /** The status the answer carries. */
   readonly status?: number;
   /** The error the answer carries, when it is a failure. */
-  readonly error?: { readonly code: string; readonly message: string };
+  readonly error?: {
+    readonly code: string;
+    readonly message: string;
+    /** The details the error carries. The API's refusal puts its reason here. */
+    readonly details?: Record<string, unknown>;
+    /** Whether the station could not be reached at all. */
+    readonly isUnreachable?: boolean;
+  };
 }
 
 /** The fake API client, and the calls it was asked to make. */
@@ -165,8 +172,18 @@ function answerFor<T>(
     throw new Error(`The test did not stub ${method} ${path}`);
   }
   if (route.error !== undefined) {
+    // The error is a **real** `ApiError`, with the same fields the production client sets. A test
+    // that threw a plain `Error` with a `code` property would pass while the production code path
+    // failed, because the flow checks `error instanceof ApiError` and reads `details` and
+    // `isUnreachable`.
     throw new ApiError(route.error.code, route.error.message, {
       status: route.status ?? 400,
+      ...(route.error.details === undefined
+        ? {}
+        : { details: route.error.details }),
+      ...(route.error.isUnreachable === undefined
+        ? {}
+        : { isUnreachable: route.error.isUnreachable }),
     });
   }
   return route.body as T;

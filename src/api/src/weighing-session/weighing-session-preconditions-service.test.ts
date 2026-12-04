@@ -18,6 +18,7 @@ import type {
 import type { ConfirmationGate } from "../scales/confirmation-gate";
 import type { ScaleService } from "../scales/scale-service";
 
+import { InMemoryWeighingRecordRepository } from "./testing/in-memory-weighing-record-repository";
 import { InMemoryWeighingSessionRepository } from "./testing/in-memory-weighing-session-repository";
 import {
   createWeighingSessionService,
@@ -220,6 +221,9 @@ function harness(
 
   const dependencies = {
     sessions,
+    // The station always has a record store: a confirmation writes the weighing record before
+    // the component is reported as weighed (bolt 023).
+    records: new InMemoryWeighingRecordRepository(),
     orgatex,
     orgatexWrite,
     queue,

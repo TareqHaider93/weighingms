@@ -3,14 +3,14 @@ id: 024-weighing-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: complete
 stories:
   - 008-supervisor-override
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T09:30:00Z
+completed: 2026-12-04T12:45:00Z
 current_stage: null
-stages_completed: []
+stages_completed: [model, design, implement, test]
 
 requires_bolts: [004-operator-and-audit, 022-weighing-session]
 enables_bolts: [029-weighingms-weighing-station-ui, 032-supervision-and-reports]

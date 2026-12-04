@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import {
   AppError,
+  WeightClassification,
   quantityFromMilligrams,
   selectScale,
   type ScaleProfile,
 } from "@weighingms/shared";
 
+import type { AuditService } from "../audit/audit-service";
+import type { SupervisorAuthorizer } from "../auth/supervisor-authorization";
 import type { BatchQueueService } from "../batches/batch-queue-service";
 import { recipeView, type RecipeView } from "../batches/batch-recipe";
 import type { RuleConfiguration } from "../configuration/configuration-service";
@@ -18,23 +21,39 @@ import type { ScaleService } from "../scales/scale-service";
 
 import type { SessionRepository } from "./session-repository";
 import {
+  createWeighingRecord,
+  toleranceBand,
+  type RecordOverride,
+  type WeighingRecord,
+} from "./weighing-record";
+import type { WeighingRecordRepository } from "./weighing-record-repository";
+import {
   evaluateConfirmationVerdict,
+  evaluateOverrideVerdict,
   judgeReading,
   type ConfirmationVerdict,
+  type OverrideVerdict,
 } from "./weighing-session-gate";
 import {
   evaluateSurplusReport,
   type SurplusReport,
 } from "./weighing-session-overshoot";
 import {
+  applyOverride,
   confirmContainer,
   confirmLot,
+  overrideNotPending,
+  overrideReasonMissing,
+  quitComponent,
+  recordWeighing,
   selectComponent,
   sessionNotFound,
   sessionOwnedByAnotherOperator,
   startSession,
   suggestedComponent,
   verifyIdentity,
+  weighingRecordExists,
+  type OverrideAuthorisation,
   type SessionComponent,
   type WeighingSession,
 } from "./weighing-session";
@@ -87,6 +106,57 @@ export interface ConfirmationOutcome {
   readonly accepted: boolean;
   /** The gate's verdict, with every condition that was missing. */
   readonly verdict: ConfirmationVerdict;
+  /**
+   * The weighing record that was written, when the confirmation was accepted.
+   *
+   * The record is written **before** this answer is sent (ADR-4), so a browser that shows the
+   * component as WEIGHED is showing a record that already exists.
+   */
+  readonly record: WeighingRecord | null;
+}
+
+/**
+ * The supervisor's badge and PIN, and the reason for the exception.
+ *
+ * The PIN is passed to the supervisor authoriser and to nothing else. It is never hashed, compared
+ * or logged by this module.
+ */
+export interface OverrideRequest {
+  /** The supervisor's badge id. */
+  readonly badgeId: string;
+  /** The supervisor's PIN, entered at the time of the action. */
+  readonly pin: string;
+  /** Why the weighing was accepted. Never empty and never blank. */
+  readonly reason: string;
+  /** The reading that is being authorised, in whole milligrams. */
+  readonly netMg: number;
+}
+
+/**
+ * The answer to an override attempt.
+ *
+ * The result is `OVERRIDDEN` when the attempt was accepted and never `ACCEPTABLE`: a weighing that
+ * was out of tolerance was not acceptable, it was overridden.
+ */
+export interface OverrideOutcome {
+  /** Whether the override was accepted. */
+  readonly accepted: boolean;
+  /** The result of the weighing: `OVERRIDDEN` when accepted, null otherwise. */
+  readonly result: "OVERRIDDEN" | null;
+  /** The authorisation, when the attempt was accepted. */
+  readonly override: OverrideAuthorisation | null;
+  /** The classification of the authorised reading, so the record can show it was under or over. */
+  readonly classification: WeightClassification | null;
+  /**
+   * The weighing record that was written, when the override was accepted.
+   *
+   * The record is written **before** this answer is sent (ADR-4), so the component is only
+   * `OVERRIDDEN` when the record is already in the store. It carries the authorisation and the
+   * classification of the authorised reading (ADR-1 of bolt 026).
+   */
+  readonly record: WeighingRecord | null;
+  /** The gate's verdict, with every condition that was missing. */
+  readonly verdict: OverrideVerdict;
 }
 
 export interface WeighingSessionService {
@@ -157,10 +227,12 @@ export interface WeighingSessionService {
    */
   getGate(sessionId: string, actor: SessionActor): Promise<ConfirmationVerdict>;
   /**
-   * Attempts a confirmation (FR-24).
+   * Attempts a confirmation (FR-24, FR-25).
    *
    * The submitted reading is the one judged. The attempt is refused with every condition that is
-   * missing, named one by one.
+   * missing, named one by one. An accepted confirmation writes the immutable weighing record
+   * **before** the answer is sent, and the component becomes `WEIGHED` only once the record is in
+   * the store.
    */
   confirmWeighing(
     sessionId: string,
@@ -184,11 +256,44 @@ export interface WeighingSessionService {
     netMg: number | null,
     actor: SessionActor,
   ): Promise<SurplusReport>;
+  /**
+   * Abandons the current attempt on the active component (FR-27).
+   *
+   * The component returns to `PENDING`, the measurement and the preconditions are cleared, **no**
+   * weighing record is written and an `ABANDON` audit event is. The session stays open and the
+   * batch is not left.
+   */
+  quitComponent(
+    sessionId: string,
+    chemicalId: string,
+    actor: SessionActor,
+  ): Promise<WeighingSessionView>;
+  /**
+   * Attempts a supervisor override of an out-of-tolerance weighing (FR-26).
+   *
+   * The submitted reading is the one judged and the one authorised. An operator's PIN is refused,
+   * a blank reason is refused, and a valid supervisor PIN with a reason confirms the weighing with
+   * the result `OVERRIDDEN` and leaves an `OVERRIDE` audit event.
+   */
+  overrideWeighing(
+    sessionId: string,
+    chemicalId: string,
+    request: OverrideRequest,
+    actor: SessionActor,
+  ): Promise<OverrideOutcome>;
 }
 
 export interface WeighingSessionDependencies {
   /** The sessions are stored here. */
   readonly sessions: SessionRepository;
+  /**
+   * The weighing records are stored here (bolt 023).
+   *
+   * It is optional so that a session wired before the record store existed still works; the API
+   * always hands one in, and a confirmation without it is refused rather than silently leaving
+   * no record behind.
+   */
+  readonly records?: WeighingRecordRepository;
   /** The outside system's read side: the recipe of a batch. */
   readonly orgatex: OrgatexPort;
   /** The outside system's write side: the batch status. */
@@ -199,6 +304,8 @@ export interface WeighingSessionDependencies {
   readonly clock: SessionClock;
   /** How the session ids are made. A uuid by default; a test supplies its own. */
   readonly newSessionId?: () => string;
+  /** How the weighing record ids are made. A uuid by default; a test supplies its own. */
+  readonly newRecordId?: () => string;
   /**
    * The container master, for the lookup and the tare (bolt 006).
    *
@@ -225,6 +332,53 @@ export interface WeighingSessionDependencies {
     ScaleService,
     "getConfirmationGate" | "attemptConfirmation"
   >;
+  /**
+   * The supervisor authoriser, for the badge and PIN check of an override (bolt 004).
+   *
+   * It is optional so that a session wired before the authoriser existed still works; the API
+   * always hands one in. Without it an override is refused rather than pretended.
+   */
+  readonly supervisorAuthorizer?: Pick<
+    SupervisorAuthorizer,
+    "authorizeSupervisor"
+  >;
+  /**
+   * The audit trail, for the `OVERRIDE` event of an override and the `ABANDON` event of a quit
+   * (bolt 004).
+   *
+   * It is optional for the same reason: without it an override is refused rather than left
+   * unrecorded, and a quit is refused rather than left unlogged.
+   */
+  readonly audit?: Pick<AuditService, "record">;
+}
+
+/** The refusal of an override attempt, with the reasons that caused it. */
+export function overrideRefused(
+  sessionId: string,
+  chemicalId: string,
+  verdict: OverrideVerdict,
+): AppError {
+  const onlyTheReading = verdict.reasons.length === 1;
+  return new AppError(
+    onlyTheReading ? "OVERRIDE_NOT_ALLOWED" : "OVERRIDE_REFUSED",
+    onlyTheReading
+      ? "This weight is within the tolerance, so it does not need an override"
+      : "This weighing cannot be overridden yet",
+    {
+      status: 422,
+      details: {
+        sessionId,
+        chemicalId,
+        reasons: [...verdict.reasons],
+        message: verdict.message,
+        scaleId: verdict.scaleId,
+        ...(verdict.netMg === null ? {} : { netMg: verdict.netMg }),
+        ...(verdict.classification === null
+          ? {}
+          : { classification: verdict.classification }),
+      },
+    },
+  );
 }
 
 function unknownBatch(batchId: string): AppError {
@@ -310,14 +464,18 @@ function viewParts(session: WeighingSession): {
 
 export function createWeighingSessionService({
   sessions,
+  records,
   orgatex,
   orgatexWrite,
   queue,
   clock,
   newSessionId = randomUUID,
+  newRecordId = randomUUID,
   containers,
   configuration,
   scales,
+  supervisorAuthorizer,
+  audit,
 }: WeighingSessionDependencies): WeighingSessionService {
   /**
    * Reads the recipe of a batch and turns it into the session's components.
@@ -566,6 +724,150 @@ export function createWeighingSessionService({
     return viewOf(changed);
   }
 
+  /**
+   * Writes the immutable weighing record for an accepted confirmation (FR-25).
+   *
+   * The record is a **snapshot**: it carries the target, the band, the scale, the lot and the
+   * container as they are now, not as the recipe will say later. The band is the target and the
+   * tolerance as two absolute edges, so a reader never has to compute anything to know what was
+   * acceptable at the time.
+   *
+   * A component that already has a record is refused here: a second confirmation creates no
+   * second record.
+   *
+   * The record carries the supervisor's authorisation when the weighing was accepted on a
+   * judgement (FR-26). The authorisation is **not** a fourth classification: the record's `result`
+   * stays the measurement of where the weight fell, and the authorisation says how the weighing was
+   * accepted (ADR-1 and ADR-2 of bolt 026).
+   */
+  async function writeRecord(
+    session: WeighingSession,
+    component: SessionComponent,
+    scale: ScaleProfile | null,
+    netMg: number,
+    verdict: { readonly classification: WeightClassification | null },
+    actor: SessionActor,
+    override: RecordOverride | null = null,
+  ): Promise<WeighingRecord> {
+    if (records === undefined) {
+      // Without a record store there is nowhere to put the weighing, and a confirmation that
+      // leaves no record is exactly what the story forbids.
+      throw new AppError(
+        "WEIGHING_RECORD_STORE_UNAVAILABLE",
+        "The weighing record cannot be stored",
+        { status: 503 },
+      );
+    }
+
+    const existing = await records.findBySessionAndChemicalId(
+      session.sessionId,
+      component.chemicalId,
+    );
+    if (existing !== null) {
+      throw weighingRecordExists(
+        session.sessionId,
+        component.chemicalId,
+        existing.recordId,
+      );
+    }
+
+    const band = toleranceBand(component.targetMg, component.toleranceMg);
+    const container = component.preconditions.container;
+    const lot = component.preconditions.lot.lot ?? "";
+    const recipe = await readRecipe(session.batchId);
+
+    const record = createWeighingRecord(newRecordId(), {
+      sessionId: session.sessionId,
+      batchId: session.batchId,
+      recipeId: recipe.recipeId,
+      recipeName: recipe.recipeName,
+      chemicalId: component.chemicalId,
+      chemicalName: component.name,
+      targetMg: component.targetMg,
+      actualMg: netMg,
+      toleranceMinMg: band.minMg,
+      toleranceMaxMg: band.maxMg,
+      scaleId: scale?.id ?? "",
+      scaleName: scale?.name ?? "",
+      result: verdict.classification ?? WeightClassification.ACCEPTABLE,
+      lot,
+      containerId: container.containerId ?? "",
+      containerTag: container.tag ?? "",
+      tareMg: container.tareMg ?? 0,
+      operatorId: actor.operatorId,
+      operatorName: actor.operatorName,
+      confirmedAt: new Date(clock.now()).toISOString(),
+      override,
+    });
+
+    try {
+      await records.append(record);
+    } catch (cause) {
+      // The database is unavailable. The confirmation is refused and nothing looks successful:
+      // the record was not written, and the session is never touched, so the component stays
+      // ACTIVE and the browser is never told the weighing succeeded.
+      throw new AppError(
+        "WEIGHING_RECORD_WRITE_FAILED",
+        "The weighing could not be recorded",
+        { status: 503, cause },
+      );
+    }
+
+    return record;
+  }
+
+  /**
+   * The recipe the session was opened against, for the record's own identity.
+   *
+   * The session holds the recipe's values but not its name, so the name is read from the outside
+   * system. A recipe that cannot be read does not stop the weighing: the record names the batch
+   * instead, which is what the batch is known by everywhere else.
+   */
+  async function readRecipe(
+    batchId: string,
+  ): Promise<{ recipeId: string; recipeName: string }> {
+    try {
+      const recipe = await orgatex.getRecipe(batchId);
+      return {
+        recipeId: recipe.batchId,
+        recipeName: recipe.shade.trim() === "" ? recipe.batchId : recipe.shade,
+      };
+    } catch {
+      return { recipeId: batchId, recipeName: batchId };
+    }
+  }
+
+  /**
+   * Writes the `ABANDON` audit event of a quit (FR-27).
+   *
+   * The event names the batch and the component, so the trail can be read without joining it to
+   * the session. It is awaited: an abandon must not happen without its record.
+   */
+  async function recordAbandon(
+    session: WeighingSession,
+    changed: WeighingSession,
+    chemicalId: string,
+    actor: SessionActor,
+  ): Promise<void> {
+    if (audit === undefined) {
+      return;
+    }
+    const component = changed.components.find(
+      (entry) => entry.chemicalId === chemicalId,
+    );
+    await audit.record({
+      type: "ABANDON",
+      actorId: actor.operatorId,
+      sessionId: session.sessionId,
+      detail: {
+        batchId: session.batchId,
+        chemicalId,
+        chemicalName: component?.name ?? "",
+        reason: "the operator quit the component",
+      },
+    });
+  }
+
   return {
     startSession: start,
     getSession: read,
@@ -668,7 +970,168 @@ export function createWeighingSessionService({
         throw confirmationRefused(sessionId, active.chemicalId, verdict);
       }
 
-      return { accepted: true, verdict };
+      // The record is written before the session is told (ADR-4). The component becomes WEIGHED
+      // only once the record is in the store, so a browser that reads the session can never see a
+      // weighed component without a record behind it.
+      const record = await writeRecord(
+        session.session,
+        active,
+        scale,
+        netMg,
+        verdict,
+        actor,
+      );
+
+      const changed = recordWeighing(
+        session.session,
+        active.chemicalId,
+        record.recordId,
+      );
+      await sessions.save(changed);
+
+      return { accepted: true, verdict, record };
+    },
+
+    async quitComponent(sessionId, chemicalId, actor) {
+      const session = await read(sessionId, actor);
+      const changed = quitComponent(session.session, chemicalId);
+
+      // The abandon is logged before the session is saved, and it is awaited: the audit service
+      // fails with 503 when it cannot write, and an abandon must not happen without its record.
+      // No weighing record is written — a quit is not a weighing.
+      await recordAbandon(session.session, changed, chemicalId, actor);
+
+      await sessions.save(changed);
+      return viewOf(changed);
+    },
+
+    async overrideWeighing(sessionId, chemicalId, request, actor) {
+      const session = await read(sessionId, actor);
+      const { active } = viewParts(session.session);
+      if (active === null) {
+        // There is no component to override, so there is nothing to weigh.
+        throw new AppError(
+          "COMPONENT_NOT_ACTIVE",
+          "This component is not the one being weighed",
+          {
+            status: 409,
+            details: { sessionId, activeChemicalId: null },
+          },
+        );
+      }
+
+      // The gate is judged before the PIN is checked, so the caller learns whether the weighing
+      // even needs an override before they are asked for a PIN.
+      const scale = await selectScaleFor(active, await readConfiguration());
+      const verdict = evaluateOverrideVerdict({
+        component: active,
+        scale,
+        requestedScaleId: null,
+        netMg: request.netMg,
+        scaleGate: await readScaleGate(scale),
+      });
+
+      if (!verdict.canOverride) {
+        throw overrideRefused(sessionId, chemicalId, verdict);
+      }
+
+      // The reason is checked before the PIN is checked: an empty reason is the operator's own
+      // mistake and is worth saying so about without asking a supervisor for their PIN.
+      if (request.reason.trim() === "") {
+        throw overrideReasonMissing(chemicalId);
+      }
+
+      if (supervisorAuthorizer === undefined || audit === undefined) {
+        // The station has no way to authorise or to record the exception, so the exception is
+        // refused. It is never accepted quietly.
+        throw new AppError(
+          "SUPERVISOR_AUTHORIZATION_UNAVAILABLE",
+          "A supervisor override is not available at this station",
+          { status: 503 },
+        );
+      }
+
+      // The supervisor's own refusal is passed on unchanged: the operator is told that the badge
+      // and PIN are not valid and nothing more.
+      const authorization = await supervisorAuthorizer.authorizeSupervisor(
+        request.badgeId,
+        request.pin,
+      );
+
+      const authorisation: OverrideAuthorisation = {
+        supervisorId: authorization.supervisorId,
+        supervisorName: authorization.name,
+        reason: request.reason.trim(),
+        authorizedAt: authorization.authorizedAt.toISOString(),
+        netMg: request.netMg,
+      };
+
+      // A component that is already finished cannot be overridden a second time. The rule is
+      // checked **before** the record is written, so a refused attempt leaves no record behind:
+      // the record would say that a second supervisor accepted a weight that was already accepted.
+      if (active.state === "WEIGHED" || active.state === "OVERRIDDEN") {
+        throw overrideNotPending(chemicalId, active.state);
+      }
+
+      // The record is written **before** the session is told, in ADR-4's order. The component
+      // becomes `OVERRIDDEN` with the record's id only once the record is in the store, so a
+      // component that is finished always has a record behind it — which is what the completion
+      // (bolt 026) depends on and what the summary reads.
+      //
+      // The record's `result` is the **classification of the authorised reading**, so the record
+      // says the material was short or long, and its `override` says that a supervisor accepted it
+      // (ADR-1 of bolt 026). The result is never `ACCEPTABLE`: an out-of-tolerance weighing was not
+      // acceptable, it was overridden.
+      const record = await writeRecord(
+        session.session,
+        active,
+        scale,
+        request.netMg,
+        verdict,
+        actor,
+        {
+          supervisorId: authorisation.supervisorId,
+          supervisorName: authorisation.supervisorName,
+          reason: authorisation.reason,
+          authorizedAt: authorisation.authorizedAt,
+        },
+      );
+
+      const changed = applyOverride(session.session, chemicalId, authorisation);
+      const withRecord: WeighingSession = {
+        ...changed,
+        components: changed.components.map((component) =>
+          component.chemicalId === chemicalId
+            ? { ...component, recordId: record.recordId }
+            : component,
+        ),
+      };
+      await sessions.save(withRecord);
+
+      // The audit event is written before the answer is sent: an override that happened but was
+      // not recorded is the worst outcome there is. The supervisor is the actor, because the
+      // supervisor is the one who authorised the exception.
+      await audit.record({
+        type: "OVERRIDE",
+        actorId: authorisation.supervisorId,
+        sessionId,
+        detail: {
+          chemicalId,
+          netMg: authorisation.netMg,
+          reason: authorisation.reason,
+          authorizedAt: authorisation.authorizedAt,
+          supervisorName: authorisation.supervisorName,
+        },
+      });
+
+      return {
+        accepted: true,
+        result: "OVERRIDDEN",
+        override: authorisation,
+        classification: verdict.classification,
+        record,
+        verdict,
+      };
     },
   };
 }

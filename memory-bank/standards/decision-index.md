@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-04T12:05:00Z
-total_decisions: 4
+last_updated: 2026-12-04T18:10:00Z
+total_decisions: 7
 ---
 
 # Decision Index
@@ -21,15 +21,25 @@ Use this to find relevant prior decisions when working on related features.
 <!-- Entries are appended below in reverse chronological order (newest first) -->
 <!-- Format for each entry:
 
-### ADR-{n}: {title}
-- **Status**: {proposed|accepted|deprecated|superseded}
-- **Date**: {YYYY-MM-DD}
-- **Bolt**: {bolt-id} ({unit-name})
-- **Path**: `bolts/{bolt-id}/adr-{n}-{slug}.md`
-- **Summary**: {First sentence from Context}. {First sentence from Decision}.
-- **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
+-->
 
 -->
+
+### ADR-2 (bolt 026): The result vocabulary of an overridden record is the measurement, not the decision
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 026-weighing-session (weighing-session)
+- **Path**: `bolts/026-weighing-session/adr-2-the-result-vocabulary-of-an-overridden-record.md`
+- **Summary**: ADR-4 of bolt 023 said in its "Next bolts" section that the override writes a record "with a result of `OVERRIDDEN`", which cannot be true of the shared kernel's three-valued `WeightClassification`. ADR-4's **order** — record first, session second, answer third — stands untouched; only the **vocabulary** is amended: an overridden weighing's record keeps a `result` that is the measurement (`UNDER` or `OVER`) and carries the decision in a separate `override` field.
+- **Read when**: Working on ADR-4 of bolt 023, the weighing record's result, the `WEIGHING_RESULTS` vocabulary, the `WeightClassification` enum, the `override` field, or any bolt that writes a record for an overridden weighing (027 resume, 030 completion screen, 032 supervision reports); read ADR-2 alongside ADR-4 — ADR-4 owns the order and ADR-2 owns the vocabulary
+
+### ADR-1 (bolt 026): The record carries the override as its own field
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 026-weighing-session (weighing-session)
+- **Path**: `bolts/026-weighing-session/adr-1-the-record-carries-the-override-as-its-own-field.md`
+- **Summary**: A supervisor-overridden weighing needs a record, because the completion summary is a read model over the stored records and ADR-4's invariant extends from `WEIGHED` to `OVERRIDDEN`. The record carries the override as its own `override` field and keeps its three-valued `WeightClassification` result, because `UNDER`/`ACCEPTABLE`/`OVER` are measurements of where the weight fell and `OVERRIDDEN` is a decision about how it was accepted.
+- **Read when**: Working on the weighing record's shape, the override's result, the `WEIGHING_RESULTS` vocabulary, the `WeightClassification` enum, the completion summary's per-component status, the "all within tolerance" rule, or any bolt that reads or writes an overridden weighing (027 resume, 030 completion screen, 032 supervision reports); the choice between a separate field and a fourth result value was put to the product and **accepted** on 2026-12-04 in favour of the separate field
 
 ### ADR-4: A percentage crosses from the configuration into the kernel at the API's edge, downwards, and never by rounding
 - **Status**: accepted
@@ -38,6 +48,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Path**: `bolts/025-weighing-session/adr-4-percentages-cross-at-the-api-edge.md`
 - **Summary**: The shared kernel works in whole percent and the station configuration works in basis points, so a configured percentage is converted once at the API's edge, downwards (basis points divided by 100), and never by rounding. A configured percentage that is not a whole number of percent is refused rather than reinterpreted, because the kernel cannot execute that rule and a silent rounding would run a different one.
 - **Read when**: Working with a configured percentage, the approaching threshold or hint, the default tolerance, or the surplus; implementing units 003 (station configuration), 006 (device integration), 009 (weighing session) or 011 (UI) that read a percentage from the configuration; adding a new configured percentage that has to reach the shared kernel
+
+### ADR-4: The record is written before the session says WEIGHED
+- **Status**: accepted (its result vocabulary is **amended by ADR-2 of bolt 026**; its order is not)
+- **Date**: 2026-12-04
+- **Bolt**: 023-weighing-session (weighing-session)
+- **Path**: `bolts/023-weighing-session/adr-4-the-record-is-written-before-the-session-says-weighed.md`
+- **Summary**: A confirmation writes the immutable weighing record first and the session's `WEIGHED` state second, in two writes rather than one transaction, so a `WEIGHED` component always has a record behind it and a failed write leaves nothing that looks successful. A crash between the two writes leaves an orphan record, which the duplicate check turns into a clear refusal on the next confirmation.
+- **Read when**: Working on the weighing record, the confirmation path, the persist-before-report order, the component's `WEIGHED` state, the record's immutability or the protected-model guard; any bolt that writes a record and then updates the session (024 override, 026 completion) or that reads a component's weighed state — read **ADR-2 of bolt 026** with it, which amends the vocabulary of an overridden record's `result`
 
 ### ADR-3: The preconditions belong to the attempt, not to the component
 - **Status**: accepted
