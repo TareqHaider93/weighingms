@@ -27,3 +27,13 @@
 | memory-bank\intents\001-weighingms-weighing-station\requirements.md | construction | units-defined | Intent has 12 units (4/12 complete) |
 
 ---
+
+## 2026-12-04T06:55:02.730Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\005-orgatex-integration\unit-brief.md | stories-defined | complete | Unit has 2 bolts (2/2 complete) |
+
+---
