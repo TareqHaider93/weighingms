@@ -891,6 +891,128 @@ export function quitComponent(
 }
 
 /**
+ * A session with nothing in progress to resume.
+ *
+ * The batch is open and no component is being weighed: there is no interrupted attempt to
+ * restart, so there is nothing to resume. It is a 409 rather than a 404 because the session is
+ * there and the operator's business is not being disclosed — only the state of the work is.
+ */
+export function noAttemptToResume(
+  sessionId: string,
+  activeChemicalId: string | null,
+): AppError {
+  return new AppError(
+    "NO_ATTEMPT_TO_RESUME",
+    "There is no interrupted weighing to resume",
+    { status: 409, details: { sessionId, activeChemicalId } },
+  );
+}
+
+/**
+ * A handover to an operator with no name or no id.
+ *
+ * A session always has an owner. A handover that left the session without one would be a session
+ * nobody can be held to.
+ */
+export function handoverOwnerMissing(): AppError {
+  return new AppError(
+    "HANDOVER_OWNER_MISSING",
+    "A handover needs a signed-in operator",
+    { status: 401 },
+  );
+}
+
+/**
+ * Resumes an interrupted session (FR-44).
+ *
+ * The resume is, in the domain, a **quit of the interrupted attempt followed by a re-selection of
+ * the same component** (ADR-5). The interrupted attempt ends with the browser, so its evidence
+ * goes with it:
+ *
+ * - the live measurement is cleared, because an interrupted weighing's weight is not a fact — the
+ *   bag may have been moved and the scale may have been re-zeroed;
+ * - the component's preconditions are cleared, because ADR-3 says they belong to the attempt, and
+ *   the closed browser ended the attempt exactly as a quit ends it;
+ * - the component's override is cleared, because a supervisor's authorisation is about one weight
+ *   of one chemical.
+ *
+ * What **survives** is the component's identity — which chemical it is — and every other
+ * component's state. The component is left `ACTIVE`, so the operator is put back on the chemical
+ * they were working on rather than on the queue's suggestion (ADR-5).
+ *
+ * **No weighing record is written.** A record is a fact about a completed weighing, and an
+ * interrupted attempt is not one.
+ *
+ * A session with no component in progress has nothing to resume and is refused.
+ *
+ * A session whose active component is already finished is refused the same way: the browser was
+ * closed after the last weighing was confirmed, so there is no interrupted attempt to restart —
+ * only work that is already done. The refusal is `NO_ATTEMPT_TO_RESUME` rather than
+ * `COMPONENT_ALREADY_WEIGHED`, because the question here is "is there an attempt to resume?", not
+ * "may this component be weighed a second time?".
+ */
+export function resume(session: WeighingSession): WeighingSession {
+  const chemicalId = session.activeChemicalId;
+  if (chemicalId === null) {
+    throw noAttemptToResume(session.sessionId, null);
+  }
+  const chosen = session.components.find(
+    (component) => component.chemicalId === chemicalId,
+  );
+  if (chosen === undefined) {
+    throw noAttemptToResume(session.sessionId, chemicalId);
+  }
+  if (chosen.state === "WEIGHED" || chosen.state === "OVERRIDDEN") {
+    // A finished component is not an interrupted attempt: it was weighed, and nothing about it is
+    // pending any more. There is nothing to restart.
+    throw noAttemptToResume(session.sessionId, chemicalId);
+  }
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? {
+            ...component,
+            state: "ACTIVE",
+            preconditions: unmetPreconditions(),
+            recordId: null,
+            override: null,
+          }
+        : component,
+    ),
+    // The measurement belonged to the interrupted attempt. It is cleared rather than carried over:
+    // a reading is only ever about the chemical it was taken for, and an interrupted reading was
+    // never about anything.
+    measurement: null,
+  };
+}
+
+/**
+ * Hands the session over to another operator.
+ *
+ * The handover changes who holds the session. It touches **nothing else**: the components, their
+ * states and their records are exactly as they were, because a change of operator is not a change
+ * of what has been weighed.
+ *
+ * The session's owner is the operator working on it **now**. The previous holder is recorded in the
+ * audit trail, not here: the session has one owner, and the trail keeps the history.
+ */
+export function handOver(
+  session: WeighingSession,
+  owner: SessionOwner,
+): WeighingSession {
+  if (owner.operatorId.trim() === "") {
+    throw handoverOwnerMissing();
+  }
+  return {
+    ...session,
+    operatorId: owner.operatorId,
+    operatorName: owner.operatorName,
+  };
+}
+
+/**
  * Records a supervisor's authorisation of an out-of-tolerance weighing (FR-26).
  *
  * The component becomes `OVERRIDDEN` and carries the authorisation: who authorised it, why, when

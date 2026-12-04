@@ -53,10 +53,25 @@ export interface BatchQueueState {
   readonly chooseBatch: (batchId: string) => Promise<void>;
   /** Chooses a batch by the code on its card. */
   readonly chooseByCode: (code: string) => Promise<void>;
+  /**
+   * Opens a finished batch for a review.
+   *
+   * It is a read and not a selection: the batch's stored summary is opened, and nothing may be
+   * weighed from it.
+   */
+  readonly reviewBatch: (batchId: string) => void;
   /** The selection that was made, or null. */
   readonly selection: BatchSelection | null;
   /** Called when a batch has been chosen, so the app can show the weighing screen. */
   readonly onSelected: (selection: BatchSelection) => void;
+  /**
+   * Called when a finished batch is opened for a review.
+   *
+   * It is added beside the other callback and changes nothing about it: a batch that may be started
+   * is still chosen, and a batch that has already been weighed is opened for a **read** instead. The
+   * rule that says which is which is still the API's — the queue reads `selectable`, not the status.
+   */
+  readonly onReview: (batchId: string) => void;
 }
 
 /** The queue flow's dependencies. */
@@ -69,6 +84,13 @@ export interface UseBatchQueueOptions {
    * and show the weighing screen without a second call.
    */
   readonly onSelected?: (selection: BatchSelection) => void;
+  /**
+   * What to do when a finished batch is opened for a review.
+   *
+   * It is called with the batch's id, and the review is a **read**: the batch is not selected and
+   * nothing is weighed from it.
+   */
+  readonly onReview?: (batchId: string) => void;
   /** The timer the scanner is read on. */
   readonly timer?: Timer;
   /** How often the scanner is read, in milliseconds. */
@@ -149,6 +171,7 @@ async function readQueue(client: ApiClient): Promise<QueueAnswer> {
 export function useBatchQueue({
   client,
   onSelected,
+  onReview,
   timer = createRealTimer(),
   scanPollIntervalMs = BATCH_SCAN_POLL_MS,
 }: UseBatchQueueOptions): BatchQueueState {
@@ -235,6 +258,24 @@ export function useBatchQueue({
   );
 
   /**
+   * Opens a finished batch for a review.
+   *
+   * A `WEIGHED` batch is **not selectable** — the API's own eligibility rule refuses it, and it is
+   * right to refuse it, because nothing may be weighed from a finished batch. The review is
+   * therefore a **read**: the batch's stored summary is opened, and the completion view shows it
+   * without a single weighing control.
+   *
+   * No request is made here. The review screen reads the summary itself, so the queue's own reads
+   * stay exactly what they were.
+   */
+  const reviewBatch = useCallback(
+    (batchId: string): void => {
+      onReview?.(batchId);
+    },
+    [onReview],
+  );
+
+  /**
    * The first read.
    *
    * It happens when the screen opens, so the operator does not have to ask for the queue to see it.
@@ -311,7 +352,9 @@ export function useBatchQueue({
     refresh,
     chooseBatch,
     chooseByCode,
+    reviewBatch,
     selection,
     onSelected: onSelected ?? (() => undefined),
+    onReview: onReview ?? (() => undefined),
   };
 }

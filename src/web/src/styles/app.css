@@ -5,7 +5,6 @@
  * figures with tabular numerals, and the four zone colours. The page chrome around the device is
  * not built — the station is the device screen and nothing else.
  */
-
 :root {
   --hmi-bezel: #0a0d11;
   --hmi-bg: #12161c;
@@ -26,6 +25,30 @@
   --sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+
+  /*
+   * The minimum touch target.
+   *
+   * NFR-07 asks for 15 mm. The `mm` is the physical measurement the rule is about, and 15 mm is
+   * 56.69 CSS px at the specification's own reference pixel of 1/96 inch — so the pixel value below
+   * is that number rounded UP to 57 px, because a browser cannot paint a fraction of a pixel.
+   *
+   * The `max()` in the rules that use it means the guarantee is the LARGER of the two: a browser that
+   * understands `mm` gives at least 15 mm, and a browser that does not gives the same physical size
+   * through the pixel route.
+   */
+  --touch-target-min: 15mm;
+  --touch-target-px: 57px;
+
+  /*
+   * The weight readout's size.
+   *
+   * The mockup draws its live cell at 52px, and NFR-08 asks for the weight to be readable at 1.5 m.
+   * The readout is not smaller than the mockup's, and the test compares the two numbers by reading
+   * the mockup's own stylesheet.
+   */
+  --readout-live-size: 52px;
+  --readout-size: 30px;
 }
 
 * {
@@ -70,7 +93,6 @@ body {
 }
 
 /* ── Top bar (mockup element E1) ─────────────────────────────────── */
-
 .topbar {
   display: flex;
   align-items: center;
@@ -138,7 +160,6 @@ body {
 }
 
 /* ── Status strip (mockup element E15) ───────────────────────────── */
-
 .strip {
   display: flex;
   gap: 22px;
@@ -199,7 +220,6 @@ body {
 }
 
 /* ── Sign-in screen ──────────────────────────────────────────────── */
-
 .signin {
   width: min(760px, 100%);
   display: flex;
@@ -270,9 +290,30 @@ body {
   }
 }
 
+/* ── Reduced motion ──────────────────────────────────────────────── */
+
+/*
+ * Less motion.
+ *
+ * The scan beam's sweep and the fill's slide are decoration, not information, so they go. Every word
+ * and every state change stays: a banner that appears is still a banner that appears.
+ */
 @media (prefers-reduced-motion: reduce) {
   .beam::before {
     animation: none;
+  }
+
+  .fill {
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -336,12 +377,17 @@ body {
 }
 
 /* ── Keys and keypad ─────────────────────────────────────────────── */
-
 .key {
   appearance: none;
   font: inherit;
   cursor: pointer;
-  min-height: 62px;
+  /*
+   * The touch target rule.
+   *
+   * `max()` of the physical 15 mm and the 57 px that 15 mm works out to. The larger wins, so the
+   * guarantee holds whichever of the two the browser understands.
+   */
+  min-height: max(var(--touch-target-min), var(--touch-target-px));
   min-width: 150px;
   padding: 0 26px;
   border-radius: 3px;
@@ -414,7 +460,7 @@ body {
  * screen and they must be reachable with a gloved hand (NFR-07 asks for 15 mm at least).
  */
 .key-digit {
-  min-height: 78px;
+  min-height: max(78px, var(--touch-target-px));
   font-family: var(--mono);
   font-size: 30px;
   font-weight: 500;
@@ -428,7 +474,6 @@ body {
 }
 
 /* ── Batch queue screen ──────────────────────────────────────────── */
-
 .queue {
   padding: 20px 24px;
   display: flex;
@@ -499,7 +544,9 @@ body {
   font-family: var(--mono);
   cursor: pointer;
   text-align: left;
-  min-height: 44px;
+  /* The touch target rule, as on every other primary action. */
+  min-height: max(var(--touch-target-min), var(--touch-target-px));
+  min-width: max(var(--touch-target-min), var(--touch-target-px));
   display: inline-flex;
   align-items: center;
 }
@@ -565,6 +612,18 @@ body {
   color: var(--hmi-ink);
 }
 
+/*
+ * The word on a row that has already been weighed.
+ *
+ * The row is still live: it opens the batch's stored summary for a review, which weighs nothing.
+ * The word says so, because a row that carries a reason and is still live would otherwise look
+ * like a mistake.
+ */
+.queue-review {
+  font-size: 12px;
+  color: var(--steel);
+}
+
 .queue-actions {
   display: flex;
   gap: 12px;
@@ -589,10 +648,1021 @@ body {
   border: 0;
 }
 
-/* ── Focus ───────────────────────────────────────────────────────── */
+/* ── Completion screen ───────────────────────────────────────────── */
 
+.completion {
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .completion {
+    grid-template-columns: 1fr;
+  }
+}
+
+.completion-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.completion-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The summary: a panel of rows, each with a muted key on the left and a monospace value on the
+ * right, with a hairline rule between them — the mockup's own shape.
+ */
+.summary {
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hmi-line);
+  font-size: 13px;
+}
+
+.summary-row:last-child {
+  border-bottom: 0;
+}
+
+.summary-key {
+  color: var(--hmi-muted);
+}
+
+.summary-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* The answers the summary gives that are good or not good. */
+.summary-good {
+  color: var(--ok);
+}
+
+.summary-warn {
+  color: var(--warn);
+}
+
+/* The write-back's and the print's own state, as a word. */
+.summary-status {
+  letter-spacing: 0.04em;
+}
+
+/*
+ * The retry of a pending write-back.
+ *
+ * It is a small key beside the state rather than a key of its own on the actions row, because it
+ * belongs to the write-back and not to the ticket.
+ */
+.summary-retry {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 3px;
+  border: 1px solid var(--warn);
+  background: transparent;
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.summary-retry:hover:not(:disabled) {
+  background: rgba(240, 167, 38, 0.12);
+}
+
+.summary-retry:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.completion-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* The function key the mockup puts on the corner of a key. */
+.key-fn {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  color: var(--hmi-muted);
+}
+
+.completion-print-status {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--hmi-muted);
+  letter-spacing: 0.04em;
+}
+
+/*
+ * The ticket.
+ *
+ * It is a **label**, not a panel of the station's own theme: a light paper with dark ink on it, in
+ * monospace, as the mockup draws it. The colours are the mockup's own values, not new tokens.
+ */
+.ticket {
+  margin: 0;
+  background: #f6f4ef;
+  color: #14171a;
+  border-radius: 2px;
+  padding: 18px 16px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.ticket-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ticket-title {
+  text-align: center;
+  font-weight: 700;
+}
+
+.ticket hr {
+  border: 0;
+  border-top: 1px dashed #9aa0a6;
+  margin: 9px 0;
+}
+
+.ticket-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ticket-key {
+  letter-spacing: 0.08em;
+}
+
+.ticket-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ticket-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
+
+/* A component's row: the name takes the room, the two figures take the rest. */
+.ticket-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+}
+
+.ticket-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-status {
+  text-align: center;
+  font-weight: 700;
+}
+
+.ticket-barcode {
+  display: flex;
+  gap: 1.5px;
+  height: 44px;
+  align-items: stretch;
+  margin: 8px 0 4px;
+}
+
+.ticket-barcode-value {
+  text-align: center;
+}
+
+/* ── Focus ───────────────────────────────────────────────────────── */
 button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--steel);
   outline-offset: 2px;
+}
+
+/* ── Failure banners (mockup elements E7 and E15's language) ─────── */
+
+/*
+ * The banner stack.
+ *
+ * The mockup has no banner — it is a happy-path prototype — so the banner is composed from the
+ * mockup's own panels: the `.notice` shape for an advisory failure, the `.error` shape for a blocking
+ * one, and the `.status-line` shape for the degraded panel below.
+ *
+ * The stack is a list, so a screen reader says how many failures there are.
+ */
+.banners {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/*
+ * One banner.
+ *
+ * The mark beside the title differs in shape per severity — a solid bar for a blocking failure, a ring
+ * for an advisory one, a dashed rule for a pending one — so the stack can be read in greyscale. The
+ * severity's own word is beside the title as well, so the state is never colour-only.
+ */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--hmi-line);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.banner-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.banner-head {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.banner-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.banner-severity {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid currentColor;
+}
+
+.banner-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--hmi-muted);
+}
+
+/* The failure's own explanation, when the API gave one. */
+.banner-reason {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--hmi-dim);
+}
+
+/* The retry key, inside a banner. */
+.banner-retry {
+  flex: none;
+  min-width: max(var(--touch-target-min), var(--touch-target-px));
+  min-height: max(var(--touch-target-min), var(--touch-target-px));
+}
+
+/* A blocking failure: the work stops. */
+.banner-blocking {
+  border-color: rgba(232, 80, 58, 0.45);
+  background: rgba(232, 80, 58, 0.08);
+}
+
+.banner-blocking .banner-title,
+.banner-blocking .banner-severity {
+  color: var(--over);
+}
+
+/* An advisory failure: the work goes on, but the operator has to know. */
+.banner-advisory {
+  border-color: rgba(240, 167, 38, 0.45);
+  background: rgba(240, 167, 38, 0.08);
+}
+
+.banner-advisory .banner-title,
+.banner-advisory .banner-severity {
+  color: var(--warn);
+}
+
+/* A pending failure: the work is done and waiting for something outside the station. */
+.banner-pending {
+  border-color: rgba(91, 140, 196, 0.45);
+  background: rgba(91, 140, 196, 0.08);
+}
+
+.banner-pending .banner-title,
+.banner-pending .banner-severity {
+  color: var(--steel);
+}
+
+/*
+ * The markers.
+ *
+ * A bar, a ring and a dashed rule: three different shapes, so the severity is legible without the
+ * colour.
+ */
+.banner-mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+}
+
+.banner-mark-blocking {
+  background: var(--over);
+  border-radius: 1px;
+}
+
+.banner-mark-advisory {
+  border: 2px solid var(--warn);
+  border-radius: 50%;
+}
+
+.banner-mark-pending {
+  height: 3px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--steel) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+/* ── The degraded panel ──────────────────────────────────────────── */
+
+/*
+ * The panel that says what still works.
+ *
+ * The mockup's `.status-line` shape: a monospace line with a 1 px border and a 3 px radius.
+ */
+.degraded {
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.degraded-heading {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.degraded-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 700px) {
+  .degraded-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.degraded-label {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--hmi-muted);
+}
+
+.degraded-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+}
+
+.degraded-list-blocked {
+  color: var(--hmi-muted);
+}
+
+.degraded-none {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--hmi-muted);
+}
+
+.degraded-blocked {
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--hmi-line);
+  font-size: 13px;
+  color: var(--over);
+}
+
+/* ── The blocked-confirmation panel ──────────────────────────────── */
+.blocked {
+  border: 1px solid rgba(232, 80, 58, 0.45);
+  border-radius: 3px;
+  background: rgba(232, 80, 58, 0.08);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.blocked-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--over);
+}
+
+.blocked-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.blocked-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.blocked-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.blocked-reason {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+
+/* ── The weight readout (mockup element E7) ──────────────────────── */
+
+/*
+ * The three cells, as the mockup draws them: a 1 px gap on a line-coloured background, so the cells
+ * read as three panels rather than one.
+ */
+.readout {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 1px;
+  background: var(--hmi-line);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+}
+
+@media (max-width: 700px) {
+  .readout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cell {
+  background: var(--hmi-panel);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cell .k {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.cell .v {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--readout-size);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/*
+ * The live cell.
+ *
+ * The mockup's live value is 52px, and NFR-08 asks for the weight to be readable at 1.5 m. The size is
+ * a token, and the test compares it with the mockup's own number.
+ */
+.cell-live .v {
+  font-size: var(--readout-live-size);
+}
+
+.cell .u {
+  font-size: 15px;
+  color: var(--hmi-muted);
+  font-weight: 400;
+}
+
+/* The zone colours, as the mockup draws them. */
+.cell-live[data-zone="under"] .v {
+  color: var(--hmi-ink);
+}
+
+.cell-live[data-zone="near"] .v {
+  color: var(--warn);
+}
+
+.cell-live[data-zone="ok"] .v {
+  color: var(--ok);
+}
+
+.cell-live[data-zone="over"] .v {
+  color: var(--over);
+}
+
+/*
+ * Whether the value is live.
+ *
+ * The word under the value says so, so an operator reading the number knows whether it is a live
+ * reading or the last one the station had.
+ */
+.readout-state {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+}
+
+/* ── One chemical's row ──────────────────────────────────────────── */
+
+/*
+ * The row.
+ *
+ * The name wraps and the quantity does not: a dyestuff's trade name can be very long, and the
+ * quantity beside it is the number the operator is working to. The name's cell is allowed to take as
+ * many lines as it needs, and the quantity's cell keeps its own width.
+ */
+.chemical {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hmi-line);
+}
+
+.chemical-name {
+  font-size: 13.5px;
+  line-height: 1.3;
+  /* The name wraps rather than being cut off or pushing the quantity out of the row. */
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.chemical-code {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  letter-spacing: 0.04em;
+}
+
+.chemical-quantity,
+.chemical-actual {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  /* The quantity never wraps: a wrapped number is a number the operator has to read twice. */
+  white-space: nowrap;
+  text-align: right;
+}
+
+.chemical-actual {
+  color: var(--ok);
+}
+
+.chemical[data-state="done"] {
+  opacity: 0.62;
+}
+
+/* ── Weighing screen ─────────────────────────────────────────────── */
+
+/*
+ * The weighing stage is the mockup's two-column layout: the recipe rail on the left, the
+ * weighing panel on the right. The panel's own header and action keys are another bolt's, so the
+ * space above the readout is left for them.
+ */
+.weigh-stage {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: 520px;
+}
+
+@media (max-width: 860px) {
+  .weigh-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+.weigh-panel {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Recipe rail (mockup elements E4 and E5) ─────────────────────── */
+.rail {
+  border-right: 1px solid var(--hmi-line);
+  background: #151a22;
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-head {
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--hmi-line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rail-head .t {
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.rail-head .v {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rail-head .m {
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+
+.comps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.comp {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--hmi-line);
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-height: 62px;
+}
+
+.comp:hover:not(:disabled) {
+  background: #1b222c;
+}
+
+.comp:disabled {
+  cursor: default;
+}
+
+/*
+ * The four states differ by shape as well as by colour, so the rail is readable in greyscale.
+ *
+ * The active row carries a solid left bar and a raised background; a finished row is dimmed and
+ * its target is struck through; a pending row is flat. The glyph in the first column is a second
+ * cue, and the state word in the last column is the third.
+ */
+.comp[data-state="active"] {
+  background: var(--hmi-panel-2);
+  border-left-color: var(--warn);
+}
+
+.comp[data-state="weighed"],
+.comp[data-state="overridden"] {
+  opacity: 0.62;
+}
+
+.comp[data-state="overridden"] {
+  border-left-color: var(--hmi-ink);
+}
+
+.comp .glyph {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--hmi-dim);
+  text-align: center;
+}
+
+.comp[data-state="active"] .glyph {
+  color: var(--warn);
+}
+
+.comp[data-state="weighed"] .glyph {
+  color: var(--ok);
+}
+
+.comp .nm {
+  font-size: 13.5px;
+  line-height: 1.3;
+  display: block;
+}
+
+.comp .sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  letter-spacing: 0.04em;
+  display: block;
+}
+
+.comp-qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.comp .qty {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.comp[data-state="weighed"] .qty,
+.comp[data-state="overridden"] .qty {
+  text-decoration: line-through;
+}
+
+.comp .st {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-align: right;
+}
+
+.comp[data-state="weighed"] .st {
+  color: var(--ok);
+}
+
+.comp[data-state="overridden"] .st {
+  color: var(--hmi-ink);
+}
+
+.comp[data-state="active"] .st {
+  color: var(--warn);
+}
+
+.comp[data-state="pending"] .st {
+  color: var(--hmi-dim);
+}
+
+.comp .act {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ok);
+  text-align: right;
+}
+
+.comp .next {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--steel);
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .readout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cell.live .v {
+  font-size: 52px;
+}
+
+.cell.live[data-zone="under"] .v {
+  color: var(--hmi-ink);
+}
+
+.cell.live[data-zone="ok"] .v {
+  color: var(--ok);
+}
+
+.cell.live[data-zone="over"] .v {
+  color: var(--over);
+}
+
+/* ── Band bar (mockup element E8) ────────────────────────────────── */
+.bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bar {
+  position: relative;
+  height: 62px;
+  background: var(--hmi-panel);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--steel);
+  transition: width 0.09s linear;
+}
+
+.bar[data-zone="ok"] .fill {
+  background: var(--ok);
+}
+
+.bar[data-zone="over"] .fill {
+  background: var(--over);
+}
+
+/*
+ * The band is hatched rather than tinted, so it reads as a marked region on a monochrome screen
+ * as well as on a colour one.
+ */
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(47, 191, 107, 0.28) 0,
+    rgba(47, 191, 107, 0.28) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  border-left: 1px solid rgba(47, 191, 107, 0.7);
+  border-right: 1px solid rgba(47, 191, 107, 0.7);
+}
+
+.target-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hmi-ink);
+  opacity: 0.85;
+}
+
+.bar-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--hmi-muted);
+}
+
+.bar-caption .cap-mid {
+  text-align: center;
+}
+
+/* ── Status line (mockup element E9) ─────────────────────────────── */
+
+/*
+ * The line's border differs per state as well as its colour: dashed for under, solid for
+ * acceptable, double for over. Three borders and three glyphs keep the three states apart in
+ * greyscale (FR-23).
+ */
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  padding: 9px 13px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel);
+}
+
+.status-line[data-zone="ok"] {
+  color: var(--ok);
+  border-color: rgba(47, 191, 107, 0.45);
+}
+
+.status-line[data-zone="over"] {
+  color: var(--over);
+  border-color: rgba(232, 80, 58, 0.45);
+  border-style: double;
+  border-width: 3px;
+}
+
+.status-line[data-zone="under"] {
+  color: var(--hmi-ink);
+  border-style: dashed;
+}
+
+.status-glyph {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.status-text {
+  flex: 1 1 auto;
+}
+
+.status-hints {
+  display: flex;
+  gap: 8px;
+}
+
+.hint {
+  padding: 2px 8px;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* The screen-reader-only text: read out, never shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

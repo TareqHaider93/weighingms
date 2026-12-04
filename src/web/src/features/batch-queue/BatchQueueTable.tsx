@@ -7,6 +7,13 @@ export interface BatchQueueTableProps {
   readonly rows: readonly BatchQueueEntry[];
   /** The operator touched a row. */
   readonly onChoose: (batchId: string) => void;
+  /**
+   * The operator opened a finished batch for a review.
+   *
+   * It is added beside `onChoose` and is used for the rows the API says may **not** be started
+   * again: a weighed batch opens its stored summary, read-only, and nothing may be weighed from it.
+   */
+  readonly onReview?: (batchId: string) => void;
   /** Whether a choice is in flight. The rows are held while it is. */
   readonly isWorking?: boolean;
 }
@@ -29,6 +36,7 @@ export interface BatchQueueTableProps {
 export function BatchQueueTable({
   rows,
   onChoose,
+  onReview,
   isWorking = false,
 }: BatchQueueTableProps) {
   const { t } = useText();
@@ -54,6 +62,7 @@ export function BatchQueueTable({
               key={row.batchId}
               row={row}
               onChoose={onChoose}
+              {...(onReview === undefined ? {} : { onReview })}
               isWorking={isWorking}
             />
           ))}
@@ -66,6 +75,7 @@ export function BatchQueueTable({
 interface QueueRowProps {
   readonly row: BatchQueueEntry;
   readonly onChoose: (batchId: string) => void;
+  readonly onReview?: (batchId: string) => void;
   readonly isWorking: boolean;
 }
 
@@ -74,12 +84,18 @@ interface QueueRowProps {
  *
  * The row's button carries the batch's own fields, so the whole row is the touch target: an
  * operator with a gloved hand aims at the row, not at a word inside it.
+ *
+ * **A finished batch opens for a review instead of being dead.** The API says a weighed batch may
+ * not be started again, and it is right to say so — but the batch's own summary can still be read.
+ * The row's button therefore stays live for a weighed batch and opens the review, which is a read
+ * of the stored records and weighs nothing.
  */
-function QueueRow({ row, onChoose, isWorking }: QueueRowProps) {
+function QueueRow({ row, onChoose, onReview, isWorking }: QueueRowProps) {
   const { t } = useText();
   const statusKey = statusTextKey(row.status);
   const statusWord = statusKey === null ? row.status : t(statusKey);
   const reason = row.selectable ? null : (row.reason ?? null);
+  const isReviewable = row.status === "WEIGHED";
 
   return (
     <tr
@@ -89,8 +105,12 @@ function QueueRow({ row, onChoose, isWorking }: QueueRowProps) {
         <button
           type="button"
           className="queue-pick"
-          disabled={!row.selectable || isWorking}
+          disabled={(!row.selectable && !isReviewable) || isWorking}
           onClick={() => {
+            if (isReviewable) {
+              onReview?.(row.batchId);
+              return;
+            }
             onChoose(row.batchId);
           }}
         >
@@ -110,6 +130,9 @@ function QueueRow({ row, onChoose, isWorking }: QueueRowProps) {
           {reason === null ? null : (
             <span className="queue-reason">{reason}</span>
           )}
+          {isReviewable ? (
+            <span className="queue-review">{t("queue.review")}</span>
+          ) : null}
         </span>
       </td>
     </tr>

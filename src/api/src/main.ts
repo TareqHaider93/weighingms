@@ -94,7 +94,13 @@ logger.info(
   "OrgaTEX adapter configured",
 );
 
-const batches = createBatchQueueService({ orgatex });
+// The sessions are stored in one place and read by three modules: the weighing session, which
+// owns the rules, the batch queue, which shows the operator which batches have an open session
+// (FR-44), and the completion, which reads the finished session to summarise it (FR-30). The queue
+// asks the repository's port and learns nothing about the session's rules.
+const sessionStore = new PrismaWeighingSessionRepository(prisma);
+
+const batches = createBatchQueueService({ orgatex, sessions: sessionStore });
 
 // The adapter to the scale device side. The live weight stream polls it and pushes each reading on,
 // which is what keeps the displayed weight inside the 200 ms bound (NFR-01).
@@ -203,7 +209,7 @@ const writeback = createWritebackService({
 // never be changed, and a correction is a new record that names the original. The audit service
 // writes the ABANDON event of a quit and the OVERRIDE event of a supervisor override.
 const weighingSession = createWeighingSessionService({
-  sessions: new PrismaWeighingSessionRepository(prisma),
+  sessions: sessionStore,
   records: new PrismaWeighingRecordRepository(prisma),
   orgatex,
   orgatexWrite: orgatex,
@@ -223,7 +229,7 @@ const weighingSession = createWeighingSessionService({
 // the rest of the station, and it asks the outside system for the batch's own description only to
 // fill the ticket.
 const weighingSessionCompletion = createCompletionService({
-  sessions: new PrismaWeighingSessionRepository(prisma),
+  sessions: sessionStore,
   records: new PrismaWeighingRecordRepository(prisma),
   writeback,
   tickets,

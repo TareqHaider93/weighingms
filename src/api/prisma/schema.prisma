@@ -67,6 +67,7 @@ model Session {
 enum AuditEventType {
   OVERRIDE
   ABANDON
+  RESUME
   REPRINT
   CALIBRATION_BLOCK
 }

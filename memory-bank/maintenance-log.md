@@ -108,3 +108,13 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\008-batch-and-recipe\unit-brief.md | stories-defined | complete | Unit has 2 bolts (2/2 complete) |
 
 ---
+
+## 2026-12-04T12:10:07.232Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\009-weighing-session\unit-brief.md | stories-defined | complete | Unit has 7 bolts (7/7 complete) |
+
+---

@@ -15,6 +15,7 @@ import type {
  * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId`,
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`, the three
  * precondition routes, `GET /weighing-session/sessions/:sessionId/gate`,
+ * `GET /weighing-session/sessions/:sessionId/overshoot`,
  * `POST /weighing-session/sessions/:sessionId/confirm`,
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/quit` and
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/override`.
@@ -25,6 +26,9 @@ import type {
  * There is deliberately **no** route that changes the scale of a component: the scale is derived
  * from the component's target and the configured threshold, and the operator never names it
  * (FR-14).
+ *
+ * There is deliberately **no** route that changes a component's target either. An overshoot changes
+ * no other component's target, and this module holds no route that could (FR-28).
  */
 
 /** The session as the browser receives it. */
@@ -127,6 +131,39 @@ function requestedScaleFrom(body: unknown): string | null {
     });
   }
   return value.trim();
+}
+
+/**
+ * Reads the live reading out of the query.
+ *
+ * The reading is optional: with no reading the report states the session's own facts and no
+ * surplus. A reading that is present must be a whole number of milligrams of zero or more — a
+ * malformed answer is refused rather than trusted, because the reading is the number the surplus is
+ * computed from.
+ */
+function readingFromQuery(query: unknown): number | null {
+  const value =
+    typeof query === "object" && query !== null
+      ? (query as Record<string, unknown>)["netMg"]
+      : undefined;
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  const reading = typeof value === "string" ? Number(value) : value;
+  if (
+    typeof reading !== "number" ||
+    !Number.isSafeInteger(reading) ||
+    reading < 0
+  ) {
+    throw new AppError("INVALID_WEIGHT", "The weight is not valid", {
+      status: 400,
+      details: {
+        reason:
+          "the reading must be a whole number of milligrams of zero or more",
+      },
+    });
+  }
+  return reading;
 }
 
 /**
@@ -361,6 +398,28 @@ export function createWeighingSessionRouter(
   );
 
   /**
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading comes from the query, because the browser asks this on every streamed reading.
+   * The response is not cached: a cached surplus shown as a live one would be worse than no surplus
+   * at all. The report writes nothing, so the browser may ask as often as it likes.
+   */
+  router.get(
+    "/sessions/:sessionId/overshoot",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const report = await service.getOvershoot(
+        sessionId,
+        readingFromQuery(req.query),
+        actorOf(res),
+      );
+      res.setHeader("cache-control", "no-store");
+      res.json(report);
+    },
+  );
+
+  /**
    * Attempts a confirmation (FR-24, FR-25).
    *
    * The submitted reading is the one judged. The attempt is refused with every condition that is
@@ -427,6 +486,39 @@ export function createWeighingSessionRouter(
         actorOf(res),
       );
       res.json(outcome);
+    },
+  );
+
+  /**
+   * Resumes an interrupted session (FR-44).
+   *
+   * The component that was in progress restarts cleanly: its measurement and its preconditions are
+   * cleared and it stays active, so the operator is put back on the chemical they were working on
+   * (ADR-5). The components already weighed are untouched and **no** weighing record is written.
+   *
+   * A different operator may resume the batch. The session then changes hands and the change is
+   * recorded: the `RESUME` audit event names the new operator and the previous one.
+   *
+   * The answer is the session body plus four fields about the resume itself. The previous
+   * operator's id and name are present **only** when the session changed hands.
+   */
+  router.post(
+    "/sessions/:sessionId/resume",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const outcome = await service.resumeSession(sessionId, actorOf(res));
+      res.json({
+        ...sessionBody(outcome.session),
+        resumed: outcome.resumed,
+        handedOver: outcome.handedOver,
+        ...(outcome.previousOperatorId === null
+          ? {}
+          : {
+              previousOperatorId: outcome.previousOperatorId,
+              previousOperatorName: outcome.previousOperatorName ?? "",
+            }),
+      });
     },
   );
 
