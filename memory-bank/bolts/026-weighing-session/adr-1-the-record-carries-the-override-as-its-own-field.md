@@ -1,7 +1,8 @@
 ---
 bolt: 026-weighing-session
 created: 2026-12-04T15:00:00Z
-status: proposed
+status: accepted
+accepted_at: 2026-12-04T17:30:00Z
 superseded_by:
 ---
 
@@ -58,8 +59,11 @@ hold one of them, so the classification has to be lost or moved somewhere else.
 
 **The record carries the override as its own field. The shared kernel is not changed.**
 
-- `WeighingRecord` gains an `override` field: `supervisorId`, `supervisorName`, `reason`,
-  `authorizedAt` and the authorised reading `netMg`, or `null` for a weighing accepted on its weight.
+*Accepted by the product on 2026-12-04, after this ADR was put forward as `proposed` for exactly
+this decision.*
+
+- `WeighingRecord` gains an `override` field: `supervisorId`, `supervisorName`, `reason` and
+  `authorizedAt`, or `null` for a weighing accepted on its weight.
 - `WEIGHING_RESULTS` stays exactly as it is — `ACCEPTABLE`, `UNDER`, `OVER` — and so does the shared
   kernel's `WeightClassification`. **No fourth classification value is invented.**
 - An overridden weighing's record has `result` equal to the **classification of the authorised
@@ -70,6 +74,17 @@ hold one of them, so the classification has to be lost or moved somewhere else.
 The record's `override` is part of the **immutable snapshot**: it is written once, with the record,
 and a correction is a new record that names the original — exactly as every other field of the
 record behaves.
+
+### The authorised reading is not carried twice
+
+The authorised reading is **already** on the record, as `actualMg` — it is the reading that was
+weighed, and the override authorised *that* reading. Carrying it a second time inside `override`
+would put the same number in two places, and two places that could disagree. The authorisation
+therefore carries only what the record does not already say: **who** authorised it, **why** and
+**when**.
+
+This is also why the record's `override` says nothing about the weight: the weight is the
+measurement, and the measurement is `actualMg` and `result`.
 
 ### Why the shared kernel is not touched
 
@@ -110,7 +125,8 @@ to keep both.
 - The record has one more field, and the Prisma model one more column.
 - ADR-4's wording — "a record with a result of `OVERRIDDEN`" — is **not** literally true. The
   record's result is the classification; the record is marked as overridden by its `override` field.
-  This ADR is the correction of that wording, and it is offered to the product for confirmation.
+  ADR-2 of this bolt amends ADR-4's wording; the **order** ADR-4 pins is untouched and still
+  right.
 
 ### Risks
 
@@ -118,8 +134,9 @@ to keep both.
   `OVERRIDDEN`, the repository's validation gains it, the override path writes `OVERRIDDEN` as the
   result instead of the classification, and the record's `override` field becomes redundant. The
   summary's shape, the routes and the orchestration do not change; only the rule "a record is
-  overridden" moves from the field's presence to the result's value. **This bolt implements shape
-  (a) and this ADR is `proposed`, not `accepted`, because the choice is the product's.**
+  overridden" moves from the field's presence to the result's value.
+  **This risk has been retired: the product chose shape (a) on 2026-12-04 and this ADR is
+  `accepted`. The steps above are kept for the record.**
 
 ## Related
 
@@ -128,6 +145,8 @@ to keep both.
   write)
 - **Requirements**: FR-26 (the record result is `OVERRIDDEN` with the supervisor, reason and time),
   FR-31 (all fields shown are derived from stored records), D-7
+- **Following ADRs**: ADR-2 of this bolt (the amendment of ADR-4's result vocabulary — the order
+  stands, the wording about the result does not)
 - **Standards**: coding standards (typed errors, the repository pattern); data-stack standard (the
   record is a self-contained, immutable snapshot; the protected-model guard)
 - **Previous ADRs**: ADR-1 (the quantity brand — every quantity on the record is whole milligrams);

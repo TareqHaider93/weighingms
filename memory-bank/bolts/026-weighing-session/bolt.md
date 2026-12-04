@@ -49,7 +49,7 @@ Deliver 2 stories of unit `009-weighing-session`: complete batch; completion sum
 
 - [x] **1. model**: Complete -> ddd-01-domain-model.md
 - [x] **2. design**: Complete -> ddd-02-technical-design.md
-- [x] **3. adr (optional)**: Complete -> adr-1-the-record-carries-the-override-as-its-own-field.md
+- [x] **3. adr (optional)**: Complete -> adr-1-the-record-carries-the-override-as-its-own-field.md, adr-2-the-result-vocabulary-of-an-overridden-record.md
 - [x] **4. implement**: Complete -> source code, implementation-walkthrough.md
 - [x] **5. test**: Complete -> tests + ddd-03-test-report.md
 
@@ -80,7 +80,7 @@ Deliver 2 stories of unit `009-weighing-session`: complete batch; completion sum
 ## Success Criteria
 
 - [x] All stories implemented and their acceptance criteria met
-- [x] Tests passing (146 files / 2258 tests in the whole workspace)
+- [x] Tests passing (146 files / 2266 tests in the whole workspace)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes

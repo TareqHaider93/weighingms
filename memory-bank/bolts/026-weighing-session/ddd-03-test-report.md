@@ -25,7 +25,9 @@ parallel pair:
 - The **weighing record** gained the `override` field, and the **override path** of bolt 024 now
   writes a record — which is what makes the summary able to show an overridden component at all.
 - The **shared kernel was not touched.** `WeightClassification` still has three values and
-  `WEIGHING_RESULTS` still has three values.
+  `WEIGHING_RESULTS` still has three values. The record's `result` stays the **measurement** of
+  where the weight fell; the supervisor's **decision** rides on the record's own `override` field.
+  ADR-1 records that shape and ADR-2 amends ADR-4's vocabulary.
 
 ## Test strategy
 
@@ -62,7 +64,7 @@ a tested fact and not a comment.
 | **New in this bolt** | **106** | |
 | `weighing-record.test.ts` | 30 | The record's rules (8 assertions added for the authorisation) |
 | `weighing-session-record-service.test.ts` | 23 | Bolt 023's record service (1 assertion extended) |
-| `weighing-session-override-service.test.ts` | 21 | Bolt 024's override service (the record store added) |
+| `weighing-session-override-service.test.ts` | 29 | Bolt 024's override service (the record store added, and the 8 tests of the record an override writes) |
 | `weighing-session-override-routes.test.ts` | 23 | Bolt 024's override routes (the record store added) |
 | `testing/in-memory-weighing-record-repository.test.ts` | 10 | The in-memory repository (1 assertion extended) |
 | `weighing-session.test.ts` | 32 | Bolt 020's aggregate rules |
@@ -77,11 +79,12 @@ a tested fact and not a comment.
 | `weighing-session-record-routes.test.ts` | 16 | Bolt 023's record routes |
 | `weighing-session-routes.test.ts` | 20 | Bolt 020's routes |
 | `testing/in-memory-weighing-session-repository.test.ts` | 8 | The in-memory session repository |
-| **Module total** | **476** | |
+| **Module total** | **484** | |
 
-Whole workspace: **146 test files, 2258 tests, all passing**. Before this bolt the workspace was
-142 files and 2144 tests; the bolt adds 4 files and 106 tests, and the remaining 14 tests come from
-the extension of the existing record tests.
+Whole workspace: **146 test files, 2266 tests, all passing**. Before this bolt the workspace was
+142 files and 2144 tests; the bolt adds 4 files and 106 tests, and the remaining 16 tests come from
+the extension of the existing record tests — 8 of them in the override service, which now watches the
+order of the two writes.
 
 The existing assertions that were extended rather than replaced: the record's "carries every field
 of the weighing" and the record service's "carries every field of the weighing" now also state the
@@ -182,31 +185,51 @@ pnpm lint             clean
 pnpm format:check     clean
 pnpm exec vitest run --reporter=dot
   Test Files  146 passed (146)
-  Tests       2258 passed (2258)
+  Tests       2266 passed (2266)
 ```
 
 ## Open points a human still has to decide
 
-1. **The shape of the override on the record.** ADR-1 proposes that the record carries the
-   authorisation as its own `override` field and that its `result` stays the measurement of where
-   the weight fell. The shared kernel is **unchanged** and `WEIGHING_RESULTS` still has three
-   values. ADR-4 of bolt 023, read literally, says the record's `result` is `OVERRIDDEN` — which
-   would mean a **fourth** value in the shared kernel's `WeightClassification`. ADR-1 sets out both
-   shapes and the exact steps to switch to the other one, and it is marked `status: proposed`
-   because the choice is the product's, not the bolt's. **This is the one decision that needs a
-   human.**
-2. **Should the completion be refused when the outside system cannot be read?** This bolt's answer
+1. **Should the completion be refused when the outside system cannot be read?** This bolt's answer
    is **no**: the completion succeeds with the write-back `PENDING` and the print `FAILED`, because
    the operator's weighing happened and the station says so. If the product wants a batch that
    cannot be written back to stay `ACTIVE` instead, the rule belongs in the completion service and
    not in the domain.
-3. **Should a supervisor's override be shown on the ticket of a batch with more than one
+2. **Should a supervisor's override be shown on the ticket of a batch with more than one
    override?** This bolt fills `TicketSummary.override` from the summary's **first** override, in
    recipe order, because the ticket's status line names one override. A batch with two overrides
    shows the first one on the ticket and both of them in the summary. If the ticket should name all
    of them, the ticket module's `TicketSummary` has to grow, and that is bolt 016's shape.
-4. **The write-back's pending store is still in memory.** The completion service asks the write-back
+3. **The write-back's pending store is still in memory.** The completion service asks the write-back
    service for the batch's state, and the write-back service keeps its pending item in memory until
    the durable store lands. A restart therefore loses a pending write-back's *queue*, though the
    summary's own numbers come from the records and survive. That is bolt 012's open point, not this
    bolt's.
+
+## The one decision that was open, and is now closed
+
+The shape of the override on the record was **put to the product and answered on 2026-12-04**. The
+record keeps its `result` as the **measurement** — the shared kernel's own three values, with
+`WEIGHING_RESULTS` **unchanged** — and carries the **decision** in a separate `override` field:
+`supervisorId`, `supervisorName`, `reason` and `authorizedAt`. The authorised reading is not carried
+a second time inside the authorisation: it is on the record already, as `actualMg`, and its
+classification is the record's `result`.
+
+**ADR-1** of this bolt records the shape and is `status: accepted`. **ADR-2** of this bolt amends
+ADR-4 of bolt 023, whose "Next bolts" wording said the override would write "a record with a result
+of `OVERRIDDEN`" — a **fourth** value in the shared kernel. ADR-4's accepted decision, which pins
+the **order** of the two writes, is untouched; only its vocabulary is amended. The memory bank now
+says one thing.
+
+The tests pin the decided shape from both ends:
+
+- the record's test "is never a fourth classification" asserts `WEIGHING_RESULTS` has exactly three
+  values and that none of them is `OVERRIDDEN`;
+- the record's test "cannot say the weighing was within the tolerance" refuses a record that claims
+  an override on an `ACCEPTABLE` result;
+- the record's test "does not carry the authorised reading a second time" pins the authorisation's
+  four fields and nothing more;
+- the override service's eight tests show the record an override writes: it is written, it carries
+  the authorised reading as its actual weight, it keeps `UNDER` as its result, it carries the
+  supervisor, the reason and the time, and it is written **before** the session is told the
+  component is overridden.

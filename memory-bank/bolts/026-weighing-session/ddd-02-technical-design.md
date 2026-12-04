@@ -175,8 +175,7 @@ summary is a read. The review of a completed batch must work when there is no se
         "supervisorId": "sup-1",
         "supervisorName": "S. Rahman",
         "reason": "Customer approved the short weight",
-        "authorizedAt": "2026-12-04T09:30:00.000Z",
-        "netMg": 92000
+        "authorizedAt": "2026-12-04T09:30:00.000Z"
       }
     }
   ],
@@ -395,12 +394,13 @@ Test-first, in groups:
 
 ## Open Points for Review
 
-1. **The shape of an overridden record.** This bolt implements a separate `override` field on the
-   record and leaves the shared kernel's three-valued classification alone. The alternative — a
-   fourth `WEIGHING_RESULTS` value — is a one-line change to `WEIGHING_RESULTS` and to the
-   repository's validation, and it loses the information that the material was short or long. **This
-   is the one decision that needs a product answer**, and it is the one the bolt's own report
-   foregrounds.
+1. **The shape of an overridden record — decided.** The record keeps `result` as the **measurement**
+   (`UNDER` / `ACCEPTABLE` / `OVER`, the shared kernel's own three values) and carries the
+   **decision** in a separate `override` field: `supervisorId`, `supervisorName`, `reason` and
+   `authorizedAt`. The shared kernel's `WeightClassification` is **not** extended and
+   `WEIGHING_RESULTS` gains no fourth value. The product confirmed this on 2026-12-04; **ADR-1** of
+   this bolt records it, and **ADR-2** of this bolt amends ADR-4's wording about the result
+   vocabulary so the memory bank does not contradict itself.
 2. **The override now writes a record.** This changes bolt 024's behaviour: an override writes an
    immutable weighing record, exactly as a confirmation does, in ADR-4's order. FR-26 asks for
    precisely that ("produce an OVERRIDDEN record"), and ADR-4 promised it. Until it is done, an
@@ -411,8 +411,11 @@ Test-first, in groups:
 4. **The status advance to `WEIGHED` is best-effort.** The local completion is never undone by a
    refused status advance, and the write-back's retry carries the rest. A product that wants the
    status to be guaranteed would need a retry of its own.
-5. **No ADR is proposed.** The decisions here follow the patterns bolts 020, 022, 023 and 024
+5. **Two ADRs, one amendment.** ADR-1 of this bolt records the shape of an overridden record
+   (accepted on 2026-12-04). ADR-2 of this bolt amends ADR-4 of bolt 023: ADR-4 still owns the
+   **order** of the two writes, but its "Next bolts" wording about a result of `OVERRIDDEN` is
+   superseded, because the record's `result` is the measurement and the decision rides on
+   `override`. The remaining decisions here follow the patterns bolts 020, 022, 023 and 024
    established: the completion is an aggregate operation, the summary is a read model over the
    records, the write-back and the print are called as they are, and ADR-1, ADR-3 and ADR-4 are all
-   honoured. The one decision with a genuine trade-off — the shape of an overridden record — is
-   answered here, stated loudly, and left open for the product.
+   honoured.

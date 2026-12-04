@@ -39,31 +39,37 @@ The shape this bolt proposes, and implements, is therefore:
 
 - **The record keeps its measurement.** `result` stays one of the three `WeightClassification`
   values. Nothing in the shared kernel changes.
-- **The record gains an `override` field** — the supervisor's authorisation, exactly as bolt 024
-  keeps it on the component: `supervisorId`, `supervisorName`, `reason`, `authorizedAt` and the
-  authorised reading `netMg`. It is `null` for a weighing that was accepted on its weight.
+- **The record gains an `override` field** — the supervisor's authorisation: `supervisorId`,
+  `supervisorName`, `reason` and `authorizedAt`. It is `null` for a weighing that was accepted on
+  its weight.
 - **A record with an `override` is an overridden record.** The summary reads the override's presence
   as the component's final status `OVERRIDDEN`, and the ticket's status line names the override —
   which is exactly what `TicketSummary.override` and `statusLineFor` already expect.
 
-This is a **product decision that this bolt does not take on its own**: the requirements (FR-26, D-7,
-the unit brief's `WeighingRecord` attribute list) say "an OVERRIDDEN record" with "the supervisor,
-reason and time" and a `WeighingRecord` attribute called `override`, so the *intent* is a record for
-an overridden weighing. The *shape* is not stated anywhere, and the two shapes on the table are not
-the same thing:
+The authorisation carries **only what the record does not already say**: who authorised the
+weighing, why and when. The authorised reading is on the record already, as `actualMg`, and the
+reading's classification is its `result` — carrying either of them inside the authorisation as well
+would put the same fact in two places, and two places that could disagree. (The **session's** own
+copy of the authorisation does keep `netMg`, because on the session it is the only statement of what
+was authorised; on the record it is not.)
 
-- **(a) A separate `override` field on the record** — what this bolt implements. The measurement and
-  the decision are two facts on one record. The `result` vocabulary is untouched, and the shared
-  kernel is untouched.
-- **(b) A fourth `WEIGHING_RESULTS` value `OVERRIDDEN`** — what ADR-4's wording suggests. It would
+This was a **product decision**, and it was **put to the product and answered on 2026-12-04**: the
+requirements (FR-26, D-7, the unit brief's `WeighingRecord` attribute list) say "an OVERRIDDEN
+record" with "the supervisor, reason and time" and a `WeighingRecord` attribute called `override`, so
+the *intent* is a record for an overridden weighing. The *shape* was not stated anywhere, and the
+two shapes on the table were not the same thing:
+
+- **(a) A separate `override` field on the record** — what this bolt implements and what the product
+  chose. The measurement and the decision are two facts on one record. The `result` vocabulary is
+  untouched, and the shared kernel is untouched.
+- **(b) A fourth `WEIGHING_RESULTS` value `OVERRIDDEN`** — what ADR-4's wording suggested. It would
   mean the result field stops being a measurement, and the classification of an overridden weighing
   (`UNDER` or `OVER`) would have to be lost or moved to another field — because the ticket and the
   summary both need to say "the material was short", and `OVERRIDDEN` alone does not say it.
 
-The bolt takes (a), states it loudly here and in the technical design, and reports it as **open for
-the product**. Shape (b) is a one-line change to `WEIGHING_RESULTS` and the repository's validation
-if the product prefers it; the summary's rule "a component with an override reads as `OVERRIDDEN`"
-holds under either shape.
+The bolt takes (a), and the product **confirmed** it on 2026-12-04. ADR-1 records the decision and ADR-2
+of the same bolt amends ADR-4's wording about the result vocabulary, so the memory bank does not
+contradict itself: ADR-4 still owns the **order** of the two writes, and ADR-2 owns the **vocabulary**.
 
 ### Entities
 
@@ -311,9 +317,12 @@ holds under either shape.
 5. **The status advance to `WEIGHED` comes after the consumption posting.** The outside system must
    never say `WEIGHED` for a batch it has no consumption for. A refused status advance leaves the
    local completion intact and is reported.
-6. **No ADR is proposed.** The decisions here follow the patterns bolts 020, 022, 023 and 024
-   established: the completion is an aggregate operation, the summary is a read model over the
-   records, the write-back and the print are called as they are, and ADR-1 (the quantity brand),
-   ADR-3 (the preconditions belong to the attempt) and ADR-4 (the record is written before the
-   session says weighed) are all honoured. The one decision with a genuine trade-off — the shape of
-   an overridden record — is answered here, stated loudly, and left open for the product.
+6. **Two ADRs, one amendment.** ADR-1 of this bolt records the shape of an overridden record — the
+   record keeps the measurement as its `result` and carries the decision in a separate `override`
+   field — and the product **confirmed** it on 2026-12-04. ADR-2 of this bolt amends ADR-4 of bolt
+   023, whose "Next bolts" wording about a result of `OVERRIDDEN` is superseded: ADR-4 still owns
+   the **order** of the two writes, and ADR-2 owns the **vocabulary**. The remaining decisions here
+   follow the patterns bolts 020, 022, 023 and 024 established: the completion is an aggregate
+   operation, the summary is a read model over the records, the write-back and the print are called
+   as they are, and ADR-1 (the quantity brand), ADR-3 (the preconditions belong to the attempt) and
+   ADR-4 (the record is written before the session says weighed) are all honoured.

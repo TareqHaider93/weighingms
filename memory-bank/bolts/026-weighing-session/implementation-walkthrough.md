@@ -41,7 +41,9 @@ own field. The shared kernel's `WeightClassification` is **unchanged**: `UNDER`,
   `GET /weighing-session/sessions/:sessionId/summary` and
   `GET /weighing-session/batches/:batchId/summary`.
 - The **record** gains the `override` field. The record's `result` stays the measurement of where
-  the weight fell; the authorisation is a separate field (ADR-1).
+  the weight fell; the authorisation is a separate field (ADR-1, accepted on 2026-12-04). ADR-2 of
+  this bolt amends ADR-4's vocabulary, so the memory bank says one thing about the result of an
+  overridden record.
 
 ### Completed Work
 
@@ -89,10 +91,19 @@ own field. The shared kernel's `WeightClassification` is **unchanged**: `UNDER`,
 
 ### Key Decisions
 
-- **The record carries the authorisation as its own field** (ADR-1). `UNDER`, `ACCEPTABLE` and
-  `OVER` say where the weight fell; the authorisation says how the weighing was accepted. The
-  shared kernel is **not** touched, and `WEIGHING_RESULTS` still has exactly three values. A fourth
-  classification would have said that a decision is a measurement.
+- **The record carries the authorisation as its own field** (ADR-1, accepted by the product on
+  2026-12-04). `UNDER`, `ACCEPTABLE` and `OVER` say where the weight fell; the authorisation says
+  how the weighing was accepted. The shared kernel is **not** touched, and `WEIGHING_RESULTS` still
+  has exactly three values. A fourth classification would have said that a decision is a
+  measurement.
+- **The authorisation carries only what the record does not already say** (ADR-1): the supervisor,
+  the reason and the time. The authorised reading is on the record as `actualMg`, and its
+  classification is the record's `result`. Carrying either of them inside the authorisation as well
+  would put the same fact in two places, and two places that could disagree.
+- **ADR-4's order still stands; only its vocabulary was amended** (ADR-2 of this bolt). ADR-4 of
+  bolt 023 promised that the override writes a record "with a result of `OVERRIDDEN`" — a fourth
+  value in the shared kernel. ADR-2 supersedes that one sentence and leaves ADR-4's accepted
+  decision — the order of the two writes — exactly as it was.
 - **The override now writes a record**, in ADR-4's order. Before this bolt, an overridden
   component was finished without a record behind it, and the summary — a read model over records —
   would have shown it as nothing. The rule "a finished component always has a record" is now true
@@ -132,6 +143,11 @@ own field. The shared kernel's `WeightClassification` is **unchanged**: `UNDER`,
   components in its details — which is what every other refusal in the module already is.
 - The plan did not say what the summary shows for an overridden component, because at the time of
   the plan no record existed for one. It is answered in ADR-1 and in the DDD-01 model.
+- The plan's shape for the authorisation carried the authorised reading inside it as well. It was
+  dropped once the product confirmed the record's shape: the reading is already on the record as
+  `actualMg`, and its classification is already the record's `result`. The **session's** own copy of
+  the authorisation does keep the reading, because on the session it is the only statement of what
+  was authorised.
 - The override path now checks that the component is not already finished **before** the record is
   written. Without that, a second override of the same component would be refused with
   `WEIGHING_RECORD_EXISTS` — a store's answer — instead of `OVERRIDE_NOT_PENDING`, which is the
