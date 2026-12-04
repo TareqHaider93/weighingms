@@ -49,6 +49,7 @@ function copyOf(session: WeighingSession): WeighingSession {
         lot: { ...component.preconditions.lot },
         container: { ...component.preconditions.container },
       },
+      override: component.override === null ? null : { ...component.override },
     })),
     ...(session.measurement === null
       ? { measurement: null }

@@ -134,6 +134,44 @@ export function unmetPreconditions(): Preconditions {
   };
 }
 
+/**
+ * A supervisor's authorisation of an out-of-tolerance weighing.
+ *
+ * It is the fact that a weighing was accepted on a judgement rather than on its weight: who said
+ * so, why, when and about which weight. All four travel together, because an authorisation without
+ * a supervisor, without a reason or without a reading would say nothing.
+ *
+ * It belongs to the attempt, exactly as the preconditions do (ADR-3): it is about one weight of one
+ * chemical, and it is reset when the operator switches away from that component.
+ */
+export interface OverrideAuthorisation {
+  /** The supervisor who authorised the weighing. */
+  readonly supervisorId: string;
+  /** The supervisor's name, so the record can say who authorised it. */
+  readonly supervisorName: string;
+  /** Why the weighing was accepted. Never empty and never blank. */
+  readonly reason: string;
+  /** When the supervisor authorised it, as an ISO timestamp. */
+  readonly authorizedAt: string;
+  /** The reading that was authorised, in whole milligrams. */
+  readonly netMg: number;
+}
+
+/**
+ * The reasons an override attempt can be refused.
+ *
+ * `OVERRIDE_NOT_ALLOWED` is the interesting one: a weighing that is **within** the tolerance does
+ * not need an override, and an override on such a record would say something false.
+ */
+export const OVERRIDE_REFUSAL_REASONS = [
+  "OVERRIDE_NOT_ALLOWED",
+  "SUPERVISOR_NOT_AUTHORIZED",
+  "OVERRIDE_REASON_MISSING",
+  "OVERRIDE_NOT_PENDING",
+] as const;
+
+export type OverrideRefusalReason = (typeof OVERRIDE_REFUSAL_REASONS)[number];
+
 /** One component of the recipe, as the session holds it. */
 export interface SessionComponent {
   /** The chemical's own id, as the outside system names it. */
@@ -159,6 +197,12 @@ export interface SessionComponent {
    * operator switches away, exactly as the live measurement is.
    */
   readonly preconditions: Preconditions;
+  /**
+   * The supervisor's authorisation of this component's weighing, or null when there is none.
+   *
+   * It lives inside the component document because an override has no life outside its component.
+   */
+  readonly override: OverrideAuthorisation | null;
 }
 
 /** The session as it is stored and as the browser receives it. */
@@ -337,6 +381,36 @@ export function lotUnavailable(
 }
 
 /**
+ * An override attempt with no reason.
+ *
+ * A reason of whitespace is no reason at all: the reason is the accountability, and an empty one
+ * defeats the purpose of the whole flow.
+ */
+export function overrideReasonMissing(chemicalId: string): AppError {
+  return new AppError("OVERRIDE_REASON_MISSING", "An override needs a reason", {
+    status: 400,
+    details: { chemicalId },
+  });
+}
+
+/**
+ * An override of a component that is already finished.
+ *
+ * A component that was weighed or overridden cannot be overridden a second time: the record would
+ * carry two contradictory decisions about one weight.
+ */
+export function overrideNotPending(
+  chemicalId: string,
+  state: ComponentState,
+): AppError {
+  return new AppError(
+    "OVERRIDE_NOT_PENDING",
+    "This component is already finished and cannot be overridden",
+    { status: 409, details: { chemicalId, state } },
+  );
+}
+
+/**
  * Builds a new session from a recipe.
  *
  * Every component starts `PENDING`: nothing is active until the operator picks one, and the
@@ -360,6 +434,7 @@ export function startSession(input: {
     ...component,
     state: "PENDING",
     preconditions: unmetPreconditions(),
+    override: null,
   }));
 
   return {
@@ -399,7 +474,8 @@ export function suggestedComponent(
  *
  * The previous active component's preconditions are cleared as well (ADR-3). The identity, the lot
  * and the container are evidence about one attempt at one bag of material; they do not outlive the
- * attempt, and they say nothing about the component the operator moves to.
+ * attempt, and they say nothing about the component the operator moves to. So does an override: a
+ * supervisor's authorisation is about one weight of one chemical.
  *
  * A component that was already active is left alone: the operator tapped the row that was
  * already selected and nothing should change.
@@ -434,6 +510,7 @@ export function selectComponent(
         ...component,
         state: "PENDING",
         preconditions: unmetPreconditions(),
+        override: null,
       };
     }
     return component;
@@ -638,6 +715,54 @@ export function confirmContainer(
                 type: container.type,
                 tareMg: container.tareMg,
               },
+            },
+          }
+        : component,
+    ),
+  };
+}
+
+/**
+ * Records a supervisor's authorisation of an out-of-tolerance weighing (FR-26).
+ *
+ * The component becomes `OVERRIDDEN` and carries the authorisation: who authorised it, why, when
+ * and about which weight. The result of the weighing is `OVERRIDDEN` and never `ACCEPTABLE` — a
+ * weighing that was out of tolerance was not acceptable, it was overridden.
+ *
+ * The authorisation is only ever applied to a component that is **active** and **not yet
+ * finished**. A component that was already weighed or overridden cannot be overridden a second
+ * time: the record would carry two contradictory decisions about one weight.
+ *
+ * The reason is mandatory here as well as at the route boundary, because the domain is the place
+ * where the rule belongs: a reason of whitespace is no reason at all.
+ */
+export function applyOverride(
+  session: WeighingSession,
+  chemicalId: string,
+  authorisation: OverrideAuthorisation,
+): WeighingSession {
+  const chosen = requireActiveComponent(session, chemicalId);
+
+  if (chosen.state === "WEIGHED" || chosen.state === "OVERRIDDEN") {
+    throw overrideNotPending(chemicalId, chosen.state);
+  }
+  if (authorisation.reason.trim() === "") {
+    throw overrideReasonMissing(chemicalId);
+  }
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? {
+            ...component,
+            state: "OVERRIDDEN",
+            override: {
+              supervisorId: authorisation.supervisorId,
+              supervisorName: authorisation.supervisorName,
+              reason: authorisation.reason.trim(),
+              authorizedAt: authorisation.authorizedAt,
+              netMg: authorisation.netMg,
             },
           }
         : component,
