@@ -67,9 +67,9 @@ describe("loadConfig", () => {
   });
 
   it("rejects a time zone the platform does not know", () => {
-    expect(problemsOf({ DATABASE_URL, STATION_TIME_ZONE: "Mars/Olympus" })).toEqual(
-      [expect.stringContaining("STATION_TIME_ZONE")],
-    );
+    expect(
+      problemsOf({ DATABASE_URL, STATION_TIME_ZONE: "Mars/Olympus" }),
+    ).toEqual([expect.stringContaining("STATION_TIME_ZONE")]);
   });
 
   it("rejects a blank time zone", () => {
