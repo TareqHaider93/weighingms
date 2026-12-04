@@ -1,3 +1,5 @@
+import { AppError } from "@weighingms/shared";
+
 import { scanCodeUnknown } from "./scanner-errors";
 import type { ScannerPort } from "./scanner-port";
 import { isScanType, type ScanEvent } from "./scanner-types";
@@ -94,28 +96,52 @@ export function readScan(event: ScanEvent): ScanEvent {
 }
 
 /**
- * Whether a scan is one the station has not read yet.
+ * Why a scan could not be read, in words the operator can act on.
+ *
+ * The typed failure carries its own message for the API's response and a detailed reason for the
+ * caller. The reason is the one that says what was wrong with the scan, so it is the one the
+ * operator is shown.
+ */
+function reasonOf(error: unknown): string {
+  if (error instanceof AppError) {
+    const reason = error.details["reason"];
+    if (typeof reason === "string" && reason !== "") {
+      return reason;
+    }
+    return error.message;
+  }
+  return error instanceof Error ? error.message : "the scan could not be read";
+}
+
+/**
+ * Whether a scan is one the station has not looked at yet.
  *
  * The device names every scan, and the names grow with the scans. A scan whose id the station has
- * already read is not new, no matter when the device listed it: the device holds the scans it has
- * delivered, so it lists the same scan again on every read.
+ * already looked at is not new, no matter when the device listed it: the device holds the scans it
+ * has delivered, so it lists the same scan again on every read.
+ *
+ * The station therefore keeps the ids of the scans it has looked at, not only the last one. The
+ * device hands back the whole list every time, so a mark of "the last id" would let every scan
+ * before it be delivered again on the next read.
  */
 export function isNewScan(
   candidate: ScanEvent,
-  lastReadId: string | undefined,
+  seenIds: ReadonlySet<string>,
 ): boolean {
-  if (lastReadId === undefined) {
-    return true;
-  }
-  return candidate.eventId !== lastReadId;
+  return !seenIds.has(candidate.eventId);
 }
 
 export function createScanStream({
   scanner,
   clock,
 }: ScanStreamOptions): ScanStream {
-  /** The id of the last scan the station read. It is the stream's place in the device's list. */
-  let lastReadId: string | undefined;
+  /**
+   * The ids of the scans the station has looked at.
+   *
+   * The device hands back the whole list on every read, so the station remembers every id it has
+   * already handled rather than only the last one. A scan whose id is in here is not new.
+   */
+  const seenIds = new Set<string>();
   /** The failures of the last poll, so a caller is told about them once. */
   let lastFailures: ScanReadFailure[] = [];
   let lastRead: ScanEvent | undefined;
@@ -132,9 +158,12 @@ export function createScanStream({
     const failures: ScanReadFailure[] = [];
 
     for (const event of events) {
-      if (!isNewScan(event, lastReadId)) {
+      if (!isNewScan(event, seenIds)) {
         continue;
       }
+      // The station has looked at this scan, so it is not looked at again: a scan it could not
+      // read is reported once and not retried for ever.
+      seenIds.add(event.eventId);
       try {
         const readable = readScan(event);
         const received: ScannedEvent = {
@@ -142,19 +171,14 @@ export function createScanStream({
           receivedAt: new Date(clock.now()).toISOString(),
         };
         lastRead = readable;
-        lastReadId = readable.eventId;
         readNow.push(received);
       } catch (error) {
-        // The scan could not be read. It is reported and the station's place in the device's list
-        // does not move, so the next read does not try to read it again and the scan is neither
-        // silently swallowed nor counted as read.
+        // The scan could not be read. It is reported and the station does not count it as read,
+        // so it is neither silently swallowed nor claimed as understood.
         failures.push({
           type: event.type,
           code: event.code,
-          reason:
-            error instanceof Error
-              ? error.message
-              : "the scan could not be read",
+          reason: reasonOf(error),
         });
       }
     }
