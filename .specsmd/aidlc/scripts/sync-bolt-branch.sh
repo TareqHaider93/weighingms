@@ -151,13 +151,20 @@ fi
 # diff against the merge base: a file both sides added independently exists in
 # the merge base of neither, so the diff would miss it.
 UNIQUE_FILES=""
+MAIN_PATHS="$(mktemp)"
+BRANCH_PATHS="$(mktemp)"
+trap 'rm -f "$MAIN_PATHS" "$BRANCH_PATHS"' EXIT
+
+git ls-tree -r --name-only "$MAIN_REF" >"$MAIN_PATHS"
+git ls-tree -r --name-only HEAD >"$BRANCH_PATHS"
+
 while IFS= read -r file; do
     [ -z "$file" ] && continue
-    if ! git cat-file -e "$MAIN_REF:$file" 2>/dev/null; then
+    if ! grep -Fxq -- "$file" "$MAIN_PATHS"; then
         UNIQUE_FILES="$UNIQUE_FILES$file"$'\n'
     fi
 done <<EOF
-$(git ls-tree -r --name-only HEAD)
+$(cat "$BRANCH_PATHS")
 EOF
 
 # --- merge --------------------------------------------------------------------------
@@ -207,10 +214,11 @@ if [ "$MERGE_RESULT" = "conflict" ]; then
     RESOLVABLE=""
 
     for file in $CONFLICT_FILES; do
-        branch_blob="$(git rev-parse ":3:$file" 2>/dev/null || true)"
-        main_blob="$(git rev-parse ":2:$file" 2>/dev/null || true)"
+        # Stage 2 is "ours" (the branch), stage 3 is "theirs" (origin/main).
+        ours_blob="$(git rev-parse ":2:$file" 2>/dev/null || true)"
+        theirs_blob="$(git rev-parse ":3:$file" 2>/dev/null || true)"
 
-        if [ -n "$branch_blob" ] && [ -n "$main_blob" ] && [ "$branch_blob" = "$main_blob" ]; then
+        if [ -n "$ours_blob" ] && [ -n "$theirs_blob" ] && [ "$ours_blob" = "$theirs_blob" ]; then
             RESOLVABLE="$RESOLVABLE$file"$'\n'
         else
             BLOCKED="$BLOCKED$file"$'\n'
@@ -246,9 +254,12 @@ fi
 # --- did the branch's unique work survive? --------------------------------------------
 
 LOST=""
+AFTER_PATHS="$(mktemp)"
+git ls-tree -r --name-only HEAD >"$AFTER_PATHS"
+
 while IFS= read -r file; do
     [ -z "$file" ] && continue
-    if ! git cat-file -e "HEAD:$file" 2>/dev/null; then
+    if ! grep -Fxq -- "$file" "$AFTER_PATHS"; then
         LOST="$LOST$file"$'\n'
     fi
 done <<EOF
