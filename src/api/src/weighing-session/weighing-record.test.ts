@@ -86,7 +86,6 @@ describe("the authorisation an overridden record carries", () => {
       supervisorName: "S. Rahman",
       reason: "Customer approved the short weight",
       authorizedAt: "2026-12-04T09:38:00.000Z",
-      netMg: 92_000,
       ...overrides,
     };
   }
@@ -155,20 +154,27 @@ describe("the authorisation an overridden record carries", () => {
     );
   });
 
-  it("needs a reading that is a whole number of milligrams", () => {
-    expect(() =>
-      createWeighingRecord(
-        "rec-1",
-        draft({
-          result: WeightClassification.UNDER,
-          override: override({ netMg: 92_000.5 }),
-        }),
-      ),
-    ).toThrow(
-      weighingRecordInvalid(
-        "the authorised reading is not a whole number of milligrams",
-      ),
+  it("does not carry the authorised reading a second time", () => {
+    // The reading that was authorised is already on the record as `actualMg`, and its
+    // classification is the record's `result`. Carrying either of them inside the authorisation as
+    // well would put the same fact in two places, and two places that could disagree.
+    const record = createWeighingRecord(
+      "rec-1",
+      draft({
+        result: WeightClassification.UNDER,
+        actualMg: 92_000,
+        override: override(),
+      }),
     );
+
+    expect(record.actualMg).toBe(92_000);
+    expect(record.result).toBe(WeightClassification.UNDER);
+    expect(Object.keys(record.override ?? {})).toEqual([
+      "supervisorId",
+      "supervisorName",
+      "reason",
+      "authorizedAt",
+    ]);
   });
 
   it("cannot say the weighing was within the tolerance", () => {

@@ -25,7 +25,6 @@ function override(): RecordOverride {
     supervisorName: "S. Rahman",
     reason: "Customer approved the short weight",
     authorizedAt: "2026-12-04T09:38:00.000Z",
-    netMg: 92_000,
   };
 }
 
