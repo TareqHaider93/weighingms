@@ -24,6 +24,8 @@ export interface AppConfig {
   databaseUrl: string;
   /** Base URL of the outside OrgaTEX system. The real one is not on this machine, so it is a URL, not a port. */
   orgatexBaseUrl: string;
+  /** Base URL of the scale device side. It is a URL, not a port, because a real scale may not live on this machine. */
+  scaleBaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -162,6 +164,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
 
+  // The scales live on the dummy's address by default, because that is where the training scales
+  // are. A real scale would be given its own address and only the adapter would change.
+  const scaleBaseUrl = parseBaseUrl(
+    "SCALE_BASE_URL",
+    env["SCALE_BASE_URL"],
+    "http://localhost:4100",
+    problems,
+  );
+
   if (problems.length > 0) {
     throw new AppError(
       "CONFIG_INVALID",
@@ -178,5 +189,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     sessionTtlMinutes,
     databaseUrl,
     orgatexBaseUrl,
+    scaleBaseUrl,
   };
 }
