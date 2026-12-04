@@ -19,6 +19,12 @@ import { createLogger } from "./logging/logger";
 import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
+import { createScaleClient } from "./scales/scale-client";
+import { createScaleService } from "./scales/scale-service";
+import {
+  createWeightStream,
+  createRealStreamTimer,
+} from "./scales/weight-stream";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
 import { createWritebackService } from "./writeback/writeback-service";
 
@@ -63,6 +69,19 @@ logger.info(
 
 const batches = createBatchQueueService({ orgatex });
 
+// The adapter to the scale device side. The live weight stream polls it and pushes each reading on,
+// which is what keeps the displayed weight inside the 200 ms bound (NFR-01).
+const scale = createScaleClient({ baseUrl: config.scaleBaseUrl });
+logger.info({ scaleBaseUrl: config.scaleBaseUrl }, "Scale adapter configured");
+
+const weightStream = createWeightStream({
+  scale,
+  clock: { now: () => Date.now() },
+  timer: createRealStreamTimer(),
+});
+
+const scales = createScaleService({ scale, stream: weightStream });
+
 // The write-back side of the OrgaTEX adapter: the consumption posting, the status updates and the
 // pending item that survives an outage. The pending store is in memory until the durable one lands.
 const writeback = createWritebackService({
@@ -83,6 +102,7 @@ const app = createApp({
   configuration,
   batches,
   writeback,
+  scales,
 });
 
 const server = app.listen(config.apiPort, () => {
@@ -91,6 +111,7 @@ const server = app.listen(config.apiPort, () => {
 
 function shutdown(signal: string): void {
   logger.info({ signal }, "shutting down");
+  weightStream.stopAll();
   server.close(() => {
     void prisma.$disconnect().finally(() => {
       process.exit(0);
