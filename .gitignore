@@ -27,3 +27,6 @@ generated/
 # per-bolt worktree manifest and completion locks
 .bolt-worktree.json
 *.lock
+
+# the state file the live write-back script writes between its outage and recovery halves
+writeback-state.json

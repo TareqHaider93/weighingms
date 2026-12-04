@@ -19,6 +19,8 @@ import { createLogger } from "./logging/logger";
 import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
 import { createPrismaClient } from "./persistence/prisma-client";
+import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
+import { createWritebackService } from "./writeback/writeback-service";
 
 // The repository keeps a single .env at its root.
 loadEnvFile({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
@@ -61,6 +63,15 @@ logger.info(
 
 const batches = createBatchQueueService({ orgatex });
 
+// The write-back side of the OrgaTEX adapter: the consumption posting, the status updates and the
+// pending item that survives an outage. The pending store is in memory until the durable one lands.
+const writeback = createWritebackService({
+  orgatex,
+  pending: new InMemoryPendingWritebackRepository(),
+  logger,
+  clock: { now: () => new Date() },
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -71,6 +82,7 @@ const app = createApp({
   containers,
   configuration,
   batches,
+  writeback,
 });
 
 const server = app.listen(config.apiPort, () => {
