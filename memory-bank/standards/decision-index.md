@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-04T10:25:00Z
-total_decisions: 3
+last_updated: 2026-12-04T12:05:00Z
+total_decisions: 4
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-4: A percentage crosses from the configuration into the kernel at the API's edge, downwards, and never by rounding
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 025-weighing-session (weighing-session)
+- **Path**: `bolts/025-weighing-session/adr-4-percentages-cross-at-the-api-edge.md`
+- **Summary**: The shared kernel works in whole percent and the station configuration works in basis points, so a configured percentage is converted once at the API's edge, downwards (basis points divided by 100), and never by rounding. A configured percentage that is not a whole number of percent is refused rather than reinterpreted, because the kernel cannot execute that rule and a silent rounding would run a different one.
+- **Read when**: Working with a configured percentage, the approaching threshold or hint, the default tolerance, or the surplus; implementing units 003 (station configuration), 006 (device integration), 009 (weighing session) or 011 (UI) that read a percentage from the configuration; adding a new configured percentage that has to reach the shared kernel
 
 ### ADR-3: The preconditions belong to the attempt, not to the component
 - **Status**: accepted
