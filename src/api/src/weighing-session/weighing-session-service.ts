@@ -1,30 +1,48 @@
 import { randomUUID } from "node:crypto";
 
-import { AppError } from "@weighingms/shared";
+import {
+  AppError,
+  quantityFromMilligrams,
+  selectScale,
+  type ScaleProfile,
+} from "@weighingms/shared";
 
 import type { BatchQueueService } from "../batches/batch-queue-service";
 import { recipeView, type RecipeView } from "../batches/batch-recipe";
+import type { RuleConfiguration } from "../configuration/configuration-service";
+import type { ContainerService } from "../containers/container-service";
 import type { OrgatexPort } from "../orgatex/orgatex-port";
 import type { OrgatexWritePort } from "../orgatex/orgatex-write-port";
+import type { ConfirmationGate } from "../scales/confirmation-gate";
+import type { ScaleService } from "../scales/scale-service";
 
 import type { SessionRepository } from "./session-repository";
 import {
+  evaluateConfirmationVerdict,
+  type ConfirmationVerdict,
+} from "./weighing-session-gate";
+import {
+  confirmContainer,
+  confirmLot,
   selectComponent,
   sessionNotFound,
   sessionOwnedByAnotherOperator,
   startSession,
   suggestedComponent,
+  verifyIdentity,
   type SessionComponent,
   type WeighingSession,
 } from "./weighing-session";
 
 /**
- * The use cases of the weighing session: opening a session and selecting a chemical.
+ * The use cases of the weighing session: opening a session, selecting a chemical, establishing the
+ * preconditions of the active component and gating the confirmation.
  *
  * The service is where the domain meets the world. It reads the recipe from the outside system,
- * asks the outside system to move the batch to WEIGHING, and reads and writes the session through
- * the repository. It holds no rules of its own: every rule about what a session may be lives in
- * the aggregate.
+ * asks the outside system to move the batch to WEIGHING, reads and writes the session through the
+ * repository, looks the container up through the container service and asks the scale unit for the
+ * scale-side facts. It holds no rules of its own: every rule about what a session may be lives in
+ * the aggregate, and the gate's rules live in the gate.
  */
 
 /** The clock the timestamps are read from. */
@@ -46,6 +64,22 @@ export interface WeighingSessionView {
   readonly active: SessionComponent | null;
   /** The component to suggest next, or null when nothing is left. */
   readonly suggested: SessionComponent | null;
+  /**
+   * The scale the rule selects for the active component, or null when there is none.
+   *
+   * The scale is **derived**, never stored: it is worked out from the component's target and the
+   * configured threshold every time it is asked for, so a threshold changed mid-session applies on
+   * the next selection of the component (FR-14).
+   */
+  readonly selectedScale: ScaleProfile | null;
+}
+
+/** The answer to a confirmation attempt. */
+export interface ConfirmationOutcome {
+  /** Whether the confirmation was accepted. */
+  readonly accepted: boolean;
+  /** The gate's verdict, with every condition that was missing. */
+  readonly verdict: ConfirmationVerdict;
 }
 
 export interface WeighingSessionService {
@@ -75,6 +109,58 @@ export interface WeighingSessionService {
     chemicalId: string,
     actor: SessionActor,
   ): Promise<WeighingSessionView>;
+  /**
+   * Verifies the identity of the active component against a scanned dyestuff barcode (FR-08).
+   *
+   * A scan of a different chemical is refused with its own error and changes nothing.
+   */
+  verifyIdentity(
+    sessionId: string,
+    chemicalId: string,
+    code: string,
+    actor: SessionActor,
+  ): Promise<WeighingSessionView>;
+  /**
+   * Confirms the lot of the active component (FR-09).
+   *
+   * A component with no proposed lot cannot have one confirmed; the refusal says so.
+   */
+  confirmLot(
+    sessionId: string,
+    chemicalId: string,
+    lot: string,
+    actor: SessionActor,
+  ): Promise<WeighingSessionView>;
+  /**
+   * Confirms the container of the active component (FR-10).
+   *
+   * The container is looked up by its id or by its tag, and the tare of the container that was
+   * confirmed is the tare that applies from now on.
+   */
+  confirmContainer(
+    sessionId: string,
+    chemicalId: string,
+    containerIdOrTag: string,
+    actor: SessionActor,
+  ): Promise<WeighingSessionView>;
+  /**
+   * Reports whether a confirmation would be accepted right now.
+   *
+   * It writes nothing, so the browser may ask as often as it likes.
+   */
+  getGate(sessionId: string, actor: SessionActor): Promise<ConfirmationVerdict>;
+  /**
+   * Attempts a confirmation (FR-24).
+   *
+   * The submitted reading is the one judged. The attempt is refused with every condition that is
+   * missing, named one by one.
+   */
+  confirmWeighing(
+    sessionId: string,
+    netMg: number,
+    requestedScaleId: string | null,
+    actor: SessionActor,
+  ): Promise<ConfirmationOutcome>;
 }
 
 export interface WeighingSessionDependencies {
@@ -90,6 +176,32 @@ export interface WeighingSessionDependencies {
   readonly clock: SessionClock;
   /** How the session ids are made. A uuid by default; a test supplies its own. */
   readonly newSessionId?: () => string;
+  /**
+   * The container master, for the lookup and the tare (bolt 006).
+   *
+   * It is optional so that a session wired before the container master existed still works; the
+   * API always hands one in.
+   */
+  readonly containers?: Pick<ContainerService, "lookup">;
+  /**
+   * The station's configuration, for the scale threshold and the scale profiles (bolt 005).
+   *
+   * It is optional for the same reason: without it the station cannot select a scale, and the
+   * gate reports that the scale could not be selected.
+   */
+  readonly configuration?: Pick<
+    { getRuleConfiguration(): Promise<RuleConfiguration> },
+    "getRuleConfiguration"
+  >;
+  /**
+   * The scale unit, for the scale-side facts of the gate (bolt 015).
+   *
+   * It is optional for the same reason: without it the gate has no scale-side facts to judge.
+   */
+  readonly scales?: Pick<
+    ScaleService,
+    "getConfirmationGate" | "attemptConfirmation"
+  >;
 }
 
 function unknownBatch(batchId: string): AppError {
@@ -99,8 +211,38 @@ function unknownBatch(batchId: string): AppError {
   });
 }
 
+/**
+ * The scale the rule selects for a component, or null when none could be selected.
+ *
+ * The selection is the shared kernel's, and the configuration owns the threshold and the profiles.
+ * A component whose target no scale can hold is a configuration problem, so it is reported as
+ * such rather than guessed around.
+ */
+export async function selectScaleFor(
+  component: SessionComponent | null,
+  configuration: RuleConfiguration | undefined,
+): Promise<ScaleProfile | null> {
+  if (component === null || configuration === undefined) {
+    return null;
+  }
+  try {
+    return selectScale(
+      quantityFromMilligrams(component.targetMg),
+      configuration.scaleSelection,
+    );
+  } catch {
+    // A target no scale can hold, or a target that is not a quantity, leaves the component without
+    // a scale. The gate then reports the missing conditions, and the configuration is the thing to
+    // fix.
+    return null;
+  }
+}
+
 /** The session as the browser receives it, with the active and the suggested component. */
-function viewOf(session: WeighingSession): WeighingSessionView {
+function viewParts(session: WeighingSession): {
+  active: SessionComponent | null;
+  suggested: SessionComponent | null;
+} {
   const suggested = suggestedComponent(session);
   const active =
     session.activeChemicalId === null
@@ -108,11 +250,7 @@ function viewOf(session: WeighingSession): WeighingSessionView {
       : (session.components.find(
           (component) => component.chemicalId === session.activeChemicalId,
         ) ?? null);
-  return {
-    session,
-    active,
-    suggested,
-  };
+  return { active, suggested };
 }
 
 export function createWeighingSessionService({
@@ -122,6 +260,9 @@ export function createWeighingSessionService({
   queue,
   clock,
   newSessionId = randomUUID,
+  containers,
+  configuration,
+  scales,
 }: WeighingSessionDependencies): WeighingSessionService {
   /**
    * Reads the recipe of a batch and turns it into the session's components.
@@ -188,7 +329,7 @@ export function createWeighingSessionService({
       }
       // The session that is already open is returned as it is. The components already weighed
       // stay weighed, and nothing is written.
-      return viewOf(open);
+      return await viewOf(open);
     }
 
     // The queue owns the eligibility rule, so the session and the queue always give the same
@@ -213,7 +354,7 @@ export function createWeighingSessionService({
     // operator's work is not thrown away, and the failure is reported so it can be seen.
     await orgatexWrite.updateBatchStatus(trimmedBatchId, "WEIGHING");
 
-    return viewOf(session);
+    return await viewOf(session);
   }
 
   /**
@@ -230,7 +371,99 @@ export function createWeighingSessionService({
     if (session === null || session.operatorId !== actor.operatorId) {
       throw sessionNotFound(sessionId);
     }
-    return viewOf(session);
+    return await viewOf(session);
+  }
+
+  /**
+   * The session as the browser receives it.
+   *
+   * The selected scale is worked out here, from the configuration, rather than being stored on the
+   * component. That is what makes a threshold changed mid-session apply on the next selection of
+   * the component (FR-14).
+   */
+  async function viewOf(
+    session: WeighingSession,
+  ): Promise<WeighingSessionView> {
+    const { active, suggested } = viewParts(session);
+    const selectedScale = await selectScaleFor(
+      active,
+      await readConfiguration(),
+    );
+    return { session, active, suggested, selectedScale };
+  }
+
+  /**
+   * The station's configuration, or nothing when it cannot be read.
+   *
+   * A configuration that cannot be read leaves the station without a scale to select. The gate then
+   * reports the missing conditions rather than guessing a scale, and the operator is told the
+   * station is not configured.
+   */
+  async function readConfiguration(): Promise<RuleConfiguration | undefined> {
+    if (configuration === undefined) {
+      return undefined;
+    }
+    try {
+      return await configuration.getRuleConfiguration();
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * The scale-side facts of the gate.
+   *
+   * The scale unit owns the stability, the availability and the calibration rules, so the station
+   * asks it rather than reading the device itself. A scale unit that cannot answer leaves the
+   * gate without those facts, and the gate then reports what it does know.
+   */
+  async function readScaleGate(
+    scale: ScaleProfile | null,
+  ): Promise<ConfirmationGate | null> {
+    if (scales === undefined || scale === null) {
+      return null;
+    }
+    try {
+      return await scales.getConfirmationGate(scale.id);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Judges a confirmation attempt.
+   *
+   * The submitted reading is the one judged, and the scale-side facts come from the scale unit.
+   */
+  async function judge(
+    session: WeighingSession,
+    netMg: number | null,
+    requestedScaleId: string | null,
+  ): Promise<ConfirmationVerdict> {
+    const { active } = viewParts(session);
+    const scale = await selectScaleFor(active, await readConfiguration());
+    return evaluateConfirmationVerdict({
+      component: active,
+      scale,
+      requestedScaleId,
+      netMg,
+      scaleGate: await readScaleGate(scale),
+    });
+  }
+
+  /**
+   * Changes the session and saves it.
+   *
+   * The save happens before the answer is sent, so a reload finds the confirmed lot and the
+   * confirmed container (FR-44's foundation).
+   */
+  async function apply(
+    session: WeighingSession,
+    change: (current: WeighingSession) => WeighingSession,
+  ): Promise<WeighingSessionView> {
+    const changed = change(session);
+    await sessions.save(changed);
+    return viewOf(changed);
   }
 
   return {
@@ -245,5 +478,130 @@ export function createWeighingSessionService({
       }
       return viewOf(changed);
     },
+
+    async verifyIdentity(sessionId, chemicalId, code, actor) {
+      const session = await read(sessionId, actor);
+      return apply(session.session, (current) =>
+        verifyIdentity(current, chemicalId, code),
+      );
+    },
+
+    async confirmLot(sessionId, chemicalId, lot, actor) {
+      const session = await read(sessionId, actor);
+      return apply(session.session, (current) =>
+        confirmLot(current, chemicalId, lot),
+      );
+    },
+
+    async confirmContainer(sessionId, chemicalId, containerIdOrTag, actor) {
+      const session = await read(sessionId, actor);
+      if (containers === undefined) {
+        throw new AppError(
+          "CONTAINER_MASTER_UNAVAILABLE",
+          "The container master is not available",
+          { status: 503 },
+        );
+      }
+      // The container service owns the lookup by id and by tag, the out-of-service refusal and the
+      // tare. Its refusal is passed on unchanged, so the operator is told whether the tag is
+      // unknown or the container is out of service.
+      const container = await containers.lookup(containerIdOrTag);
+      return apply(session.session, (current) =>
+        confirmContainer(current, chemicalId, {
+          containerId: container.containerId,
+          tag: container.tag,
+          type: container.type,
+          tareMg: container.tareMg,
+        }),
+      );
+    },
+
+    async getGate(sessionId, actor) {
+      const session = await read(sessionId, actor);
+      return judge(session.session, null, null);
+    },
+
+    async confirmWeighing(sessionId, netMg, requestedScaleId, actor) {
+      const session = await read(sessionId, actor);
+      const { active } = viewParts(session.session);
+      if (active === null) {
+        // There is no component to confirm, so there is nothing to weigh.
+        throw new AppError(
+          "COMPONENT_NOT_ACTIVE",
+          "This component is not the one being weighed",
+          {
+            status: 409,
+            details: { sessionId, activeChemicalId: null },
+          },
+        );
+      }
+
+      const scale = await selectScaleFor(active, await readConfiguration());
+      // The scale unit is asked for its verdict with the attempt, so a block on an uncalibrated
+      // scale leaves its audit event (the scale unit's own rule, bolt 015).
+      let scaleGate: ConfirmationGate | null = null;
+      if (scales !== undefined && scale !== null) {
+        try {
+          scaleGate = await scales.attemptConfirmation(scale.id, {
+            actorId: actor.operatorId,
+            sessionId,
+          });
+        } catch {
+          scaleGate = null;
+        }
+      }
+
+      const verdict = evaluateConfirmationVerdict({
+        component: active,
+        scale,
+        requestedScaleId,
+        netMg,
+        scaleGate,
+      });
+
+      if (!verdict.canConfirm) {
+        throw confirmationRefused(sessionId, active.chemicalId, verdict);
+      }
+
+      return { accepted: true, verdict };
+    },
   };
+}
+
+/**
+ * The refusal of a confirmation attempt.
+ *
+ * The reason list names every condition that was missing. When the reading itself is the only
+ * problem, the code is `WEIGHT_OUT_OF_TOLERANCE`, because that is the code the requirement asks
+ * for; when other conditions are missing too, the code is `CONFIRMATION_REFUSED` and the reasons
+ * — including `WEIGHT_OUT_OF_TOLERANCE` — are in the details.
+ */
+export function confirmationRefused(
+  sessionId: string,
+  chemicalId: string,
+  verdict: ConfirmationVerdict,
+): AppError {
+  const onlyTheReading =
+    verdict.reasons.length === 1 &&
+    verdict.reasons[0] === "WEIGHT_OUT_OF_TOLERANCE";
+  return new AppError(
+    onlyTheReading ? "WEIGHT_OUT_OF_TOLERANCE" : "CONFIRMATION_REFUSED",
+    onlyTheReading
+      ? "The weight is not within the tolerance for this component"
+      : "This weighing cannot be confirmed yet",
+    {
+      status: 422,
+      details: {
+        sessionId,
+        chemicalId,
+        reasons: [...verdict.reasons],
+        message: verdict.message,
+        scaleId: verdict.scaleId,
+        ...(verdict.netMg === null ? {} : { netMg: verdict.netMg }),
+        ...(verdict.classification === null
+          ? {}
+          : { classification: verdict.classification }),
+      },
+    },
+  );
 }

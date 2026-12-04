@@ -1,0 +1,212 @@
+import {
+  WeightClassification,
+  classify,
+  createWeighingTarget,
+  quantityFromMilligrams,
+  type ScaleProfile,
+} from "@weighingms/shared";
+
+import type { ConfirmationGate } from "../scales/confirmation-gate";
+
+import type { SessionComponent } from "./weighing-session";
+
+/**
+ * The confirmation gate of the weighing session.
+ *
+ * The scale unit already owns a gate that answers the **scale-side** question: is the reading
+ * stable, is the scale answering, is it in calibration. That gate is reused, not re-derived. This
+ * module adds the **session-side** question: has the identity been verified, is the lot confirmed,
+ * is a container confirmed, and does the confirmation name the scale the rule selects.
+ *
+ * The gate is a pure function. It judges the facts it is given and writes nothing, so the browser
+ * may ask as often as it likes and an attempt writes its own record.
+ */
+
+/** The conditions that can block a confirmation (FR-24). */
+export const CONFIRMATION_BLOCK_REASONS = [
+  "NO_ACTIVE_COMPONENT",
+  "IDENTITY_UNVERIFIED",
+  "LOT_UNCONFIRMED",
+  "CONTAINER_UNCONFIRMED",
+  "WEIGHT_OUT_OF_TOLERANCE",
+  "READING_NOT_STABLE",
+  "SCALE_UNAVAILABLE",
+  "SCALE_OUT_OF_CALIBRATION",
+  "WRONG_SCALE",
+] as const;
+
+export type ConfirmationBlockReason =
+  (typeof CONFIRMATION_BLOCK_REASONS)[number];
+
+/** The station's answer to "may this weighing be confirmed?". */
+export interface ConfirmationVerdict {
+  /** Whether the confirmation may go ahead. */
+  readonly canConfirm: boolean;
+  /** Every condition that is missing. Empty when the confirmation may go ahead. */
+  readonly reasons: readonly ConfirmationBlockReason[];
+  /** The message the operator reads. Empty when the confirmation may go ahead. */
+  readonly message: string;
+  /** The scale the verdict is about, when one was selected. */
+  readonly scaleId: string | null;
+  /** The scale's name, for the message. */
+  readonly scaleName: string | null;
+  /** The submitted reading's classification, when a reading was submitted. */
+  readonly classification: WeightClassification | null;
+  /** The submitted reading, in whole milligrams. Null when no reading was submitted. */
+  readonly netMg: number | null;
+}
+
+/**
+ * The message the operator reads for each reason.
+ *
+ * The messages say what happened and what to do about it: an operator who is told only "not
+ * allowed" cannot act.
+ */
+const MESSAGES: Readonly<Record<ConfirmationBlockReason, string>> = {
+  NO_ACTIVE_COMPONENT:
+    "No component is being weighed. Choose the component to weigh.",
+  IDENTITY_UNVERIFIED:
+    "The dyestuff has not been verified. Scan the dyestuff barcode of this component.",
+  LOT_UNCONFIRMED:
+    "The lot has not been confirmed. Confirm the lot for this dyestuff.",
+  CONTAINER_UNCONFIRMED:
+    "No container has been confirmed. Confirm or scan the container for this component.",
+  WEIGHT_OUT_OF_TOLERANCE:
+    "The weight is not within the tolerance for this component.",
+  READING_NOT_STABLE:
+    "The weight is still settling. Wait for the reading to settle.",
+  SCALE_UNAVAILABLE:
+    "The scale is not available. The weight on the screen is not a live reading.",
+  SCALE_OUT_OF_CALIBRATION:
+    "The scale is past its calibration date. Weigh on another scale or have this one calibrated.",
+  WRONG_SCALE:
+    "The confirmation names a scale that the rule did not select for this component.",
+};
+
+/**
+ * The order the reasons are reported in.
+ *
+ * The order is the order in which the operator can act: what to establish first, then the reading,
+ * then the scale. A refusal that lists the scale's calibration before the missing scan would send
+ * the operator to the wrong place first.
+ */
+const REASON_ORDER: readonly ConfirmationBlockReason[] = [
+  "NO_ACTIVE_COMPONENT",
+  "IDENTITY_UNVERIFIED",
+  "LOT_UNCONFIRMED",
+  "CONTAINER_UNCONFIRMED",
+  "WEIGHT_OUT_OF_TOLERANCE",
+  "READING_NOT_STABLE",
+  "SCALE_UNAVAILABLE",
+  "SCALE_OUT_OF_CALIBRATION",
+  "WRONG_SCALE",
+];
+
+/** What the gate needs to know about the session. */
+export interface GateSessionFacts {
+  /** The component the operator is working on, or null when there is none. */
+  readonly component: SessionComponent | null;
+  /** The scale the rule selects for the component, when one was selected. */
+  readonly scale: ScaleProfile | null;
+  /** The scale the confirmation named, when the caller named one. */
+  readonly requestedScaleId: string | null;
+  /**
+   * The reading the caller submitted, in whole milligrams.
+   *
+   * This is the reading that is judged. The scale's own held reading is never substituted for it
+   * (the edge case of story 006): if the weight changed between the check and the save, the
+   * submitted reading is the one evaluated.
+   */
+  readonly netMg: number | null;
+  /** The scale-side gate's verdict, when the scale unit was asked. */
+  readonly scaleGate: ConfirmationGate | null;
+}
+
+/**
+ * Judges a confirmation attempt.
+ *
+ * Every reason is reported, not only the first one: the operator sees the whole picture at once,
+ * and the station does not pretend that fixing one thing is enough when two are wrong.
+ */
+export function evaluateConfirmationVerdict(
+  facts: GateSessionFacts,
+): ConfirmationVerdict {
+  const reasons: ConfirmationBlockReason[] = [];
+
+  const component = facts.component;
+  if (component === null) {
+    reasons.push("NO_ACTIVE_COMPONENT");
+  } else {
+    if (component.preconditions.identity.state !== "VERIFIED") {
+      reasons.push("IDENTITY_UNVERIFIED");
+    }
+    if (component.preconditions.lot.state !== "CONFIRMED") {
+      reasons.push("LOT_UNCONFIRMED");
+    }
+    if (component.preconditions.container.state !== "CONFIRMED") {
+      reasons.push("CONTAINER_UNCONFIRMED");
+    }
+  }
+
+  // The reading is judged against the component's own target and tolerance, on the scale the rule
+  // selected. The scale's resolution is needed as well, because the kernel reads a reading that is
+  // smaller than the scale's step as an impossible one.
+  let classification: WeightClassification | null = null;
+  if (component !== null && facts.netMg !== null && facts.scale !== null) {
+    const target = createWeighingTarget({
+      targetMg: component.targetMg,
+      toleranceMg: component.toleranceMg,
+    });
+    const result = classify(
+      quantityFromMilligrams(facts.netMg),
+      target,
+      facts.scale,
+      0,
+    );
+    classification = result.classification;
+    if (classification !== WeightClassification.ACCEPTABLE) {
+      reasons.push("WEIGHT_OUT_OF_TOLERANCE");
+    }
+  }
+
+  // The scale-side reasons are the scale unit's own. Its "the reading is not acceptable" reason is
+  // not used: this gate judges the reading itself and names it WEIGHT_OUT_OF_TOLERANCE, which is
+  // the code the requirement asks for.
+  const scaleGate = facts.scaleGate;
+  if (scaleGate !== null) {
+    if (scaleGate.reasons.includes("READING_NOT_STABLE")) {
+      reasons.push("READING_NOT_STABLE");
+    }
+    if (scaleGate.reasons.includes("SCALE_UNAVAILABLE")) {
+      reasons.push("SCALE_UNAVAILABLE");
+    }
+    if (scaleGate.reasons.includes("SCALE_OUT_OF_CALIBRATION")) {
+      reasons.push("SCALE_OUT_OF_CALIBRATION");
+    }
+  }
+
+  // A confirmation that names a scale the rule did not select is refused whatever else is true:
+  // the operator may not choose the scale (FR-14).
+  if (
+    facts.requestedScaleId !== null &&
+    facts.scale !== null &&
+    facts.requestedScaleId !== facts.scale.id
+  ) {
+    reasons.push("WRONG_SCALE");
+  }
+
+  const ordered = REASON_ORDER.filter((reason) => reasons.includes(reason));
+
+  return {
+    canConfirm: ordered.length === 0,
+    reasons: ordered,
+    message:
+      ordered.length === 0
+        ? ""
+        : ordered.map((reason) => MESSAGES[reason]).join(" "),
+    scaleId: facts.scale?.id ?? null,
+    scaleName: facts.scale?.name ?? null,
+    classification,
+    netMg: facts.netMg,
+  };
+}
