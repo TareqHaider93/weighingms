@@ -427,6 +427,168 @@ body {
   flex-wrap: wrap;
 }
 
+/* ── Batch queue screen ──────────────────────────────────────────── */
+
+.queue {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.queue-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The table may be wider than the panel, so it scrolls sideways rather than being squeezed.
+ * The columns keep their widths: a batch id is read at a glance, and a squeezed table would make
+ * it a squint.
+ */
+.queue-table-scroll {
+  overflow-x: auto;
+}
+
+.queue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.queue-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+  padding: 0 12px 8px 0;
+  border-bottom: 1px solid var(--hmi-line);
+  white-space: nowrap;
+}
+
+.queue-table td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--hmi-line);
+  font-variant-numeric: tabular-nums;
+  vertical-align: top;
+}
+
+.queue-table td.mono {
+  font-family: var(--mono);
+}
+
+/*
+ * The row's touch target.
+ *
+ * The whole row is pickable, not just the word in it: an operator with a gloved hand aims at the
+ * row. The button keeps its height whether the row is pickable or not, because a row that
+ * collapsed when it was disabled would move every row below it.
+ */
+.queue-pick {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--hmi-ink);
+  font-family: var(--mono);
+  cursor: pointer;
+  text-align: left;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.queue-pick:hover:not(:disabled) {
+  color: var(--steel);
+}
+
+.queue-pick:disabled {
+  color: var(--hmi-dim);
+  cursor: not-allowed;
+}
+
+/*
+ * The row that may not be worked on.
+ *
+ * It is dimmed as well as disabled, but the reason beside the status is what says why — the
+ * greyscale is not the only difference between a pickable row and one that is not.
+ */
+.queue-row-blocked td {
+  color: var(--hmi-dim);
+}
+
+.queue-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+/* The status tag, as the mockup draws it: a small monospace pill. */
+.tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--hmi-line);
+  color: var(--hmi-muted);
+  white-space: nowrap;
+}
+
+/* The status the station is working on right now, in the mockup's amber. */
+.tag-now {
+  color: var(--warn);
+  border-color: rgba(240, 167, 38, 0.5);
+}
+
+/*
+ * The reason on a row that may not be worked on.
+ *
+ * It is written out in words rather than hidden in a tooltip: the operator has to be able to read
+ * why the row is dead without touching it, and a reason in a `title` is invisible on a touch
+ * terminal.
+ */
+.queue-reason {
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+
+/* The refusal's reason, shown under the error the screen is showing. */
+.queue-refusal {
+  color: var(--hmi-ink);
+}
+
+.queue-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/*
+ * The table's caption.
+ *
+ * A real table needs a caption, and the screen reader needs one; but the caption is not something
+ * the operator should read twice. It is kept for the screen reader alone.
+ */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ── Weighing screen ─────────────────────────────────────────────── */
 
 /*

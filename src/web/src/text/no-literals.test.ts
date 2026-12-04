@@ -63,6 +63,10 @@ const ALLOWED_STRINGS = new Set<string>([
   "/auth/me",
   "/devices/status",
   "/scanner/scans",
+  "/batches",
+  "/batches/select",
+  "/batches/select/scan",
+  "/batches/selection",
   // The session's storage key.
   "weighingms.session.token",
   // The API's own error codes, and the station's own states.
@@ -76,6 +80,17 @@ const ALLOWED_STRINGS = new Set<string>([
   "BATCH_CARD",
   "DYESTUFF_BARCODE",
   "CONTAINER_TAG",
+  // The outside system's own batch statuses. They are the API's vocabulary, not words the
+  // operator reads: the station shows the text table's word for each of them.
+  "QUEUED",
+  "RELEASED",
+  "WEIGHING",
+  "WEIGHED",
+  // The outcomes the API reports for a scan. They name a case in the code; the word the operator
+  // reads is looked up in the table by the case's own key.
+  "selected",
+  "refused",
+  "ignored",
   "precision",
   "heavy-duty",
   "scanner",
@@ -218,6 +233,24 @@ const ALLOWED_STRINGS = new Set<string>([
   "true",
   "false",
   "en",
+  // The batch queue screen's CSS classes.
+  "queue",
+  "queue-title",
+  "queue-table-scroll",
+  "queue-table",
+  "queue-row",
+  "queue-row queue-row-blocked",
+  "queue-pick",
+  "queue-status",
+  "queue-reason",
+  "queue-refusal",
+  "queue-actions",
+  "visually-hidden",
+  "tag",
+  "tag tag-now",
+  "tag-now",
+  "col",
+  "mono",
   // The keypad's key identifiers. They name the keys; the words on the keys come from the table.
   "0",
   "1",
@@ -246,11 +279,23 @@ const ALLOWED_STRINGS = new Set<string>([
   "signin-heading",
   "key key-wide key-primary",
   "${current}${digit}",
+  // The identifiers the queue flow uses for its own failures and its screens. They name a case in
+  // the code; the word the operator reads is looked up in the table by that name.
+  "unavailable",
+  "refused",
+  "queue",
+  "queue-heading",
+  "weigh",
+  "key key-ghost",
   // The text table's own failures. They are thrown at a developer who asked for a key that is not
   // there, and they stop the app rather than showing anything to an operator.
   ".",
   'The text table has no key "${path}"',
   'The text table has no text at "${path}"',
+  // The queue screen's own wiring failure. It is thrown when the screen is given neither a client
+  // of its own nor one from the app, which is a mistake in the route table and not a state the
+  // operator can reach.
+  "The batch queue screen has no API client",
   // The roles and the fields the API sends and the UI reads.
   "OPERATOR",
   "SUPERVISOR",

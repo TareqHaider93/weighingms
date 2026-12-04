@@ -1,0 +1,117 @@
+import type { BatchQueueEntry } from "../../api/batch-queue";
+import { useText } from "../../text/use-text";
+import { statusTextKey } from "./queue-status";
+
+export interface BatchQueueTableProps {
+  /** The rows, as the API answered them. */
+  readonly rows: readonly BatchQueueEntry[];
+  /** The operator touched a row. */
+  readonly onChoose: (batchId: string) => void;
+  /** Whether a choice is in flight. The rows are held while it is. */
+  readonly isWorking?: boolean;
+}
+
+/**
+ * The batch table: one row per batch, and the reason on the row that may not be touched.
+ *
+ * **The reason is on the row itself, in words, not in a tooltip.** A disabled row has to say why it
+ * is disabled, and the operator has to be able to read that with the screen's own colours — a
+ * reason in a `title` attribute is invisible until a mouse is put over it, and this is a touch
+ * terminal.
+ *
+ * A row the operator may not start is a **real disabled button**, not a `div` with a click handler:
+ * it is announced as unavailable, and it cannot be activated by touch or by keyboard.
+ *
+ * The **status tag** carries the status as a word. The word is the text table's own for the
+ * statuses the station knows, and the outside system's own spelling for one it does not — the
+ * outside system's vocabulary is not closed, and an operator still has to see what it said.
+ */
+export function BatchQueueTable({
+  rows,
+  onChoose,
+  isWorking = false,
+}: BatchQueueTableProps) {
+  const { t } = useText();
+
+  return (
+    <div className="queue-table-scroll">
+      <table className="queue-table">
+        <caption className="visually-hidden">{t("queue.tableCaption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("queue.columns.batch")}</th>
+            <th scope="col">{t("queue.columns.order")}</th>
+            <th scope="col">{t("queue.columns.machine")}</th>
+            <th scope="col">{t("queue.columns.fabric")}</th>
+            <th scope="col">{t("queue.columns.shade")}</th>
+            <th scope="col">{t("queue.columns.components")}</th>
+            <th scope="col">{t("queue.columns.status")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <QueueRow
+              key={row.batchId}
+              row={row}
+              onChoose={onChoose}
+              isWorking={isWorking}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface QueueRowProps {
+  readonly row: BatchQueueEntry;
+  readonly onChoose: (batchId: string) => void;
+  readonly isWorking: boolean;
+}
+
+/**
+ * One row of the queue.
+ *
+ * The row's button carries the batch's own fields, so the whole row is the touch target: an
+ * operator with a gloved hand aims at the row, not at a word inside it.
+ */
+function QueueRow({ row, onChoose, isWorking }: QueueRowProps) {
+  const { t } = useText();
+  const statusKey = statusTextKey(row.status);
+  const statusWord = statusKey === null ? row.status : t(statusKey);
+  const reason = row.selectable ? null : (row.reason ?? null);
+
+  return (
+    <tr
+      className={row.selectable ? "queue-row" : "queue-row queue-row-blocked"}
+    >
+      <td className="mono">
+        <button
+          type="button"
+          className="queue-pick"
+          disabled={!row.selectable || isWorking}
+          onClick={() => {
+            onChoose(row.batchId);
+          }}
+        >
+          {row.batchId}
+        </button>
+      </td>
+      <td className="mono">{row.orderNumber}</td>
+      <td className="mono">{row.machine}</td>
+      <td>{row.fabricDescription}</td>
+      <td>{row.shade}</td>
+      <td className="mono">{row.componentCount}</td>
+      <td>
+        <span className="queue-status">
+          <span className={row.status === "WEIGHING" ? "tag tag-now" : "tag"}>
+            {statusWord}
+          </span>
+          {reason === null ? null : (
+            <span className="queue-reason">{reason}</span>
+          )}
+        </span>
+      </td>
+    </tr>
+  );
+}

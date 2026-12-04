@@ -253,6 +253,47 @@ export const en = deepFreeze({
     },
   },
 
+  /** The batch queue screen. */
+  queue: {
+    /** The heading of the queue screen. */
+    title: "Batch queue",
+    /** The scan prompt's first line: what the operator is being asked to do. */
+    scanPrompt: "Scan a batch card to begin",
+    /** The scan prompt's second line: the other way of choosing a batch. */
+    scanHint: "Or touch a row below.",
+    /** The table's caption, for a screen reader. */
+    tableCaption: "Batches the station may work on",
+    /** The seven column names. */
+    columns: {
+      batch: "Batch",
+      order: "Order",
+      machine: "Machine",
+      fabric: "Fabric / lot",
+      shade: "Shade",
+      components: "Comp.",
+      status: "Status",
+    },
+    /**
+     * The word for each status the station knows.
+     *
+     * The outside system's own spelling is not shown: it cannot be translated. A status the station
+     * does not know is shown as the outside system spelled it.
+     */
+    status: {
+      QUEUED: "Queued",
+      RELEASED: "Released",
+      WEIGHING: "Weighing",
+      WEIGHED: "Weighed",
+    },
+    /** Shown when the outside system knows no batches at all. */
+    empty: "There is no work waiting.",
+    /** The key that reads the queue again. */
+    refresh: "Refresh queue",
+    /** What is shown while a choice is in flight. */
+    working: "Loading...",
+  },
+
+
   /** The messages the operator sees when something goes wrong. */
   errors: {
     /** A wrong badge or a wrong PIN. */
@@ -263,6 +304,11 @@ export const en = deepFreeze({
     signInFailed: "The sign-in could not be completed. Try again.",
     /** The status strip could not be read. */
     statusUnavailable: "Device status is not available.",
+    /** The batch queue could not be read. */
+    queueUnavailable:
+      "The batch queue is not available. Try again in a moment.",
+    /** A batch could not be selected. */
+    selectionFailed: "That batch could not be selected.",
     /**
      * The message a failed call carries.
      *

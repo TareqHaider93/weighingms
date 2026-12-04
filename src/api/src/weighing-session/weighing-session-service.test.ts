@@ -210,6 +210,22 @@ describe("the weighing session service", () => {
         toleranceMg: 6_000,
         proposedLot: "2026-0387",
         state: "PENDING",
+        // Every component starts with its preconditions unmet.
+        preconditions: {
+          identity: { state: "UNVERIFIED", verifiedChemicalId: null },
+          lot: { state: "UNCONFIRMED", lot: null },
+          container: {
+            state: "UNCONFIRMED",
+            containerId: null,
+            tag: null,
+            type: null,
+            tareMg: null,
+          },
+        },
+        // And with no weighing record: nothing has been weighed yet.
+        recordId: null,
+        // And with no override.
+        override: null,
       });
       expect(view.session.components[2]?.targetMg).toBe(24_000_000);
     });

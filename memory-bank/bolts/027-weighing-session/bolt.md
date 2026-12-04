@@ -3,14 +3,14 @@ id: 027-weighing-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: complete
 stories:
   - 013-resume-interrupted-session
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T14:00:00Z
+completed: 2026-12-04T15:50:00Z
 current_stage: null
-stages_completed: []
+stages_completed: [model, design, adr, implement, test]
 
 requires_bolts: [020-weighing-session, 023-weighing-session]
 enables_bolts: []
@@ -45,11 +45,11 @@ Deliver 1 story of unit `009-weighing-session`: resume interrupted session.
 
 ## Stages
 
-- [ ] **1. model**: Pending -> ddd-01-domain-model.md
-- [ ] **2. design**: Pending -> ddd-02-technical-design.md
-- [ ] **3. adr (optional)**: Pending -> adr-{n}-{slug}.md
-- [ ] **4. implement**: Pending -> source code
-- [ ] **5. test**: Pending -> tests + ddd-03-test-report.md
+- [x] **1. model**: Done -> ddd-01-domain-model.md
+- [x] **2. design**: Done -> ddd-02-technical-design.md
+- [x] **3. adr (optional)**: Done -> adr-5-the-interrupted-attempt-ends-with-the-browser.md
+- [x] **4. implement**: Done -> source code
+- [x] **5. test**: Done -> tests + ddd-03-test-report.md
 
 ## Expected Outcome
 
