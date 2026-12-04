@@ -28,7 +28,7 @@ export function isComponentState(value: unknown): value is ComponentState {
   return (COMPONENT_STATES as readonly unknown[]).includes(value);
 }
 
-/** The two states a session can be in. `COMPLETED` belongs to the completion bolt. */
+/** The two states a session can be in. `COMPLETED` is the state a finished batch's session is in. */
 export const SESSION_STATUSES = ["ACTIVE", "COMPLETED"] as const;
 
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
@@ -224,6 +224,13 @@ export interface WeighingSession {
   /** When the session was opened, as an ISO timestamp. */
   readonly startedAt: string;
   readonly status: SessionStatus;
+  /**
+   * When the batch was completed, as an ISO timestamp. Null while it has not been completed.
+   *
+   * It is written together with the status, so there is no state in which the station says
+   * "completed" without saying when.
+   */
+  readonly completedAt: string | null;
   /** The components of the recipe, in recipe order. */
   readonly components: readonly SessionComponent[];
   /** The component the operator is working on, or null when there is none. */
@@ -453,6 +460,7 @@ export function startSession(input: {
     operatorName: input.owner.operatorName,
     startedAt: input.startedAt,
     status: "ACTIVE",
+    completedAt: null,
     components,
     activeChemicalId: null,
     measurement: null,
@@ -927,5 +935,118 @@ export function applyOverride(
           }
         : component,
     ),
+  };
+}
+
+/**
+ * Whether a component is finished: weighed on its weight or accepted on a supervisor's judgement.
+ *
+ * A finished component is one the station need not weigh again, and it always has a weighing
+ * record behind it.
+ */
+export function isFinishedComponent(component: SessionComponent): boolean {
+  return component.state === "WEIGHED" || component.state === "OVERRIDDEN";
+}
+
+/**
+ * The components of a session that are not finished yet.
+ *
+ * They are the ones that block the completion. The list is in recipe order, so the operator sees
+ * what is left in the order the work is to be done.
+ */
+export function outstandingComponents(
+  session: WeighingSession,
+): readonly SessionComponent[] {
+  return session.components
+    .filter((component) => !isFinishedComponent(component))
+    .sort((left, right) => left.sequence - right.sequence);
+}
+
+/**
+ * A completion attempted while a component is still outstanding (FR-30).
+ *
+ * The refusal names the outstanding components, because "you are not finished" is not something the
+ * operator can act on and "component 3 is still pending" is.
+ */
+export function sessionNotCompletable(
+  sessionId: string,
+  batchId: string,
+  outstanding: readonly SessionComponent[],
+): AppError {
+  return new AppError(
+    "SESSION_NOT_COMPLETABLE",
+    "This batch cannot be completed yet: some components are not weighed",
+    {
+      status: 409,
+      details: {
+        sessionId,
+        batchId,
+        outstandingComponents: outstanding.map((component) => ({
+          chemicalId: component.chemicalId,
+          name: component.name,
+          sequence: component.sequence,
+          state: component.state,
+        })),
+      },
+    },
+  );
+}
+
+/**
+ * A finished component that has no weighing record.
+ *
+ * ADR-4 promised that a component the station calls weighed always has a record behind it, and this
+ * bolt extends that to an overridden component. A batch is never completed on the strength of a
+ * weighing that was never recorded, so the completion is refused and the component is named.
+ */
+export function weighingRecordMissing(
+  sessionId: string,
+  chemicalId: string,
+): AppError {
+  return new AppError(
+    "WEIGHING_RECORD_MISSING",
+    "A component was weighed but its weighing record is missing",
+    { status: 409, details: { sessionId, chemicalId } },
+  );
+}
+
+/**
+ * Completes the session (FR-30).
+ *
+ * The rule is "every component of the recipe is finished", and the recipe is the session's own
+ * component list: a caller cannot complete a session by claiming a number. A component that is
+ * still `PENDING` or `ACTIVE` blocks the completion and is named in the refusal.
+ *
+ * The completion is idempotent. A session that is already `COMPLETED` is returned exactly as it is,
+ * with the moment it was completed, so the operator may press the button twice and the summary's
+ * elapsed time does not change under their feet.
+ *
+ * The moment of the completion is **given**, not read: the caller owns the clock, so the rule is
+ * testable and the station has one clock.
+ */
+export function completeSession(
+  session: WeighingSession,
+  completedAt: string,
+): WeighingSession {
+  if (session.status === "COMPLETED") {
+    return session;
+  }
+
+  const outstanding = outstandingComponents(session);
+  if (outstanding.length > 0) {
+    throw sessionNotCompletable(
+      session.sessionId,
+      session.batchId,
+      outstanding,
+    );
+  }
+
+  return {
+    ...session,
+    status: "COMPLETED",
+    completedAt,
+    // The measurement belonged to the component that was weighed last. It is cleared: a live
+    // measurement against a completed session means nothing.
+    measurement: null,
   };
 }

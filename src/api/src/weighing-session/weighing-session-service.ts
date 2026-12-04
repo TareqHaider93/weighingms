@@ -23,6 +23,7 @@ import type { SessionRepository } from "./session-repository";
 import {
   createWeighingRecord,
   toleranceBand,
+  type RecordOverride,
   type WeighingRecord,
 } from "./weighing-record";
 import type { WeighingRecordRepository } from "./weighing-record-repository";
@@ -36,6 +37,7 @@ import {
   applyOverride,
   confirmContainer,
   confirmLot,
+  overrideNotPending,
   overrideReasonMissing,
   quitComponent,
   recordWeighing,
@@ -138,6 +140,14 @@ export interface OverrideOutcome {
   readonly override: OverrideAuthorisation | null;
   /** The classification of the authorised reading, so the record can show it was under or over. */
   readonly classification: WeightClassification | null;
+  /**
+   * The weighing record that was written, when the override was accepted.
+   *
+   * The record is written **before** this answer is sent (ADR-4), so the component is only
+   * `OVERRIDDEN` when the record is already in the store. It carries the authorisation and the
+   * classification of the authorised reading (ADR-1 of bolt 026).
+   */
+  readonly record: WeighingRecord | null;
   /** The gate's verdict, with every condition that was missing. */
   readonly verdict: OverrideVerdict;
 }
@@ -624,14 +634,20 @@ export function createWeighingSessionService({
    *
    * A component that already has a record is refused here: a second confirmation creates no
    * second record.
+   *
+   * The record carries the supervisor's authorisation when the weighing was accepted on a
+   * judgement (FR-26). The authorisation is **not** a fourth classification: the record's `result`
+   * stays the measurement of where the weight fell, and the authorisation says how the weighing was
+   * accepted (ADR-1 of bolt 026).
    */
   async function writeRecord(
     session: WeighingSession,
     component: SessionComponent,
     scale: ScaleProfile | null,
     netMg: number,
-    verdict: ConfirmationVerdict,
+    verdict: { readonly classification: WeightClassification | null },
     actor: SessionActor,
+    override: RecordOverride | null = null,
   ): Promise<WeighingRecord> {
     if (records === undefined) {
       // Without a record store there is nowhere to put the weighing, and a confirmation that
@@ -681,6 +697,7 @@ export function createWeighingSessionService({
       operatorId: actor.operatorId,
       operatorName: actor.operatorName,
       confirmedAt: new Date(clock.now()).toISOString(),
+      override,
     });
 
     try {
@@ -944,8 +961,48 @@ export function createWeighingSessionService({
         netMg: request.netMg,
       };
 
+      // A component that is already finished cannot be overridden a second time. The rule is
+      // checked **before** the record is written, so a refused attempt leaves no record behind:
+      // the record would say that a second supervisor accepted a weight that was already accepted.
+      if (active.state === "WEIGHED" || active.state === "OVERRIDDEN") {
+        throw overrideNotPending(chemicalId, active.state);
+      }
+
+      // The record is written **before** the session is told, in ADR-4's order. The component
+      // becomes `OVERRIDDEN` with the record's id only once the record is in the store, so a
+      // component that is finished always has a record behind it — which is what the completion
+      // (bolt 026) depends on and what the summary reads.
+      //
+      // The record's `result` is the **classification of the authorised reading**, so the record
+      // says the material was short or long, and its `override` says that a supervisor accepted it
+      // (ADR-1 of bolt 026). The result is never `ACCEPTABLE`: an out-of-tolerance weighing was not
+      // acceptable, it was overridden.
+      const record = await writeRecord(
+        session.session,
+        active,
+        scale,
+        request.netMg,
+        verdict,
+        actor,
+        {
+          supervisorId: authorisation.supervisorId,
+          supervisorName: authorisation.supervisorName,
+          reason: authorisation.reason,
+          authorizedAt: authorisation.authorizedAt,
+          netMg: authorisation.netMg,
+        },
+      );
+
       const changed = applyOverride(session.session, chemicalId, authorisation);
-      await sessions.save(changed);
+      const withRecord: WeighingSession = {
+        ...changed,
+        components: changed.components.map((component) =>
+          component.chemicalId === chemicalId
+            ? { ...component, recordId: record.recordId }
+            : component,
+        ),
+      };
+      await sessions.save(withRecord);
 
       // The audit event is written before the answer is sent: an override that happened but was
       // not recorded is the worst outcome there is. The supervisor is the actor, because the
@@ -968,6 +1025,7 @@ export function createWeighingSessionService({
         result: "OVERRIDDEN",
         override: authorisation,
         classification: verdict.classification,
+        record,
         verdict,
       };
     },
