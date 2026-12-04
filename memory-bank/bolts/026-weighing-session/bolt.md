@@ -3,15 +3,15 @@ id: 026-weighing-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: complete
 stories:
   - 011-complete-batch
   - 012-completion-summary-and-review
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T15:00:00Z
+completed: 2026-12-04T17:00:00Z
 current_stage: null
-stages_completed: []
+stages_completed: [model, design, adr, implement, test]
 
 requires_bolts: [012-orgatex-integration, 016-ticket-and-printing, 023-weighing-session]
 enables_bolts: [030-weighingms-weighing-station-ui, 032-supervision-and-reports]
@@ -47,11 +47,11 @@ Deliver 2 stories of unit `009-weighing-session`: complete batch; completion sum
 
 ## Stages
 
-- [ ] **1. model**: Pending -> ddd-01-domain-model.md
-- [ ] **2. design**: Pending -> ddd-02-technical-design.md
-- [ ] **3. adr (optional)**: Pending -> adr-{n}-{slug}.md
-- [ ] **4. implement**: Pending -> source code
-- [ ] **5. test**: Pending -> tests + ddd-03-test-report.md
+- [x] **1. model**: Complete -> ddd-01-domain-model.md
+- [x] **2. design**: Complete -> ddd-02-technical-design.md
+- [x] **3. adr (optional)**: Complete -> adr-1-the-record-carries-the-override-as-its-own-field.md
+- [x] **4. implement**: Complete -> source code, implementation-walkthrough.md
+- [x] **5. test**: Complete -> tests + ddd-03-test-report.md
 
 ## Expected Outcome
 
@@ -79,8 +79,8 @@ Deliver 2 stories of unit `009-weighing-session`: complete batch; completion sum
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (146 files / 2258 tests in the whole workspace)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
