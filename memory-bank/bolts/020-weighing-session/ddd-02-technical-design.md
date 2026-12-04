@@ -165,8 +165,9 @@ three things each time: the components with their states, the active one, and th
   - `components` — the recipe snapshot: for each component the `chemicalId`, `name`, `kind`,
     `sequence`, `targetMg`, `toleranceMg`, `proposedLot` and `state`.
   - `activeChemicalId` — the active component, or null.
-  - `measurementChemicalId` — the component the live measurement belongs to, or null.
-  - `measurement` — the live measurement state, or null.
+  - `measurement` — the live measurement state, or null. It carries the component it belongs to,
+    whether a reading is running and when it was last updated, so the component and the state it
+    describes cannot drift apart.
   - *Relationships*: none. The batch is identified by its id, not by a reference; the outside
     system owns it.
 - **Index**: `batchId` is unique among the **open** sessions. It cannot be a plain unique index,
@@ -255,10 +256,10 @@ Test-first, in groups:
    is told the outside system could not be told. The alternative — refusing the start — throws
    away the operator's work and strands the batch in `RELEASED`. The chosen order is in the
    domain model's review notes as well.
-2. **The measurement state is a small opaque blob.** The domain model carries
-   `measurementChemicalId` and `measurement`; the *contents* of the measurement (the reading
-   itself, whether it is running) belong to bolt 022, which owns the reading. This bolt only
-   guarantees the reset on a switch.
+2. **The measurement state is a small opaque blob.** The domain model carries a single
+   `measurement` — the component it belongs to, whether a reading is running and when it was last
+   updated. The *contents* of the reading belong to bolt 022, which owns the reading. This bolt
+   only guarantees the reset on a switch.
 3. **No ADR is proposed.** The decisions here — a plain-object aggregate, one document per
    session, the status request after the save — are local to this module and follow the patterns
    the other units already established. ADR-1 (the quantity brand) and ADR-2 (the rounding rule)
