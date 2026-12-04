@@ -2,11 +2,11 @@
 id: 013-supervisor-screens
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 033-weighingms-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 013-supervisor-screens
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a SUPERVISOR session, **When** the progress view opens, **Then** batches show n of N and write-back status
-- [ ] **Given** a date range, **When** the report is requested, **Then** overrides and failures are listed with reasons
-- [ ] **Given** an OPERATOR session, **When** the screens are requested, **Then** they are not offered
+- [x] **Given** a SUPERVISOR session, **When** the progress view opens, **Then** batches show n of N and write-back status
+- [x] **Given** a date range, **When** the report is requested, **Then** overrides and failures are listed with reasons
+- [x] **Given** an OPERATOR session, **When** the screens are requested, **Then** they are not offered
 
 ## Requirements
 
