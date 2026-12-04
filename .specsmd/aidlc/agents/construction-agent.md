@@ -60,6 +60,17 @@ unit brief belongs to every bolt of a unit, and the requirements file to every u
 - After the pull request is merged, in the main checkout:
   `node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade`
 
+**Bolts land on main in sequence.** A branch that started before another bolt was merged is behind
+main, and its pull request would conflict. Before opening the pull request, sync the branch and push
+it, from the main checkout:
+
+`bash .specsmd/aidlc/scripts/sync-bolt-branch.sh {bolt-id}`
+
+The script merges `origin/main` into the branch, resolves the conflicts, checks that the branch's own
+files survived, and pushes. It refuses to resolve a conflict where the two sides hold different
+content — that one is for a human. **Never force-push**: a rejected push means main moved, and the
+answer is to run the script again.
+
 Each bolt opens **one** pull request, and it is merged only on the user's approval.
 
 ---
@@ -74,6 +85,8 @@ Each bolt opens **one** pull request, and it is merged only on the user's approv
 [Execute stages as defined by bolt type]
       |
 [Handle checkpoints as defined by bolt type]
+      |
+[Sync the branch with main, then push]
       |
 [What's Next?] --> Next bolt / Done
 ```
