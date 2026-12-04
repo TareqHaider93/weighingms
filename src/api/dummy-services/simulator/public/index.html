@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeighingMS dummy services — simulator panel</title>
+    <link rel="stylesheet" href="/simulator/panel.css" />
+  </head>
+  <body>
+    <header class="head">
+      <h1>Simulator panel</h1>
+      <p class="sub">
+        Training controls for the dummy services. This page is a client of the
+        control API: every action here is an <code>API</code> call, so the same
+        actions work from <code>curl</code> with this page closed.
+      </p>
+    </header>
+
+    <main>
+      <section class="card" id="scale-card">
+        <h2>Scale</h2>
+        <div class="row">
+          <label for="scale-id">Scale</label>
+          <select id="scale-id"></select>
+        </div>
+        <div class="row">
+          <label for="target-mg">Target (mg)</label>
+          <input
+            id="target-mg"
+            type="number"
+            min="0"
+            step="1"
+            value="1240000"
+          />
+        </div>
+        <div class="row">
+          <label for="tolerance-mg">Tolerance (mg)</label>
+          <input
+            id="tolerance-mg"
+            type="number"
+            min="0"
+            step="1"
+            value="6000"
+          />
+        </div>
+        <div class="row">
+          <label for="calibration-date">Calibration due</label>
+          <input id="calibration-date" type="date" />
+          <button type="button" id="apply-calibration">Set</button>
+        </div>
+        <div class="buttons">
+          <button type="button" class="primary" data-scenario="dispense">
+            Dispense
+          </button>
+          <button type="button" data-scenario="overshoot">Overshoot</button>
+          <button type="button" data-scenario="stall">Stall</button>
+          <button type="button" data-scenario="enter-range">Enter range</button>
+          <button type="button" data-scenario="reset">Reset</button>
+        </div>
+        <dl class="readout" id="scale-readout"></dl>
+      </section>
+
+      <section class="card" id="fault-card">
+        <h2>Fault injection</h2>
+        <p class="sub">
+          A fault makes its dummy unavailable until it is cleared. Faults are
+          independent: several can be active at once.
+        </p>
+        <div class="row">
+          <label for="fault-target">Target</label>
+          <select id="fault-target"></select>
+        </div>
+        <div class="row">
+          <label for="fault-kind">Kind</label>
+          <input id="fault-kind" type="text" placeholder="DEVICE_UNAVAILABLE" />
+        </div>
+        <div class="row">
+          <label for="fault-message">Message</label>
+          <input
+            id="fault-message"
+            type="text"
+            placeholder="The device is unavailable"
+          />
+        </div>
+        <div class="buttons">
+          <button type="button" class="danger" id="inject-fault">
+            Inject fault
+          </button>
+        </div>
+        <ul class="faults" id="fault-list"></ul>
+      </section>
+
+      <section class="card" id="print-card">
+        <h2>Last printed ticket</h2>
+        <pre id="last-ticket">Nothing printed yet.</pre>
+      </section>
+    </main>
+
+    <p class="status" id="status" role="status"></p>
+
+    <script src="/simulator/panel.js"></script>
+  </body>
+</html>

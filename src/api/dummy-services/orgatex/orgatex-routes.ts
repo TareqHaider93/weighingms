@@ -43,6 +43,20 @@ export function createOrgatexRouter({
 }: OrgatexState): Router {
   const router = Router();
 
+  /**
+   * A faulted dummy OrgaTEX answers with a failure on every path that touches it. Serving the
+   * stale batches would let the station keep working on data it can no longer trust.
+   */
+  function requireAvailable(): void {
+    if (!batches.isAvailable()) {
+      throw new DummyError(
+        503,
+        "ORGTEX_UNAVAILABLE",
+        "The OrgaTEX is unavailable",
+      );
+    }
+  }
+
   function requireBatch(batchId: string): OrgatexBatch {
     const batch = batches.find(batchId);
     if (batch === undefined) {
@@ -56,14 +70,17 @@ export function createOrgatexRouter({
   }
 
   router.get("/batches", (_req, res) => {
+    requireAvailable();
     res.json({ batches: batches.list().map(toBatchSummary) });
   });
 
   router.get("/batches/:batchId", (req, res) => {
+    requireAvailable();
     res.json(toBatchSummary(requireBatch(req.params.batchId)));
   });
 
   router.get("/batches/:batchId/recipe", (req, res) => {
+    requireAvailable();
     const batch = requireBatch(req.params.batchId);
     res.json({
       batchId: batch.batchId,
@@ -73,6 +90,7 @@ export function createOrgatexRouter({
   });
 
   router.post("/batches/:batchId/consumption", (req, res) => {
+    requireAvailable();
     const batch = requireBatch(req.params.batchId);
     const idempotencyKey = req.header("Idempotency-Key")?.trim() ?? "";
     if (idempotencyKey === "") {
@@ -106,6 +124,7 @@ export function createOrgatexRouter({
   });
 
   router.get("/batches/:batchId/consumption", (req, res) => {
+    requireAvailable();
     const batch = requireBatch(req.params.batchId);
     const record = consumptions.find(batch.batchId);
     if (record === undefined) {
@@ -119,6 +138,7 @@ export function createOrgatexRouter({
   });
 
   router.patch("/batches/:batchId/status", (req, res) => {
+    requireAvailable();
     const batch = requireBatch(req.params.batchId);
     const target = parseStatusTarget(req.body);
 

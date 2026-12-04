@@ -13,7 +13,22 @@ import type { PrintStore } from "./print-store";
 export function createPrinterRouter(printer: PrintStore): Router {
   const router = Router();
 
+  /**
+   * A faulted dummy printer answers with a failure on every path that touches it. Handing back the
+   * jobs it has already printed would let the station believe the ticket reached the paper.
+   */
+  function requireAvailable(): void {
+    if (!printer.isAvailable()) {
+      throw new DummyError(
+        503,
+        "PRINTER_UNAVAILABLE",
+        "The printer is unavailable",
+      );
+    }
+  }
+
   router.post("/tickets", (req, res) => {
+    requireAvailable();
     const ticket = parseTicketRequest(req.body);
     const rendered = renderTicket(ticket);
     const job = printer.print(ticket, rendered);
@@ -28,10 +43,12 @@ export function createPrinterRouter(printer: PrintStore): Router {
   });
 
   router.get("/tickets", (_req, res) => {
+    requireAvailable();
     res.json({ jobs: printer.list() });
   });
 
   router.get("/tickets/:jobId", (req, res) => {
+    requireAvailable();
     const job = printer.find(req.params.jobId);
     if (job === undefined) {
       throw new DummyError(

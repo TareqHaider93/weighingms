@@ -21,6 +21,10 @@ export interface PrintStore {
   /** The jobs that were printed, oldest first. */
   list(): PrintJob[];
   find(jobId: string): PrintJob | undefined;
+  /** False while the dummy printer is unavailable, so the routes can refuse to serve it. */
+  isAvailable(): boolean;
+  /** Makes the dummy printer available or unavailable. */
+  setAvailable(isAvailable: boolean): void;
   reset(): void;
 }
 
@@ -31,6 +35,7 @@ export interface PrintStore {
 export function createPrintStore({ now }: PrintStoreOptions): PrintStore {
   let jobs: PrintJob[] = [];
   let counter = 0;
+  let isAvailable = true;
 
   return {
     print(ticket, rendered) {
@@ -47,9 +52,14 @@ export function createPrintStore({ now }: PrintStoreOptions): PrintStore {
     },
     list: () => [...jobs],
     find: (jobId) => jobs.find((job) => job.jobId === jobId),
+    isAvailable: () => isAvailable,
+    setAvailable(nextIsAvailable) {
+      isAvailable = nextIsAvailable;
+    },
     reset() {
       jobs = [];
       counter = 0;
+      isAvailable = true;
     },
   };
 }
