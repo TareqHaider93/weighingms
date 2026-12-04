@@ -59,3 +59,18 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\004-dummy-services\unit-brief.md | stories-defined | complete | Unit has 4 bolts (4/4 complete) |
 
 ---
+
+## 2026-12-04T07:31:18.589Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\001-live-weight-stream.md | ready (not implemented) | complete, implemented: true | Bolt 013-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\003-tare-command.md | ready (not implemented) | complete, implemented: true | Bolt 013-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\stories\001-build-weighing-ticket.md | ready (not implemented) | complete, implemented: true | Bolt 016-ticket-and-printing is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\stories\002-print-ticket-with-retry.md | ready (not implemented) | complete, implemented: true | Bolt 016-ticket-and-printing is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\stories\003-reprint-ticket.md | ready (not implemented) | complete, implemented: true | Bolt 016-ticket-and-printing is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\unit-brief.md | stories-defined | complete | Unit has 1 bolts (1/1 complete) |
+
+---

@@ -3,15 +3,18 @@ id: 013-device-integration
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 001-live-weight-stream
   - 003-tare-command
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T12:20:00Z
+completed: 2026-12-04T13:40:00Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 
 requires_bolts: [008-dummy-services]
 enables_bolts: [014-device-integration, 028-weighingms-weighing-station-ui, 029-weighingms-weighing-station-ui]

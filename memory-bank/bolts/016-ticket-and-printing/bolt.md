@@ -3,16 +3,19 @@ id: 016-ticket-and-printing
 unit: 007-ticket-and-printing
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 001-build-weighing-ticket
   - 002-print-ticket-with-retry
   - 003-reprint-ticket
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T12:20:00Z
+completed: 2026-12-04T13:40:00Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 
 requires_bolts: [001-weighing-rules, 004-operator-and-audit, 009-dummy-services]
 enables_bolts: [026-weighing-session, 030-weighingms-weighing-station-ui, 031-weighingms-weighing-station-ui]

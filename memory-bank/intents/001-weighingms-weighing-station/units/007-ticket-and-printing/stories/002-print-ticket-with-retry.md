@@ -2,11 +2,11 @@
 id: 002-print-ticket-with-retry
 unit: 007-ticket-and-printing
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 016-ticket-and-printing
-implemented: false
+implemented: true
 ---
 
 # Story: 002-print-ticket-with-retry
