@@ -2,11 +2,11 @@
 id: 007-device-status-aggregate
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 015-device-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 007-device-status-aggregate

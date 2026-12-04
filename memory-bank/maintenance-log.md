@@ -74,3 +74,27 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\007-ticket-and-printing\unit-brief.md | stories-defined | complete | Unit has 1 bolts (1/1 complete) |
 
 ---
+
+## 2026-12-04T08:05:37.684Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\006-scanner-events.md | ready (not implemented) | complete, implemented: true | Bolt 015-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\007-device-status-aggregate.md | ready (not implemented) | complete, implemented: true | Bolt 015-device-integration is complete but story is not marked complete |
+
+---
+
+## 2026-12-04T08:05:49.480Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\002-reading-stability.md | ready (not implemented) | complete, implemented: true | Bolt 014-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\004-scale-unavailable-detection.md | ready (not implemented) | complete, implemented: true | Bolt 014-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\stories\005-scale-calibration-status.md | ready (not implemented) | complete, implemented: true | Bolt 014-device-integration is complete but story is not marked complete |
+| memory-bank\intents\001-weighingms-weighing-station\units\006-device-integration\unit-brief.md | stories-defined | complete | Unit has 3 bolts (3/3 complete) |
+
+---
