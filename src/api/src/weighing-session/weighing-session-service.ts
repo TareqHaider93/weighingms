@@ -30,17 +30,24 @@ import type { WeighingRecordRepository } from "./weighing-record-repository";
 import {
   evaluateConfirmationVerdict,
   evaluateOverrideVerdict,
+  judgeReading,
   type ConfirmationVerdict,
   type OverrideVerdict,
 } from "./weighing-session-gate";
 import {
+  evaluateSurplusReport,
+  type SurplusReport,
+} from "./weighing-session-overshoot";
+import {
   applyOverride,
   confirmContainer,
   confirmLot,
+  handOver,
   overrideNotPending,
   overrideReasonMissing,
   quitComponent,
   recordWeighing,
+  resume,
   selectComponent,
   sessionNotFound,
   sessionOwnedByAnotherOperator,
@@ -55,13 +62,15 @@ import {
 
 /**
  * The use cases of the weighing session: opening a session, selecting a chemical, establishing the
- * preconditions of the active component and gating the confirmation.
+ * preconditions of the active component, gating the confirmation and reporting the overshoot of a
+ * live reading.
  *
  * The service is where the domain meets the world. It reads the recipe from the outside system,
  * asks the outside system to move the batch to WEIGHING, reads and writes the session through the
  * repository, looks the container up through the container service and asks the scale unit for the
  * scale-side facts. It holds no rules of its own: every rule about what a session may be lives in
- * the aggregate, and the gate's rules live in the gate.
+ * the aggregate, the gate's rules live in the gate and the overshoot's rules live in the overshoot
+ * module.
  */
 
 /** The clock the timestamps are read from. */
@@ -152,6 +161,25 @@ export interface OverrideOutcome {
   readonly verdict: OverrideVerdict;
 }
 
+/**
+ * The answer to a resume attempt.
+ *
+ * It carries the session as the browser receives it, plus what the resume itself did: whether the
+ * session changed hands, and who held it before if it did.
+ */
+export interface ResumeOutcome {
+  /** The session as it is after the resume. */
+  readonly session: WeighingSessionView;
+  /** Always true on an accepted resume. It says "this was a resume". */
+  readonly resumed: boolean;
+  /** Whether the session changed hands. */
+  readonly handedOver: boolean;
+  /** The operator who held the session before, when it changed hands. */
+  readonly previousOperatorId: string | null;
+  /** That operator's name, when the session changed hands. */
+  readonly previousOperatorName: string | null;
+}
+
 export interface WeighingSessionService {
   /**
    * Opens a session for a batch, or returns the one that is already open.
@@ -234,6 +262,22 @@ export interface WeighingSessionService {
     actor: SessionActor,
   ): Promise<ConfirmationOutcome>;
   /**
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading is judged exactly as the confirmation gate judges it, so the surplus and the gate's
+   * verdict can never disagree about the same reading. The report writes nothing: an overshoot is a
+   * fact about a reading, and the operator can remove material and bring the weight back into
+   * range.
+   *
+   * The reading may be absent, in which case the report states the session's own facts and no
+   * surplus.
+   */
+  getOvershoot(
+    sessionId: string,
+    netMg: number | null,
+    actor: SessionActor,
+  ): Promise<SurplusReport>;
+  /**
    * Abandons the current attempt on the active component (FR-27).
    *
    * The component returns to `PENDING`, the measurement and the preconditions are cleared, **no**
@@ -258,6 +302,17 @@ export interface WeighingSessionService {
     request: OverrideRequest,
     actor: SessionActor,
   ): Promise<OverrideOutcome>;
+  /**
+   * Resumes an interrupted session (FR-44).
+   *
+   * The component that was in progress restarts cleanly: its measurement and its preconditions are
+   * cleared and it stays active, so the operator is put back on the chemical they were working on
+   * (ADR-5). The components already weighed are untouched, and **no** weighing record is written.
+   *
+   * A different operator may resume the batch. The session then changes hands, and the change is
+   * recorded: the `RESUME` audit event names the new operator and the previous one.
+   */
+  resumeSession(sessionId: string, actor: SessionActor): Promise<ResumeOutcome>;
 }
 
 export interface WeighingSessionDependencies {
@@ -390,6 +445,38 @@ export async function selectScaleFor(
     // fix.
     return null;
   }
+}
+
+/**
+ * The approaching percentage the shared kernel works in.
+ *
+ * The station configuration stores a percentage in **basis points** (bolt 005: 1 000 is 10 %) and
+ * the shared kernel works in **whole percent** (bolt 002). The conversion is made here, at the
+ * API's edge, and it is made **downwards** — basis points divided by 100 — because basis points
+ * are the finer unit (ADR-4).
+ *
+ * A configured percentage that is not a whole number of percent (1 250 basis points is 12.5 %) is
+ * **refused**, never rounded. The kernel cannot execute that rule at all — it refuses a
+ * non-integer — and rounding it would mean the station quietly ran a rule the supervisor did not
+ * configure, invisibly. The refusal names the value so the configuration can be fixed.
+ */
+export function approachingPercentFromBasisPoints(basisPoints: number): number {
+  const percent = basisPoints / 100;
+  if (!Number.isSafeInteger(percent)) {
+    throw new AppError(
+      "INVALID_APPROACHING_PERCENT",
+      "The configured approaching percentage is not a whole number of percent",
+      {
+        status: 400,
+        details: {
+          approachingPercentageBasisPoints: basisPoints,
+          reason:
+            "the approaching percentage must be a whole number of percent, because the weighing rules work in whole percent",
+        },
+      },
+    );
+  }
+  return percent;
 }
 
 /** The session as the browser receives it, with the active and the suggested component. */
@@ -610,6 +697,51 @@ export function createWeighingSessionService({
   }
 
   /**
+   * The approaching percentage the shared kernel works in.
+   *
+   * The configuration is read once and converted once. A configuration that cannot be read leaves
+   * the station without a hint threshold, and the neutral value of zero is used: the hints then
+   * never appear, and the classification and the surplus — the things the report is about — are
+   * unaffected by the threshold in any case.
+   */
+  async function readApproachingPercent(): Promise<number> {
+    const configuration = await readConfiguration();
+    if (configuration === undefined) {
+      return 0;
+    }
+    return approachingPercentFromBasisPoints(
+      configuration.approachingPercentageBasisPoints,
+    );
+  }
+
+  /**
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading is judged by the shared judgement, so the surplus and the confirmation gate agree
+   * about every reading. Nothing is written: an overshoot is a fact about a reading, and the
+   * operator can bring the weight back into range.
+   */
+  async function overshoot(
+    session: WeighingSession,
+    netMg: number | null,
+  ): Promise<SurplusReport> {
+    const { active } = viewParts(session);
+    const scale = await selectScaleFor(active, await readConfiguration());
+    const result = judgeReading(
+      active,
+      scale,
+      netMg,
+      await readApproachingPercent(),
+    );
+    return evaluateSurplusReport({
+      component: active,
+      scale,
+      netMg,
+      result,
+    });
+  }
+
+  /**
    * Changes the session and saves it.
    *
    * The save happens before the answer is sent, so a reload finds the confirmed lot and the
@@ -823,6 +955,11 @@ export function createWeighingSessionService({
       return judge(session.session, null, null);
     },
 
+    async getOvershoot(sessionId, netMg, actor) {
+      const session = await read(sessionId, actor);
+      return overshoot(session.session, netMg);
+    },
+
     async confirmWeighing(sessionId, netMg, requestedScaleId, actor) {
       const session = await read(sessionId, actor);
       const { active } = viewParts(session.session);
@@ -1026,6 +1163,77 @@ export function createWeighingSessionService({
         classification: verdict.classification,
         record,
         verdict,
+      };
+    },
+
+    async resumeSession(sessionId, actor): Promise<ResumeOutcome> {
+      const session = await sessions.findById(sessionId);
+      if (session === null || session.status !== "ACTIVE") {
+        // A session that is not there, and a session that is closed work, are the same answer: the
+        // operator's business is not disclosed, and a completed batch cannot be resumed.
+        throw sessionNotFound(sessionId);
+      }
+
+      // The handover comes first, because the resumed session is saved with the new owner. The
+      // session's components are untouched by it: a change of operator is not a change of what has
+      // been weighed.
+      const handedOver = session.operatorId !== actor.operatorId;
+      const previousOperatorId = handedOver ? session.operatorId : null;
+      const previousOperatorName = handedOver ? session.operatorName : null;
+
+      // The resume itself. The interrupted attempt ends with the browser (ADR-5): the measurement
+      // and the preconditions are cleared and the component stays active. No weighing record is
+      // written — a resume is not a weighing.
+      const resumed = resume(session);
+      const changed = handedOver
+        ? handOver(resumed, {
+            operatorId: actor.operatorId,
+            operatorName: actor.operatorName,
+          })
+        : resumed;
+
+      if (audit === undefined) {
+        // A handover that could not be recorded is refused rather than performed. The whole point
+        // of the resume is that the change of hands is visible afterwards.
+        throw new AppError(
+          "AUDIT_UNAVAILABLE",
+          "The audit trail is not available",
+          { status: 503 },
+        );
+      }
+
+      const component = changed.components.find(
+        (entry) => entry.chemicalId === changed.activeChemicalId,
+      );
+
+      // The audit event is written before the session is saved, and it is awaited: an audit service
+      // that fails with 503 must fail the resume, because a handover that happened but was not
+      // recorded is the worst outcome there is.
+      await audit.record({
+        type: "RESUME",
+        actorId: actor.operatorId,
+        sessionId: changed.sessionId,
+        detail: {
+          batchId: changed.batchId,
+          chemicalId: changed.activeChemicalId ?? "",
+          chemicalName: component?.name ?? "",
+          ...(previousOperatorId === null
+            ? {}
+            : {
+                previousOperatorId,
+                previousOperatorName: previousOperatorName ?? "",
+              }),
+        },
+      });
+
+      await sessions.save(changed);
+
+      return {
+        session: await viewOf(changed),
+        resumed: true,
+        handedOver,
+        previousOperatorId,
+        previousOperatorName,
       };
     },
   };

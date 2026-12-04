@@ -19,7 +19,6 @@ import { deepFreeze } from "../text-table";
 
 /** The English table. Frozen, so a component cannot change a word for the next one to read. */
 export const en = deepFreeze({
-  /** Words that stand alone: the brand, the frame's field names. */
   common: {
     brand: "WeighingMS",
     station: "Station",
@@ -38,7 +37,6 @@ export const en = deepFreeze({
     stationName: "Station 01",
   },
 
-  /** The header (mockup element E1). */
   header: {
     /**
      * The station's own name.
@@ -58,7 +56,6 @@ export const en = deepFreeze({
     signedOut: "Not signed in",
   },
 
-  /** The status strip (mockup element E15). */
   strip: {
     /** The label of each of the five things the strip carries. */
     devices: {
@@ -86,7 +83,6 @@ export const en = deepFreeze({
     clockUnknown: "--:--:--",
   },
 
-  /** The sign-in screen. */
   signIn: {
     /**
      * The heading of the sign-in screen.
@@ -125,7 +121,6 @@ export const en = deepFreeze({
     keypadLabel: "PIN keypad",
   },
 
-  /** The keypad's own characters. */
   keypad: {
     /** The character that masks one entered digit. */
     mask: "•",
@@ -146,7 +141,122 @@ export const en = deepFreeze({
     },
   },
 
-  /** The batch queue screen. */
+  rail: {
+    /** The rail's heading: the recipe's own name. */
+    title: "Recipe",
+    /** The heading's count line, e.g. "2 of 5 components weighed". */
+    progress: "{done} of {total} components weighed",
+    /** The label of the accessible description of the whole rail. */
+    label: "Recipe components",
+    /** The accessible description of one row. */
+    rowLabel: "{name}, {code}, target {target}, {state}",
+    /** The words of the four component states. */
+    states: {
+      PENDING: "Pending",
+      ACTIVE: "Weighing",
+      WEIGHED: "Weighed",
+      OVERRIDDEN: "Overridden",
+    },
+    /** The words the state markers carry, so the state is a word as well as a shape. */
+    markers: {
+      PENDING: "PENDING",
+      ACTIVE: "WEIGHING",
+      WEIGHED: "WEIGHED",
+      OVERRIDDEN: "OVERRIDDEN",
+    },
+    /**
+     * The glyphs that tell the four states apart without colour.
+     *
+     * A hollow disc for pending, a right-pointing triangle for the active one, a tick for a
+     * finished one and a not-equal sign for an overridden one: four shapes that stay apart in
+     * greyscale and on a monochrome terminal.
+     */
+    glyphs: {
+      PENDING: "○",
+      ACTIVE: "▸",
+      WEIGHED: "✓",
+      OVERRIDDEN: "≠",
+    },
+    /** The mark that shows the component the station suggests next. */
+    suggested: "Next",
+    /** The label of the scale a component is weighed on. */
+    scaleLabel: "Scale {scale}",
+    /** The label of the row's actual weight. */
+    actualLabel: "Actual",
+  },
+
+  readout: {
+    /** The cell that shows what is on the scale now. */
+    now: "Weighed now",
+    /** The cell that shows how much is still to weigh. */
+    remaining: "Still to weigh",
+    /** The cell that shows the target. */
+    target: "Target",
+    /** The accessible description of the readout as a whole. */
+    label: "Live weight readout",
+    /** The three cells' names, as the mockup labels them. */
+    live: "Weighed now",
+    /** What is shown when there is no reading at all. */
+    none: "--",
+    /**
+     * The description of the live value, for a screen reader.
+     *
+     * The digits are read out by the screen reader anyway; what it cannot say is whether the reading
+     * is live, and that is the fact an operator with a screen reader needs most.
+     */
+    liveLabel: "Live weight",
+    /** The description of a readout that is not live because the scale is gone. */
+    notLiveLabel: "Last reading, not live",
+  },
+
+  bar: {
+    /** The accessible description of the bar. */
+    label: "Weighing progress",
+    /**
+     * The caption's tolerance text, e.g. "Tolerance ±0.0005 kg".
+     *
+     * The sign is written here rather than composed from two words, because a language may want
+     * to put the sign somewhere else in the sentence.
+     */
+    tolerance: "Tolerance ±{tolerance}",
+    /** The caption's range text, e.g. "0.0935 – 0.0945 kg". */
+    range: "{min} – {max}",
+    /** The caption's full-scale text, e.g. "Full scale 3.0000 kg". */
+    fullScale: "Full scale {fullScale}",
+    /** The bar's fill, for the screen reader. */
+    fillLabel: "Weighed {percent}% of the scale's range",
+  },
+
+  status: {
+    /** The accessible description of the status line. */
+    label: "Weighing status",
+    /** The situations that are not the three-state message. */
+    situations: {
+      SCALE_UNAVAILABLE:
+        "The scale is not answering. The weight on the screen is not a live reading.",
+      NO_COMPONENT: "Choose a component from the recipe to start weighing.",
+      SETTLING: "The weight is still settling.",
+    },
+    /** The three three-state messages. */
+    messages: {
+      UNDER: "More chemical is required. {remaining} still to weigh.",
+      ACCEPTABLE: "The requirement is satisfied. Press OK to confirm.",
+      OVER: "The quantity is excessive. The surplus is {surplus}.",
+    },
+    /** The advisory hints. */
+    hints: {
+      APPROACHING: "Approaching",
+      TARGET_ACHIEVED: "Target achieved",
+      SETTLING: "Settling",
+    },
+    /** The glyphs that tell the three states apart without colour. */
+    glyphs: {
+      UNDER: "▼",
+      ACCEPTABLE: "●",
+      OVER: "▲",
+    },
+  },
+
   queue: {
     /** The heading of the queue screen. */
     title: "Batch queue",
@@ -182,6 +292,8 @@ export const en = deepFreeze({
     empty: "There is no work waiting.",
     /** The key that reads the queue again. */
     refresh: "Refresh queue",
+    /** What is shown while a choice is in flight. */
+    working: "Loading...",
     /**
      * The word on a row that has already been weighed.
      *
@@ -189,11 +301,8 @@ export const en = deepFreeze({
      * nothing.
      */
     review: "Tap to review",
-    /** What is shown while a choice is in flight. */
-    working: "Loading...",
   },
 
-  /** The completion screen, and the review of a completed batch. */
   completion: {
     /** The heading of the completion screen. */
     title: "Batch weighed",
@@ -274,7 +383,13 @@ export const en = deepFreeze({
     },
   },
 
-  /** The messages the operator sees when something goes wrong. */
+  chemical: {
+    /** The name of the quantity column, for a screen reader. */
+    quantityLabel: "Target quantity",
+    /** The name of the quantity cell, when the component has been weighed. */
+    actualLabel: "Weighed quantity",
+  },
+
   errors: {
     /** A wrong badge or a wrong PIN. */
     invalidCredentials: "That badge or PIN is not right. Try again.",
@@ -289,10 +404,94 @@ export const en = deepFreeze({
       "The batch queue is not available. Try again in a moment.",
     /** A batch could not be selected. */
     selectionFailed: "That batch could not be selected.",
-    /** The completion summary could not be read. */
-    summaryUnavailable: "The summary is not available. Try again in a moment.",
-    /** The completion summary could not be read, for some other reason. */
-    summaryFailed: "The summary could not be read.",
+
+    /**
+     * The banner titles.
+     *
+     * Each one names the failure in the fewest words that still say what it is. A banner an operator
+     * has to read twice is a banner that was worded badly.
+     */
+    banner: {
+      scaleUnavailable: "Scale unavailable",
+      calibrationBlocked: "Calibration overdue",
+      orgatexUnavailable: "OrgaTEX unavailable",
+      writebackPending: "OrgaTEX write-back pending",
+      printerUnavailable: "Printer unavailable",
+      scannerUnavailable: "Scanner unavailable",
+      recipeUnavailable: "Recipe could not be loaded",
+      stationUnavailable: "The station cannot be reached",
+    },
+
+    /**
+     * The banner bodies.
+     *
+     * Each says **what happened and what the operator can still do**, because a banner that only says
+     * what went wrong leaves the operator guessing what to do next.
+     */
+    bannerBody: {
+      scaleUnavailable:
+        "The scale is not answering, so the weight on the screen is not a live reading. Weighing is blocked.",
+      calibrationBlocked:
+        "This scale is past its calibration date. The confirmation is blocked until it is calibrated.",
+      orgatexUnavailable:
+        "The OrgaTEX system cannot be reached. The weighing goes on and the write-back waits.",
+      writebackPending:
+        "The batch is weighed, but the write-back to OrgaTEX is waiting. It can be sent again.",
+      printerUnavailable:
+        "The ticket did not print. The batch stays weighed and the ticket can be printed again.",
+      scannerUnavailable:
+        "The badge reader is not working. Type the badge number instead.",
+      recipeUnavailable:
+        "The recipe could not be loaded, so there is nothing to weigh. Try again.",
+      stationUnavailable:
+        "The station could not complete this. Try again in a moment.",
+    },
+
+    /**
+     * The severity words.
+     *
+     * They are what makes the state readable **without** the colour: a banner that is only red is a
+     * banner an operator who cannot tell red from amber cannot read.
+     */
+    severity: {
+      blocking: "Blocked",
+      advisory: "Degraded",
+      pending: "Pending",
+    },
+
+    /**
+     * The degraded panel: the "what you can still do" half of every degraded state.
+     */
+    degraded: {
+      /** The panel's heading. */
+      title: "What still works",
+      /** The line that introduces what is still possible. */
+      working: "You can still:",
+      /** The line that introduces what is not possible. */
+      notWorking: "You cannot:",
+      /** The words for the parts of the station the panel names. */
+      parts: {
+        weighing: "weigh",
+        queue: "work through the batch queue",
+        scanner: "scan labels",
+        printer: "print tickets",
+        orgatex: "write back to OrgaTEX",
+      },
+    },
+
+    /** The key that tries the failed thing again. */
+    retry: "Retry",
+    /** What is shown while the retry is in flight. */
+    retrying: "Retrying...",
+    /** The heading of the panel that blocks a confirmation. */
+    confirmationBlocked: "This weighing cannot be confirmed yet",
+    /**
+     * The fallback for a failure the station has no specific message for.
+     *
+     * A `500` and an unrecognised code land here, because the UI does not know what went wrong: the
+     * API's error handler deliberately keeps the internal detail in the log.
+     */
+    stationFailed: "The station could not complete this.",
     /**
      * The message a failed call carries.
      *
@@ -302,6 +501,10 @@ export const en = deepFreeze({
     stationUnreachable: "The station could not be reached",
     /** The message a failed call carries when the station's answer could not be used. */
     unexpected: "The station answered {status}",
+    /** The completion summary could not be read. */
+    summaryUnavailable: "The summary is not available. Try again in a moment.",
+    /** The completion summary could not be read, for some other reason. */
+    summaryFailed: "The summary could not be read.",
   },
 });
 

@@ -457,11 +457,20 @@ describe("the batch queue screen", () => {
   it("gives the touch target a height a gloved hand can hit", () => {
     // The size lives in the stylesheet, and jsdom does not read stylesheets, so the rule is read
     // from the sheet itself: the button has the class, and the class has the height.
+    //
+    // **The rule is the station's touch-target minimum** — 15 mm, or 57 px, whichever is larger.
+    // Bolt 031 raised this row's minimum from the 44 px it had to the station-wide rule, so the
+    // assertion is on the rule rather than on one literal: a row that was ever made shorter than
+    // the rule would fail this test.
     const sheet = readFileSync(stylesheetPath(), "utf8");
     const rule = sheet.slice(sheet.indexOf(".queue-pick {"));
     const body = rule.slice(0, rule.indexOf("}"));
 
-    expect(body).toContain("min-height: 44px");
+    expect(body).toContain(
+      "min-height: max(var(--touch-target-min), var(--touch-target-px))",
+    );
+    expect(sheet).toContain("--touch-target-min: 15mm");
+    expect(sheet).toContain("--touch-target-px: 57px");
   });
 
   it("keeps a weighed row live, so its stored summary can be read", async () => {

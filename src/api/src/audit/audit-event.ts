@@ -2,6 +2,7 @@
 export const AUDIT_EVENT_TYPES = [
   "OVERRIDE",
   "ABANDON",
+  "RESUME",
   "REPRINT",
   "CALIBRATION_BLOCK",
 ] as const;
