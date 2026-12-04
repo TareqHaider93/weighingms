@@ -15,6 +15,10 @@ export interface ScanStore {
   deliver(trigger: ScanTrigger): ScanEvent;
   /** The delivered events, oldest first. */
   list(): ScanEvent[];
+  /** False while the dummy scanner is unavailable, so the routes can refuse to serve it. */
+  isAvailable(): boolean;
+  /** Makes the dummy scanner available or unavailable. */
+  setAvailable(isAvailable: boolean): void;
   reset(): void;
 }
 
@@ -26,6 +30,7 @@ export interface ScanStore {
 export function createScanStore({ now }: ScanStoreOptions): ScanStore {
   let events: ScanEvent[] = [];
   let counter = 0;
+  let isAvailable = true;
 
   return {
     deliver({ type, code }) {
@@ -43,9 +48,14 @@ export function createScanStore({ now }: ScanStoreOptions): ScanStore {
       return event;
     },
     list: () => [...events],
+    isAvailable: () => isAvailable,
+    setAvailable(nextIsAvailable) {
+      isAvailable = nextIsAvailable;
+    },
     reset() {
       events = [];
       counter = 0;
+      isAvailable = true;
     },
   };
 }

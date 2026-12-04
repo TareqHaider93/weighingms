@@ -10,6 +10,7 @@ import {
   type ScaleStore,
   type ScenarioTimer,
 } from "./scales/scale-store";
+import { createFaultStore, type FaultStore } from "./simulator/fault-store";
 
 /** Everything the dummy OrgaTEX remembers. */
 export interface OrgatexState {
@@ -27,6 +28,8 @@ export interface DummyState {
   orgatex: OrgatexState;
   scales: ScaleStore;
   devices: DevicesState;
+  /** The faults the presenter has injected. A fault makes its dummy unavailable. */
+  faults: FaultStore;
   /** Returns all state to the seed, exactly as after a fresh start. */
   reset(): void;
 }
@@ -53,17 +56,20 @@ export function createDummyState(options: DummyStateOptions = {}): DummyState {
     scanner: createScanStore({ now }),
     printer: createPrintStore({ now }),
   };
+  const faults = createFaultStore();
 
   return {
     orgatex,
     scales,
     devices,
+    faults,
     reset() {
       orgatex.batches.reset();
       orgatex.consumptions.reset();
       scales.resetAll();
       devices.scanner.reset();
       devices.printer.reset();
+      faults.reset();
     },
   };
 }

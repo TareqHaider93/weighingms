@@ -17,6 +17,10 @@ export interface BatchStore {
   list(): OrgatexBatch[];
   find(batchId: string): OrgatexBatch | undefined;
   changeStatus(batch: OrgatexBatch, target: StatusTarget): StatusChange;
+  /** False while the dummy OrgaTEX is unavailable, so the routes can refuse to serve it. */
+  isAvailable(): boolean;
+  /** Makes the dummy OrgaTEX available or unavailable. */
+  setAvailable(isAvailable: boolean): void;
   reset(): void;
 }
 
@@ -30,6 +34,7 @@ const NEXT_STATUS: Readonly<Record<BatchStatus, BatchStatus | undefined>> = {
 /** The batches of the dummy OrgaTEX, in memory. Reset replaces them with a fresh copy of the seed. */
 export function createBatchStore(): BatchStore {
   let batches = createSeedBatches();
+  let isAvailable = true;
 
   return {
     list: () => batches,
@@ -45,8 +50,13 @@ export function createBatchStore(): BatchStore {
       batch.status = target;
       return { outcome: "updated", previousStatus };
     },
+    isAvailable: () => isAvailable,
+    setAvailable(nextIsAvailable) {
+      isAvailable = nextIsAvailable;
+    },
     reset() {
       batches = createSeedBatches();
+      isAvailable = true;
     },
   };
 }
