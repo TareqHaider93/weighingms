@@ -44,6 +44,27 @@ describe("createDummyApp", () => {
       .post("/api/batches/B-24187/consumption")
       .set("Idempotency-Key", "key-1")
       .send({ components: [] });
+    await request(app)
+      .post("/api/scanner/scan")
+      .send({ type: "BATCH_CARD", code: "B-24187" });
+    await request(app)
+      .post("/api/tickets")
+      .send({
+        batchId: "B-24187",
+        orderNumber: "SO-9931",
+        machine: "JET-04",
+        shade: "Teal 4C",
+        date: "2026-08-04 07:48",
+        operator: "R. Karim",
+        statusLine: "ALL WITHIN TOLERANCE",
+        components: [
+          {
+            name: "Blue RSPL",
+            target: { value: "1240.0", unit: "g" },
+            actual: { value: "1241.5", unit: "g" },
+          },
+        ],
+      });
 
     const reset = await request(app).post("/admin/reset");
 
@@ -51,6 +72,13 @@ describe("createDummyApp", () => {
     expect(reset.body).toEqual({ status: "reset" });
     const batch = await request(app).get("/api/batches/B-24187");
     expect(batch.body.status).toBe("RELEASED");
+    const events = await request(app).get("/api/scanner/events");
+    expect(events.body.events).toEqual([]);
+    const jobs = await request(app).get("/api/tickets");
+    expect(jobs.body.jobs).toEqual([]);
+    const weight = await request(app).get("/api/scales/precision/weight");
+    expect(weight.body.grossMg).toBe(0);
+    expect(weight.body.tareMg).toBe(0);
   });
 
   it("answers an unknown route with 404 in the dummy's own error format", async () => {
@@ -84,6 +112,7 @@ describe("createDummyApp", () => {
     const { app } = build({
       orgatex: real.orgatex,
       scales: real.scales,
+      devices: real.devices,
       reset: () => {
         throw new Error("secret internal detail");
       },

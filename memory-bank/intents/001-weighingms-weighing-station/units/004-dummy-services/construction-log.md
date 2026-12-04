@@ -2,7 +2,7 @@
 unit: 004-dummy-services
 intent: 001-weighingms-weighing-station
 created: 2026-12-01T15:22:00Z
-last_updated: 2026-12-04T09:45:00Z
+last_updated: 2026-12-04T10:15:00Z
 ---
 
 # Construction Log: dummy-services
@@ -33,3 +33,9 @@ last_updated: 2026-12-04T09:45:00Z
 | 2026-12-04T09:45:00Z | 008-dummy-services | stage-complete | test -> done (Stage 3 approved; 741 tests passing over 49 files, three clean runs of the api project; the new `dummy-services/scales` module at 98.59% statements and 98.03% branches; type check, lint and format clean) |
 | 2026-12-04T09:45:00Z | 008-dummy-services | completed | All 3 stages done; stories 004 and 005 complete |
 | 2026-12-04T09:45:00Z | 008-dummy-services | finding | The dummy's scales declare the same capacities and resolutions as the station's seed configuration, but the dummy may not import `src/api/src` (the ESLint boundary). The two sets of numbers are therefore duplicated on purpose, and `src/api/tests/scale-profile-consistency.test.ts` asserts they agree. That test folder is new: it needs an entry in `src/api/vitest.config.ts` and `src/api/tsconfig.json`. |
+| 2026-12-04T09:00:00Z | 009-dummy-services | started | Stage 1: plan |
+| 2026-12-04T09:20:00Z | 009-dummy-services | stage-complete | plan -> implement (plan approved) |
+| 2026-12-04T09:55:00Z | 009-dummy-services | stage-complete | implement -> test (implementation committed; the dummy state grew a `devices` part holding the scanner and the printer, so the reset clears them too) |
+| 2026-12-04T10:10:00Z | 009-dummy-services | stage-complete | test -> done (Stage 3 approved; 714 tests passing over four runs; the scanner module at 100% and the printer module at 97.5% statements, the whole dummy-services module at 96.36% statements and 95.45% branches; type check, lint and format clean; the scanner and the printer exercised against a live server on port 4100) |
+| 2026-12-04T10:10:00Z | 009-dummy-services | completed | All 3 stages done; story 006 complete |
+| 2026-12-04T10:15:00Z | 009-dummy-services | finding | The scanner delivers its scans through an ordered in-memory event store and never judges a code: the scan type comes from the trigger and the code is delivered as it was read, so an unknown code reaches the consumer, which handles it as unknown. The printer renders a posted ticket as deterministic plain text in the prototype's field order and answers with a `PRINTED` status; a ticket with a missing field is a 400. Both contracts are training contracts (UQ-9), and the printer's read-back endpoints are a proposed addition for bolt 010's simulator panel. |
