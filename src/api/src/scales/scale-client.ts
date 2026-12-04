@@ -2,6 +2,7 @@ import { scaleResponseInvalid, scaleUnavailable } from "./scale-errors";
 import type { ScalePort } from "./scale-port";
 import type {
   ScaleReading,
+  ScaleStatus,
   ScaleSummary,
   ScaleTareResult,
 } from "./scale-types";
@@ -81,6 +82,9 @@ function requireBoolean(value: unknown, field: string): boolean {
  * The scale the reading belongs to is the one the request asked for. A device may also name the
  * scale in the body; when it does, that name must agree with the request, because a device that
  * answers about a different scale than the one that was asked has not answered the question.
+ *
+ * The stable flag is required here: this is the strict read, and a device that does not report it
+ * has not answered in the contract this read expects.
  */
 function translateReading(body: unknown, scaleId: string): ScaleReading {
   if (!isRecord(body)) {
@@ -99,6 +103,68 @@ function translateReading(body: unknown, scaleId: string): ScaleReading {
     tareMg: requireMilligrams(body["tareMg"], "tareMg"),
     isStable: requireBoolean(body["isStable"], "isStable"),
     readAt: requireString(body["readAt"], "readAt"),
+  };
+}
+
+/**
+ * Translates one reading whose stable flag may be missing.
+ *
+ * The flag is the only evidence of a settled weight, so its absence is read as "not stable" rather
+ * than as an unusable answer. A flag that is present but is not a boolean is still refused: a
+ * device that answered "yes" has not said whether the weight has settled, and the station does not
+ * guess.
+ */
+function translateReadingState(body: unknown, scaleId: string): ScaleReading {
+  if (!isRecord(body)) {
+    throw scaleResponseInvalid("a reading must be an object");
+  }
+  const named = body["scaleId"];
+  if (named !== undefined && named !== scaleId) {
+    throw scaleResponseInvalid(
+      `the answer names the scale ${String(named)}, not the one that was asked for`,
+    );
+  }
+  const flag = body["isStable"];
+  if (flag === undefined) {
+    return {
+      scaleId,
+      grossMg: requireMilligrams(body["grossMg"], "grossMg"),
+      netMg: requireNetMilligrams(body["netMg"], "netMg"),
+      tareMg: requireMilligrams(body["tareMg"], "tareMg"),
+      isStable: false,
+      readAt: requireString(body["readAt"], "readAt"),
+    };
+  }
+  return translateReading(body, scaleId);
+}
+
+/**
+ * Translates the scale's status.
+ *
+ * The device's own calibration flag is deliberately not translated: the station judges the due date
+ * against its own clock, because a calibration due date is a calendar day and two clocks would
+ * otherwise answer two different questions about the same scale.
+ */
+function translateStatus(body: unknown, scaleId: string): ScaleStatus {
+  if (!isRecord(body)) {
+    throw scaleResponseInvalid("a status must be an object");
+  }
+  const named = body["scaleId"];
+  if (named !== undefined && named !== scaleId) {
+    throw scaleResponseInvalid(
+      `the answer names the scale ${String(named)}, not the one that was asked for`,
+    );
+  }
+  const dueDate = body["calibrationDueDate"];
+  if (dueDate !== null && typeof dueDate !== "string") {
+    throw scaleResponseInvalid(
+      "calibrationDueDate must be an ISO timestamp or null",
+    );
+  }
+  return {
+    scaleId,
+    isConnected: requireBoolean(body["isConnected"], "isConnected"),
+    calibrationDueDate: dueDate,
   };
 }
 
@@ -131,11 +197,19 @@ interface CallAnswer {
   status: number;
 }
 
+/**
+ * The port the HTTP adapter implements: the whole port, including the widening bolt 014 added.
+ */
+export interface ScaleClientPort extends ScalePort {
+  getWeightState(scaleId: string): Promise<ScaleReading>;
+  getScaleStatus(scaleId: string): Promise<ScaleStatus>;
+}
+
 export function createScaleClient({
   baseUrl,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
-}: ScaleClientOptions): ScalePort {
+}: ScaleClientOptions): ScaleClientPort {
   const root = baseUrl.replace(/\/+$/, "");
 
   async function call({ method, path }: CallOptions): Promise<CallAnswer> {
@@ -152,6 +226,14 @@ export function createScaleClient({
       );
     }
     if (!response.ok) {
+      // A device that says it is unavailable is unavailable, not broken. The dummy answers with
+      // this status when the scale is disconnected or a fault has been injected on it, and the
+      // station's fail-safe rule needs to tell those two apart.
+      if (response.status === 503) {
+        throw scaleUnavailable(
+          `the scale answered with status ${response.status.toString()}`,
+        );
+      }
       throw scaleResponseInvalid(
         `the scale answered with status ${response.status.toString()}`,
       );
@@ -163,6 +245,14 @@ export function createScaleClient({
       throw scaleResponseInvalid("the answer was not JSON");
     }
     return { body: answer, status: response.status };
+  }
+
+  /** Asks the device for the weight of one scale. */
+  async function readWeight(scaleId: string): Promise<CallAnswer> {
+    return await call({
+      method: "GET",
+      path: `/api/scales/${encodeURIComponent(scaleId)}/weight`,
+    });
   }
 
   return {
@@ -181,11 +271,21 @@ export function createScaleClient({
     },
 
     async getWeight(scaleId: string): Promise<ScaleReading> {
+      const answer = await readWeight(scaleId);
+      return translateReading(answer.body, scaleId);
+    },
+
+    async getWeightState(scaleId: string): Promise<ScaleReading> {
+      const answer = await readWeight(scaleId);
+      return translateReadingState(answer.body, scaleId);
+    },
+
+    async getScaleStatus(scaleId: string): Promise<ScaleStatus> {
       const answer = await call({
         method: "GET",
-        path: `/api/scales/${encodeURIComponent(scaleId)}/weight`,
+        path: `/api/scales/${encodeURIComponent(scaleId)}/status`,
       });
-      return translateReading(answer.body, scaleId);
+      return translateStatus(answer.body, scaleId);
     },
 
     async tare(scaleId: string): Promise<ScaleTareResult> {
