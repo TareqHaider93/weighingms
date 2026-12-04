@@ -3,15 +3,15 @@ id: 012-orgatex-integration
 unit: 005-orgatex-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 002-post-consumption-idempotently
   - 003-update-batch-status
   - 004-pending-writeback-and-retry
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-04T06:19:42Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: [011-orgatex-integration]
@@ -49,7 +49,7 @@ Deliver 3 stories of unit `005-orgatex-integration`: post consumption idempotent
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
+- [x] **1. plan**: Written -> implementation-plan.md
 - [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
