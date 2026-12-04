@@ -113,6 +113,14 @@ function fakePort(readings: ScaleReading[]): ScalePort {
     async tare() {
       throw new Error("not used here");
     },
+    async getStatus(scaleId: string) {
+      return {
+        scaleId,
+        isConnected: true,
+        calibrationDueAt: "2027-03-31T00:00:00.000Z",
+        isCalibrationDue: false,
+      };
+    },
   };
 }
 
@@ -250,6 +258,14 @@ describe("the live weight stream", () => {
         },
         async tare() {
           throw new Error("not used here");
+        },
+        async getStatus(scaleId: string) {
+          return {
+            scaleId,
+            isConnected: true,
+            calibrationDueAt: "2027-03-31T00:00:00.000Z",
+            isCalibrationDue: false,
+          };
         },
       };
       const stream = createWeightStream({ scale: port, clock, timer });

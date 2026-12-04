@@ -8,6 +8,9 @@ import type { PrinterPrintResult, PrinterTicket } from "./printer-types";
  * It is a port of its own, beside the OrgaTEX one, because the printer is a different outside system
  * with a different wire format. A port that could speak to both would have to carry both of their
  * vocabularies.
+ *
+ * It is widened additively. Bolt 015 adds `isAvailable` **beside** `print`, for the status strip;
+ * it does not change what `print` means.
  */
 export interface PrinterPort {
   /**
@@ -18,4 +21,13 @@ export interface PrinterPort {
    * distinguishable, because "the printer is down" is a temporary fault the operator can retry.
    */
   print(ticket: PrinterTicket): Promise<PrinterPrintResult>;
+  /**
+   * Whether the printer is working.
+   *
+   * It answers `false` when the printer says it is unavailable — the device answered, and the
+   * answer was "I am down". It fails with `PRINTER_UNAVAILABLE` when the printer could not be
+   * reached at all, which is a different fact: the station does not know whether the printer is
+   * working, only that it could not ask.
+   */
+  isAvailable(): Promise<boolean>;
 }

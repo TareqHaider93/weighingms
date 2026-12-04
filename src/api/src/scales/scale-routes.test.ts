@@ -128,6 +128,14 @@ function fakePort(options: FakeOptions = {}) {
       const tareReading = options.tareReading ?? reading({ netMg: 0 });
       return { reading: tareReading, tareMg: tareReading.tareMg };
     },
+    async getStatus(scaleId: string) {
+      return {
+        scaleId,
+        isConnected: true,
+        calibrationDueAt: "2027-03-31T00:00:00.000Z",
+        isCalibrationDue: false,
+      };
+    },
   };
   return { port, tares };
 }

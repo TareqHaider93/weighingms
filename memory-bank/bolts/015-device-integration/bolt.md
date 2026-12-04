@@ -3,15 +3,18 @@ id: 015-device-integration
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 006-scanner-events
   - 007-device-status-aggregate
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T13:20:00Z
+completed: 2026-12-04T13:55:00Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 
 requires_bolts: [009-dummy-services, 010-dummy-services]
 enables_bolts: [018-batch-and-recipe, 019-weighingms-weighing-station-ui, 022-weighing-session]

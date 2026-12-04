@@ -1,6 +1,7 @@
 import { quantityFromDecimal } from "@weighingms/shared";
 
 import { orgatexResponseInvalid, orgatexUnavailable } from "./orgatex-errors";
+import type { OrgatexStatusPort } from "./orgatex-status-port";
 import type {
   OrgatexBatchStatus,
   OrgatexBatchSummary,
@@ -31,6 +32,8 @@ export interface OrgatexClientOptions {
   timeoutMs?: number;
   /** Injected for tests; the platform `fetch` by default. */
   fetchImpl?: typeof fetch;
+  /** The clock the link check reads the time from. The platform's clock by default. */
+  clock?: { now(): Date };
 }
 
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -202,7 +205,8 @@ export function createOrgatexClient({
   baseUrl,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
-}: OrgatexClientOptions): OrgatexWritePort {
+  clock = { now: () => new Date() },
+}: OrgatexClientOptions): OrgatexWritePort & OrgatexStatusPort {
   const root = baseUrl.replace(/\/+$/, "");
 
   async function call({
@@ -328,6 +332,16 @@ export function createOrgatexClient({
         path: `/api/batches/${encodeURIComponent(batchId)}/status`,
         body: { status },
       });
+    },
+
+    async checkLink(): Promise<Date> {
+      // The link check uses the lightest call the outside system offers. A link check with its own
+      // endpoint would be a contract the training dummy does not have, and inventing one there
+      // would make the training contract stop describing the real one.
+      await get("/api/batches");
+      // The outside system's answer carries no timestamp of its own, so the station reports the
+      // moment the call came back.
+      return clock.now();
     },
   };
 }

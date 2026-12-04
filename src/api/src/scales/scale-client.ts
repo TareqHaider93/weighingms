@@ -144,6 +144,10 @@ function translateReadingState(body: unknown, scaleId: string): ScaleReading {
  * The device's own calibration flag is deliberately not translated: the station judges the due date
  * against its own clock, because a calibration due date is a calendar day and two clocks would
  * otherwise answer two different questions about the same scale.
+ *
+ * The due date is read once and answered under both of the names the station uses for it, so the
+ * two callers of this read cannot drift apart. The device's own `isCalibrationDue` flag is passed
+ * through when it is there, and left out when it is not — the station judges the due date anyway.
  */
 function translateStatus(body: unknown, scaleId: string): ScaleStatus {
   if (!isRecord(body)) {
@@ -161,10 +165,16 @@ function translateStatus(body: unknown, scaleId: string): ScaleStatus {
       "calibrationDueDate must be an ISO timestamp or null",
     );
   }
+  const due = body["isCalibrationDue"];
+  if (due !== undefined && typeof due !== "boolean") {
+    throw scaleResponseInvalid("isCalibrationDue must be true or false");
+  }
   return {
     scaleId,
     isConnected: requireBoolean(body["isConnected"], "isConnected"),
     calibrationDueDate: dueDate,
+    calibrationDueAt: dueDate,
+    ...(due === undefined ? {} : { isCalibrationDue: due }),
   };
 }
 
@@ -198,11 +208,15 @@ interface CallAnswer {
 }
 
 /**
- * The port the HTTP adapter implements: the whole port, including the widening bolt 014 added.
+ * The port the HTTP adapter implements: the whole port, including the widening bolt 014 added and
+ * the status read bolt 015 added.
+ *
+ * Both status names are present and both are required here, because this adapter answers both.
  */
 export interface ScaleClientPort extends ScalePort {
   getWeightState(scaleId: string): Promise<ScaleReading>;
   getScaleStatus(scaleId: string): Promise<ScaleStatus>;
+  getStatus(scaleId: string): Promise<ScaleStatus>;
 }
 
 export function createScaleClient({
@@ -296,6 +310,15 @@ export function createScaleClient({
 
       const reading = translateReading(answer.body, scaleId);
       return { reading, tareMg: reading.tareMg };
+    },
+
+    /**
+     * The same read as `getScaleStatus`, under the name the status strip uses.
+     *
+     * There is one path to the device's status endpoint, so the two names cannot drift apart.
+     */
+    async getStatus(scaleId: string): Promise<ScaleStatus> {
+      return await this.getScaleStatus(scaleId);
     },
   };
 }

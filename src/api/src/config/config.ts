@@ -28,6 +28,8 @@ export interface AppConfig {
   scaleBaseUrl: string;
   /** Base URL of the printer. The real one is not on this machine, so it is a URL, not a port. */
   printerBaseUrl: string;
+  /** Base URL of the scanner device side. It is a URL, not a port, because a real scanner may not live on this machine. */
+  scannerBaseUrl: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -182,6 +184,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
 
+  // The scanner lives on the dummy's address by default, because that is where the training
+  // scanner is. A real scanner would be given its own address and only the adapter would change.
+  const scannerBaseUrl = parseBaseUrl(
+    "SCANNER_BASE_URL",
+    env["SCANNER_BASE_URL"],
+    "http://localhost:4100",
+    problems,
+  );
+
   if (problems.length > 0) {
     throw new AppError(
       "CONFIG_INVALID",
@@ -200,5 +211,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     orgatexBaseUrl,
     scaleBaseUrl,
     printerBaseUrl,
+    scannerBaseUrl,
   };
 }

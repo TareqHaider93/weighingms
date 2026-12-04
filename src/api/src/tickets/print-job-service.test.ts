@@ -66,6 +66,9 @@ function fakePrinter(down: boolean): FakePrinter {
         printedAt: new Date("2026-12-04T08:00:00.000Z"),
       };
     },
+    async isAvailable() {
+      return !isDown;
+    },
   };
   return {
     port,
@@ -120,6 +123,9 @@ function buildWithFailingPrinter(failure: unknown) {
   const port: PrinterPort = {
     async print(): Promise<PrinterPrintResult> {
       throw failure;
+    },
+    async isAvailable() {
+      return false;
     },
   };
   const jobs = new InMemoryPrintJobRepository();

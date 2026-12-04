@@ -31,6 +31,7 @@ describe("loadConfig", () => {
       orgatexBaseUrl: "http://localhost:4100",
       scaleBaseUrl: "http://localhost:4100",
       printerBaseUrl: "http://localhost:4100",
+      scannerBaseUrl: "http://localhost:4100",
     });
   });
 
@@ -44,6 +45,7 @@ describe("loadConfig", () => {
       ORGTEX_BASE_URL: "https://orgatex.example.com",
       SCALE_BASE_URL: "http://scale.local:9200",
       PRINTER_BASE_URL: "https://printer.example.com",
+      SCANNER_BASE_URL: "https://scanner.example.com",
       DATABASE_URL,
     });
 
@@ -57,6 +59,7 @@ describe("loadConfig", () => {
       orgatexBaseUrl: "https://orgatex.example.com",
       scaleBaseUrl: "http://scale.local:9200",
       printerBaseUrl: "https://printer.example.com",
+      scannerBaseUrl: "https://scanner.example.com",
     });
   });
 
@@ -85,6 +88,15 @@ describe("loadConfig", () => {
         SCALE_BASE_URL: "http://scale.local:9200/",
       }).scaleBaseUrl,
     ).toBe("http://scale.local:9200");
+  });
+
+  it("removes a trailing slash from the scanner base URL", () => {
+    expect(
+      loadConfig({
+        DATABASE_URL,
+        SCANNER_BASE_URL: "https://scanner.example.com/",
+      }).scannerBaseUrl,
+    ).toBe("https://scanner.example.com");
   });
 
   it.each(["", "   ", "not a url", "ftp://scale.local"])(

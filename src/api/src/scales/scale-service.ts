@@ -14,6 +14,7 @@ import {
 import { scaleTareNotApplied } from "./scale-errors";
 import type { ScalePort } from "./scale-port";
 import type { ScaleReading, ScaleStatus, ScaleSummary } from "./scale-types";
+import { statusCalibrationDueDate } from "./scale-types";
 import {
   createScaleAvailabilityTracker,
   type ScaleAvailabilityTracker,
@@ -238,7 +239,15 @@ export function createScaleService({
   async function readStatus(scaleId: string): Promise<ScaleStatus> {
     const read = scale.getScaleStatus;
     if (read !== undefined) {
-      return await read.call(scale, scaleId);
+      const status = await read.call(scale, scaleId);
+      // The adapter may name the due date either way. The station reads one name, so the other
+      // is filled in from it here rather than leaving two spellings of the same fact to drift.
+      const dueDate = statusCalibrationDueDate(status) ?? null;
+      return {
+        ...status,
+        calibrationDueDate: dueDate,
+        calibrationDueAt: dueDate,
+      };
     }
     const scales = await scale.listScales();
     const found = scales.find((entry) => entry.scaleId === scaleId);
@@ -282,7 +291,7 @@ export function createScaleService({
       isStable: reading?.isStable === true,
       isAvailable: !availability.isUnavailable(scaleId),
       isCalibrationDue: isCalibrationDue(
-        status.calibrationDueDate,
+        statusCalibrationDueDate(status) ?? null,
         clock.now(),
       ),
       ...(result === null ? {} : { classification: result.classification }),
@@ -358,14 +367,12 @@ export function createScaleService({
     async getStatus(scaleId: string): Promise<ScaleStatusView> {
       const status = await readStatus(scaleId);
       const held = heldReading(scaleId);
+      const dueDate = statusCalibrationDueDate(status) ?? null;
       return {
         scaleId: status.scaleId,
         isConnected: status.isConnected,
-        calibrationDueDate: status.calibrationDueDate,
-        isCalibrationDue: isCalibrationDue(
-          status.calibrationDueDate,
-          clock.now(),
-        ),
+        calibrationDueDate: dueDate,
+        isCalibrationDue: isCalibrationDue(dueDate, clock.now()),
         isAvailable: !availability.isUnavailable(scaleId),
         isStable: held?.isStable === true,
       };
@@ -403,7 +410,7 @@ export function createScaleService({
             : { sessionId: actor.sessionId }),
           detail: {
             scaleId,
-            calibrationDueDate: status.calibrationDueDate,
+            calibrationDueDate: statusCalibrationDueDate(status) ?? null,
             reason: "SCALE_OUT_OF_CALIBRATION",
           },
         });

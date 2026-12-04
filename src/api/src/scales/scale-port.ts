@@ -12,7 +12,7 @@ import type {
  * may be replaced (the dummy, a real scale, a fake) without any caller changing.
  *
  * The port is widened additively. Bolt 014 adds reading stability, unavailable detection and
- * calibration status **beside** these two methods; it does not change what these two mean.
+ * calibration status **beside** these methods; it does not change what these mean.
  */
 export interface ScalePort {
   /** The scales the device side knows, so the station can offer a choice. */
@@ -21,7 +21,6 @@ export interface ScalePort {
   getWeight(scaleId: string): Promise<ScaleReading>;
   /** Asks the scale to zero itself, and answers with the reading it took right after. */
   tare(scaleId: string): Promise<ScaleTareResult>;
-
   /**
    * The latest reading of one scale, with the stability flag resolved.
    *
@@ -42,4 +41,15 @@ export interface ScalePort {
    * report, and the station then falls back to what the scale list says.
    */
   getScaleStatus?(scaleId: string): Promise<ScaleStatus>;
+
+  /**
+   * The scale's health, under the name the status strip uses.
+   *
+   * This is the same read as `getScaleStatus`. Two names exist because two parts of the station
+   * grew the call independently, and one path to the device's status endpoint cannot be renamed
+   * under either of them without breaking one of them.
+   *
+   * Optional, like its twin: an adapter that offers one of the two names is a valid port.
+   */
+  getStatus?(scaleId: string): Promise<ScaleStatus>;
 }

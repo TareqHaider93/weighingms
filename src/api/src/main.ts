@@ -15,6 +15,10 @@ import { createContainerService } from "./containers/container-service";
 import { PrismaContainerRepository } from "./containers/prisma-container-repository";
 import { createConfigurationService } from "./configuration/configuration-service";
 import { PrismaConfigurationRepository } from "./configuration/prisma-configuration-repository";
+import {
+  createDeviceStatusService,
+  createRealStatusTimer,
+} from "./devices/device-status-service";
 import { createLogger } from "./logging/logger";
 import { createOrgatexClient } from "./orgatex/orgatex-client";
 import { checkDatabaseHealth } from "./persistence/health";
@@ -26,6 +30,9 @@ import {
   createWeightStream,
   createRealStreamTimer,
 } from "./scales/weight-stream";
+import { createScannerClient } from "./scanner/scanner-client";
+import { createScannerService } from "./scanner/scanner-service";
+import { createScanStream } from "./scanner/scan-stream";
 import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
@@ -92,12 +99,42 @@ const scales = createScaleService({
   clock: { now: () => new Date() },
 });
 
+// The adapter to the scanner device side. The scan stream polls it and hands the scans on in the
+// device's own order, so two scans in quick succession arrive in order.
+const scannerDevice = createScannerClient({
+  baseUrl: config.scannerBaseUrl,
+});
+logger.info(
+  { scannerBaseUrl: config.scannerBaseUrl },
+  "scanner adapter configured",
+);
+
+const scanStream = createScanStream({
+  scanner: scannerDevice,
+  clock: { now: () => Date.now() },
+});
+
+const scanner = createScannerService({ stream: scanStream });
+
 // The adapter to the printer. The ticket is built on this side and printed on the other one.
 const printer = createPrinterClient({ baseUrl: config.printerBaseUrl });
 logger.info(
   { printerBaseUrl: config.printerBaseUrl },
   "printer adapter configured",
 );
+
+// The device status aggregate: both scales, the scanner, the printer and the OrgaTEX link. It is
+// held and refreshed on a timer, so the strip's read never calls a device and a device the station
+// has stopped hearing from is shown as unknown rather than as ready.
+const devices = createDeviceStatusService({
+  scale,
+  scanner: scannerDevice,
+  printer,
+  orgatex,
+  clock: { now: () => Date.now() },
+  timer: createRealStatusTimer(),
+});
+const stopDeviceStatus = devices.start();
 
 // The printing side of the station: the ticket, the print job and the reprint.
 const tickets = createPrintJobService({
@@ -129,6 +166,8 @@ const app = createApp({
   batches,
   writeback,
   scales,
+  scanner,
+  devices,
   tickets,
 });
 
@@ -139,6 +178,8 @@ const server = app.listen(config.apiPort, () => {
 function shutdown(signal: string): void {
   logger.info({ signal }, "shutting down");
   weightStream.stopAll();
+  scanner.stopAll();
+  stopDeviceStatus();
   server.close(() => {
     void prisma.$disconnect().finally(() => {
       process.exit(0);

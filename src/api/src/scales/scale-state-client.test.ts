@@ -157,7 +157,11 @@ describe("the scale adapter's widening", () => {
       expect(status).toEqual({
         scaleId: "precision",
         isConnected: true,
+        // The due date is read once and answered under both of the names the station uses for it,
+        // so neither caller can drift from the other.
         calibrationDueDate: "2027-03-31T00:00:00.000Z",
+        calibrationDueAt: "2027-03-31T00:00:00.000Z",
+        isCalibrationDue: false,
       });
     });
 

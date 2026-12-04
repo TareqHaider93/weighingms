@@ -6,6 +6,8 @@
  * the station's.
  */
 
+import { scaleResponseInvalid } from "./scale-errors";
+
 /** One reading of a scale: what is on it, what is left after the tare, and whether it has settled. */
 export interface ScaleReading {
   /** Which scale the reading came from. */
@@ -45,18 +47,65 @@ export interface ScaleTareResult {
 }
 
 /**
- * What the device says about a scale's health.
+ * The health of one scale.
  *
- * This is the device's own report and nothing more. Whether the scale is *within its calibration*
- * is the station's judgement, made against the station's own clock, because a calibration due date
- * is a calendar day and two processes with two clocks would otherwise answer two different
- * questions about the same scale.
+ * The device says whether it is plugged in, and when it is next due for calibration. The device
+ * answers this even for a scale that is not connected — that is how the station learns a scale is
+ * down, which is why the status is asked of the status endpoint and not of the weight endpoint.
+ *
+ * The device's own report is the due date. Whether the scale is *within its calibration* is the
+ * station's judgement, made against the station's own clock, because a calibration due date is a
+ * calendar day and two processes with two clocks would otherwise answer two different questions
+ * about the same scale. The two are therefore separate fields, and neither is derived from the
+ * other.
+ *
+ * The due date appears under two names. `calibrationDueDate` and `calibrationDueAt` name the same
+ * fact, read from the same place on the wire, and an adapter that fills one of them has answered.
+ * Both are optional because an adapter is free to name the field either way, and the station reads
+ * whichever is present. The station never merges two different dates: one name, or the other, or
+ * neither — but never both with different values.
  */
 export interface ScaleStatus {
-  /** Which scale the status is about. */
+  /** Which scale this status is about. */
   readonly scaleId: string;
-  /** Whether the device says it is plugged in. */
+  /** Whether the device says the scale is plugged in. */
   readonly isConnected: boolean;
-  /** When the scale is next due for calibration, as an ISO timestamp. Null when the device names no date. */
-  readonly calibrationDueDate: string | null;
+  /**
+   * When the scale is next due for calibration, as an ISO timestamp, or null when it has none.
+   *
+   * Optional: an adapter may name the due date `calibrationDueAt` instead.
+   */
+  readonly calibrationDueDate?: string | null;
+  /**
+   * The same due date, under the other of the two names.
+   *
+   * Optional: an adapter may name the due date `calibrationDueDate` instead.
+   */
+  readonly calibrationDueAt?: string | null;
+  /**
+   * Whether the device says the scale is past its calibration date.
+   *
+   * Optional: the station judges the due date against its own clock, so the device's opinion is
+   * extra information rather than the answer.
+   */
+  readonly isCalibrationDue?: boolean;
+}
+
+/**
+ * The due date a status carries, whichever of the two names the adapter used.
+ *
+ * A status that names both must name the same date twice; two different dates are a contradiction
+ * the station refuses rather than resolves, because picking one would hide the disagreement.
+ */
+export function statusCalibrationDueDate(
+  status: ScaleStatus,
+): string | null | undefined {
+  const date = status.calibrationDueDate;
+  const at = status.calibrationDueAt;
+  if (date !== undefined && at !== undefined && date !== at) {
+    throw scaleResponseInvalid(
+      "the status names two different calibration due dates",
+    );
+  }
+  return date ?? at;
 }
