@@ -3,17 +3,23 @@ id: 021-weighingms-weighing-station-ui
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 003-batch-queue-screen
 created: 2026-12-01T13:08:48Z
 started: 2026-12-04T10:05:00Z
-completed: null
-current_stage: implement
+completed: 2026-12-04T15:45:00Z
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-12-04T10:05:00Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-04T11:20:00Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-04T15:45:00Z
+    artifact: test-walkthrough.md
 
 requires_bolts: [017-batch-and-recipe, 018-batch-and-recipe, 019-weighingms-weighing-station-ui, 020-weighing-session]
 enables_bolts: [030-weighingms-weighing-station-ui, 031-weighingms-weighing-station-ui]
@@ -49,8 +55,8 @@ Deliver 1 story of unit `011-weighingms-weighing-station-ui`: batch queue screen
 ## Stages
 
 - [x] **1. plan**: Complete -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **2. implement**: Complete -> source code + implementation-walkthrough.md
+- [x] **3. test**: Complete -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -79,8 +85,8 @@ Deliver 1 story of unit `011-weighingms-weighing-station-ui`: batch queue screen
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
