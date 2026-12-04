@@ -1,1 +1,0 @@
-MAIN owns this note
