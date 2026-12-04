@@ -589,6 +589,423 @@ body {
   border: 0;
 }
 
+/* ── Weighing screen ─────────────────────────────────────────────── */
+
+/*
+ * The weighing stage is the mockup's two-column layout: the recipe rail on the left, the
+ * weighing panel on the right. The panel's own header and action keys are another bolt's, so the
+ * space above the readout is left for them.
+ */
+.weigh-stage {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: 520px;
+}
+
+@media (max-width: 860px) {
+  .weigh-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+.weigh-panel {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Recipe rail (mockup elements E4 and E5) ─────────────────────── */
+
+.rail {
+  border-right: 1px solid var(--hmi-line);
+  background: #151a22;
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-head {
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--hmi-line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rail-head .t {
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.rail-head .v {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rail-head .m {
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+
+.comps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.comp {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--hmi-line);
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-height: 62px;
+}
+
+.comp:hover:not(:disabled) {
+  background: #1b222c;
+}
+
+.comp:disabled {
+  cursor: default;
+}
+
+/*
+ * The four states differ by shape as well as by colour, so the rail is readable in greyscale.
+ *
+ * The active row carries a solid left bar and a raised background; a finished row is dimmed and
+ * its target is struck through; a pending row is flat. The glyph in the first column is a second
+ * cue, and the state word in the last column is the third.
+ */
+.comp[data-state="active"] {
+  background: var(--hmi-panel-2);
+  border-left-color: var(--warn);
+}
+
+.comp[data-state="weighed"],
+.comp[data-state="overridden"] {
+  opacity: 0.62;
+}
+
+.comp[data-state="overridden"] {
+  border-left-color: var(--hmi-ink);
+}
+
+.comp .glyph {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--hmi-dim);
+  text-align: center;
+}
+
+.comp[data-state="active"] .glyph {
+  color: var(--warn);
+}
+
+.comp[data-state="weighed"] .glyph {
+  color: var(--ok);
+}
+
+.comp .nm {
+  font-size: 13.5px;
+  line-height: 1.3;
+  display: block;
+}
+
+.comp .sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  letter-spacing: 0.04em;
+  display: block;
+}
+
+.comp-qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.comp .qty {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.comp[data-state="weighed"] .qty,
+.comp[data-state="overridden"] .qty {
+  text-decoration: line-through;
+}
+
+.comp .st {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-align: right;
+}
+
+.comp[data-state="weighed"] .st {
+  color: var(--ok);
+}
+
+.comp[data-state="overridden"] .st {
+  color: var(--hmi-ink);
+}
+
+.comp[data-state="active"] .st {
+  color: var(--warn);
+}
+
+.comp[data-state="pending"] .st {
+  color: var(--hmi-dim);
+}
+
+.comp .act {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ok);
+  text-align: right;
+}
+
+.comp .next {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--steel);
+  text-align: right;
+}
+
+/* ── Live readout (mockup element E7) ────────────────────────────── */
+
+.readout {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 1px;
+  background: var(--hmi-line);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+}
+
+@media (max-width: 700px) {
+  .readout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cell {
+  background: var(--hmi-panel);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cell .k {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+/*
+ * The live number is the mockup's 52 px: it is the one thing the operator reads from a step away
+ * (NFR-08), so it is the largest thing on the screen.
+ */
+.cell .v {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.cell.live .v {
+  font-size: 52px;
+}
+
+.cell .u {
+  font-size: 15px;
+  color: var(--hmi-muted);
+  font-weight: 400;
+}
+
+.cell.live[data-zone="under"] .v {
+  color: var(--hmi-ink);
+}
+
+.cell.live[data-zone="ok"] .v {
+  color: var(--ok);
+}
+
+.cell.live[data-zone="over"] .v {
+  color: var(--over);
+}
+
+/* ── Band bar (mockup element E8) ────────────────────────────────── */
+
+.bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bar {
+  position: relative;
+  height: 62px;
+  background: var(--hmi-panel);
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--steel);
+  transition: width 0.09s linear;
+}
+
+.bar[data-zone="ok"] .fill {
+  background: var(--ok);
+}
+
+.bar[data-zone="over"] .fill {
+  background: var(--over);
+}
+
+/*
+ * The band is hatched rather than tinted, so it reads as a marked region on a monochrome screen
+ * as well as on a colour one.
+ */
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(47, 191, 107, 0.28) 0,
+    rgba(47, 191, 107, 0.28) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  border-left: 1px solid rgba(47, 191, 107, 0.7);
+  border-right: 1px solid rgba(47, 191, 107, 0.7);
+}
+
+.target-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hmi-ink);
+  opacity: 0.85;
+}
+
+.bar-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--hmi-muted);
+}
+
+.bar-caption .cap-mid {
+  text-align: center;
+}
+
+/* ── Status line (mockup element E9) ─────────────────────────────── */
+
+/*
+ * The line's border differs per state as well as its colour: dashed for under, solid for
+ * acceptable, double for over. Three borders and three glyphs keep the three states apart in
+ * greyscale (FR-23).
+ */
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  padding: 9px 13px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel);
+}
+
+.status-line[data-zone="ok"] {
+  color: var(--ok);
+  border-color: rgba(47, 191, 107, 0.45);
+}
+
+.status-line[data-zone="over"] {
+  color: var(--over);
+  border-color: rgba(232, 80, 58, 0.45);
+  border-style: double;
+  border-width: 3px;
+}
+
+.status-line[data-zone="under"] {
+  color: var(--hmi-ink);
+  border-style: dashed;
+}
+
+.status-glyph {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.status-text {
+  flex: 1 1 auto;
+}
+
+.status-hints {
+  display: flex;
+  gap: 8px;
+}
+
+.hint {
+  padding: 2px 8px;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* The screen-reader-only text: read out, never shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ── Focus ───────────────────────────────────────────────────────── */
 
 button:focus-visible,
