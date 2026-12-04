@@ -3,19 +3,25 @@ id: 012-orgatex-integration
 unit: 005-orgatex-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 002-post-consumption-idempotently
   - 003-update-batch-status
   - 004-pending-writeback-and-retry
 created: 2026-12-01T13:08:48Z
 started: 2026-12-04T06:19:42Z
-completed: null
-current_stage: implement
+completed: 2026-12-04T06:40:00Z
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-12-04T06:19:42Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-04T06:32:00Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-04T06:38:00Z
+    artifact: test-walkthrough.md
 
 requires_bolts: [011-orgatex-integration]
 enables_bolts: [020-weighing-session, 026-weighing-session, 030-weighingms-weighing-station-ui, 031-weighingms-weighing-station-ui]
@@ -54,7 +60,7 @@ Deliver 3 stories of unit `005-orgatex-integration`: post consumption idempotent
 
 - [x] **1. plan**: Written -> implementation-plan.md
 - [x] **2. implement**: Done -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **3. test**: Done -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -81,10 +87,23 @@ Deliver 3 stories of unit `005-orgatex-integration`: post consumption idempotent
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
 
 Build wave 5. Workbook steps: Step 26.
+
+The write side of unit 005. The read port was **not** widened: `OrgatexPort` keeps its three read
+methods byte-for-byte, and the write calls live in a new `OrgatexWritePort` that extends it. Bolt
+011's adapter and bolt 017's queue fakes are therefore untouched, which was the point.
+
+The idempotency key is a versioned SHA-256 digest of the session and the batch, so the same
+completion posted twice produces the same key and two different weighings never collide. A posting
+the outside system rejects is answered PENDING and kept with everything a retry needs; the retry
+repeats the stored posting under the same key, so it creates no second record.
+
+The known gap, recorded rather than hidden: the pending store is in memory, so a restart during an
+outage would lose the pending item. The `PendingWritebackRepository` interface is in place for the
+durable store.

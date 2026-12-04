@@ -2,11 +2,11 @@
 id: 004-pending-writeback-and-retry
 unit: 005-orgatex-integration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 012-orgatex-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 004-pending-writeback-and-retry
