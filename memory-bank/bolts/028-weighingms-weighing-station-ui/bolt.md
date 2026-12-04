@@ -3,16 +3,16 @@ id: 028-weighingms-weighing-station-ui
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 004-recipe-rail
   - 006-live-readout-and-band-bar
   - 007-status-messages-and-indicators
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-04T16:05:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed: [plan]
 
 requires_bolts: [001-weighing-rules, 002-weighing-rules, 013-device-integration, 014-device-integration, 020-weighing-session]
 enables_bolts: [029-weighingms-weighing-station-ui]
