@@ -28,6 +28,8 @@ import { createTicketRouter } from "./tickets/ticket-routes";
 import type { PrintJobService } from "./tickets/print-job-service";
 import { createWritebackRouter } from "./writeback/writeback-routes";
 import type { WritebackService } from "./writeback/writeback-service";
+import { createWeighingSessionRouter } from "./weighing-session/weighing-session-routes";
+import type { WeighingSessionService } from "./weighing-session/weighing-session-service";
 
 export interface AppDependencies {
   logger: Logger;
@@ -55,6 +57,8 @@ export interface AppDependencies {
   devices?: DeviceStatusService;
   /** When given together with `auth`, the signed-in `/tickets` routes are mounted. */
   tickets?: PrintJobService;
+  /** When given together with `auth`, the signed-in `/weighing-session` routes are mounted. */
+  weighingSession?: WeighingSessionService;
 }
 
 /** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales`, `/scanner`, `/devices` and `/tickets` routes and the standard error responses. */
@@ -73,6 +77,7 @@ export function createApp({
   scanner,
   devices,
   tickets,
+  weighingSession,
 }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -139,6 +144,15 @@ export function createApp({
 
   if (auth && tickets) {
     app.use("/tickets", createTicketRouter(tickets, auth));
+  }
+
+  // The weighing session: the core domain's own routes. They sit behind the same guard as the
+  // rest, because a session belongs to a signed-in operator.
+  if (auth && weighingSession) {
+    app.use(
+      "/weighing-session",
+      createWeighingSessionRouter(weighingSession, auth),
+    );
   }
 
   if (configuration) {

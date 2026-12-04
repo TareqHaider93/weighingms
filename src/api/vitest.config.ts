@@ -39,6 +39,8 @@ export default defineConfig({
         "src/configuration/prisma-*.ts",
         "src/configuration/configuration-repository.ts",
         "src/configuration/seed-configuration-cli.ts",
+        "src/weighing-session/prisma-*.ts",
+        "src/weighing-session/session-repository.ts",
       ],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
     },
