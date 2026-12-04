@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-03T16:24:00Z
-total_decisions: 2
+last_updated: 2026-12-04T10:25:00Z
+total_decisions: 3
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-3: The preconditions belong to the attempt, not to the component
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 022-weighing-session (weighing-session)
+- **Path**: `bolts/022-weighing-session/adr-3-preconditions-belong-to-the-attempt.md`
+- **Summary**: The identity, lot and container preconditions are evidence about one attempt at one bag of material, so they are reset when the operator switches components, exactly as the live measurement is. They are stored inside the component document of the session, so they can never belong to a different component than the active one.
+- **Read when**: Working on the weighing session aggregate, the precondition state, the identity/lot/container confirmations, the confirm gate, or any bolt that reads or writes a component's confirmation state (023 record, 024 override, 025 overshoot, 029 UI header); adding a field to the session's component document
 
 ### ADR-2: Derived tolerances and thresholds are rounded by an explicit, asymmetric rule
 - **Status**: accepted
