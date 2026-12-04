@@ -11,6 +11,8 @@ describe("createDummyState", () => {
     expect(state.orgatex.batches.list()).toHaveLength(4);
     expect(state.orgatex.batches.find("B-24187")?.status).toBe("RELEASED");
     expect(state.orgatex.consumptions.find("B-24187")).toBeUndefined();
+    expect(state.devices.scanner.list()).toEqual([]);
+    expect(state.devices.printer.list()).toEqual([]);
   });
 
   it("returns all state to the seed on reset", () => {
@@ -25,11 +27,27 @@ describe("createDummyState", () => {
       idempotencyKey: "key-1",
       components: [{ code: "DYE-4471", actual: { value: "94.2", unit: "g" } }],
     });
+    state.devices.scanner.deliver({ type: "BATCH_CARD", code: "B-24187" });
+    state.devices.printer.print(
+      {
+        batchId: "B-24187",
+        orderNumber: "SO-9931",
+        machine: "JET-04",
+        shade: "Teal 4C",
+        date: "2026-08-04 07:48",
+        operator: "R. Karim",
+        statusLine: "ALL WITHIN TOLERANCE",
+        components: [],
+      },
+      "PRINTED",
+    );
 
     state.reset();
 
     expect(state.orgatex.batches.find("B-24187")?.status).toBe("RELEASED");
     expect(state.orgatex.consumptions.find("B-24187")).toBeUndefined();
+    expect(state.devices.scanner.list()).toEqual([]);
+    expect(state.devices.printer.list()).toEqual([]);
   });
 
   it("gives the same numbering after every reset", () => {
