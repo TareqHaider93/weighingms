@@ -222,6 +222,8 @@ describe("the weighing session service", () => {
             tareMg: null,
           },
         },
+        // And with no weighing record: nothing has been weighed yet.
+        recordId: null,
       });
       expect(view.session.components[2]?.targetMg).toBe(24_000_000);
     });
