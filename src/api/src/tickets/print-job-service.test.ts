@@ -115,6 +115,27 @@ function build(down = false) {
   return { service, jobs, auditRepository, printed, comeBack, goDown };
 }
 
+/** A service whose printer fails with something other than the adapter's typed error. */
+function buildWithFailingPrinter(failure: unknown) {
+  const port: PrinterPort = {
+    async print(): Promise<PrinterPrintResult> {
+      throw failure;
+    },
+  };
+  const jobs = new InMemoryPrintJobRepository();
+  const service = createPrintJobService({
+    printer: port,
+    jobs,
+    audit: createAuditService({
+      repository: new InMemoryAuditRepository(),
+      clock: { now: () => new Date("2026-12-04T08:00:00.000Z") },
+    }),
+    logger,
+    clock: { now: () => new Date("2026-12-04T08:00:00.000Z") },
+  });
+  return { service, jobs };
+}
+
 describe("printing a ticket", () => {
   it("sends the ticket to the printer and reports it as PRINTED", async () => {
     const { service, printed } = build();
@@ -180,6 +201,28 @@ describe("printing a ticket", () => {
 });
 
 describe("a printer that is unavailable", () => {
+  it("reports the failure of an error that is not the adapter's own", async () => {
+    // The adapter always raises a typed error, but the service must not depend on that: an
+    // unexpected failure is still a failed print and never an exception the operator sees.
+    const { service } = buildWithFailingPrinter(
+      new Error("the printer cable came loose"),
+    );
+
+    const result = await service.print(summary(), SESSION_ID);
+
+    expect(result.state).toBe("FAILED");
+    expect(result.failureReason).toBe("Error: the printer cable came loose");
+  });
+
+  it("reports the failure of a failure it cannot describe", async () => {
+    const { service } = buildWithFailingPrinter("not an error at all");
+
+    const result = await service.print(summary(), SESSION_ID);
+
+    expect(result.state).toBe("FAILED");
+    expect(result.failureReason).toBe("unknown failure");
+  });
+
   it("reports the failure instead of raising it, so the batch is never blocked", async () => {
     const { service } = build(true);
 

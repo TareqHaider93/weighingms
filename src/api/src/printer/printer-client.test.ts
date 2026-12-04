@@ -165,6 +165,15 @@ describe("the printer adapter", () => {
     expect(error.code).toBe("PRINTER_RESPONSE_INVALID");
   });
 
+  it("reports an answer that is not an object as PRINTER_RESPONSE_INVALID", async () => {
+    server.respondWith(() => ({ status: 201, body: ["not", "an", "object"] }));
+
+    const error = await expectAppError(client().print(ticket()));
+
+    expect(error.code).toBe("PRINTER_RESPONSE_INVALID");
+    expect(error.details["reason"]).toContain("object");
+  });
+
   it("reports an answer without a job id as PRINTER_RESPONSE_INVALID", async () => {
     server.respondWith(() => ({ status: 201, body: { batchId: "B-24187" } }));
 

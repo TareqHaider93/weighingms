@@ -285,6 +285,94 @@ describe("the ticket routes", () => {
       expect(response.status).toBe(400);
     });
 
+    it("refuses an override that is not an object", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({ ...SUMMARY_BODY, override: "Scale drift" });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a batch status that is not text", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({ ...SUMMARY_BODY, batchStatus: 42 });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a blank batch status", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({ ...SUMMARY_BODY, batchStatus: "   " });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a component that is not an object", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({ ...SUMMARY_BODY, components: ["Blue RSPL"] });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a component without a name", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({
+          ...SUMMARY_BODY,
+          components: [{ kind: "DYE", targetMg: 1, actualMg: 1 }],
+        });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a component without an actual weight", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({
+          ...SUMMARY_BODY,
+          components: [{ name: "Blue RSPL", kind: "DYE", targetMg: 1 }],
+        });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses a component with a negative weight", async () => {
+      const { app, authorization } = await build();
+
+      const response = await request(app)
+        .post("/tickets/print")
+        .set("Authorization", authorization)
+        .send({
+          ...SUMMARY_BODY,
+          components: [
+            { name: "Blue RSPL", kind: "DYE", targetMg: 1, actualMg: -1 },
+          ],
+        });
+
+      expect(response.status).toBe(400);
+    });
+
     it("needs a signed-in operator", async () => {
       const { app } = await build();
 
