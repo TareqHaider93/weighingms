@@ -1,7 +1,7 @@
 ---
 stage: plan
 bolt: 008-dummy-services
-created: 2026-12-03T15:25:00Z
+created: 2026-12-04T09:00:00Z
 ---
 
 ## Implementation Plan: dummy-services (bolt 008: the dummy scales and their scenarios)
@@ -10,7 +10,8 @@ created: 2026-12-03T15:25:00Z
 
 Two dummy scales — a Precision Scale (3 kg) and a Heavy-Duty Scale (32 kg) — with readings that respect each
 scale's resolution, a stable flag, tare, and connected/calibration status; and a simulator that can make a
-weight rise toward a target, stall below the range, enter the range or overshoot it.
+weight rise toward a target, stall below the acceptable range, settle inside it, overshoot it, or reset to
+zero.
 
 This is unit 004's second bolt. It builds on bolt 007's dummy-services skeleton and the Dummy OrgaTEX, and it
 is the **first source of scale data** for the station: unit 006's device integration (bolt 013) reads these
@@ -19,7 +20,7 @@ endpoints over HTTP.
 ### Stories in Scope
 
 - **004-dummy-scales** (Must): the two scales, their readings, tare and status.
-- **005-dummy-scale-scenarios** (Must): the four scenarios and reset.
+- **005-dummy-scale-scenarios** (Must): the five scenarios.
 
 ### The Scale Data Already Exists — It Is Not Re-Invented Here
 
@@ -55,16 +56,17 @@ assumption.
 shared `createScaleProfile`. Also the calibration due date and the connected state, which are the dummy's
 own facts and not part of a scale profile.
 
+**`src/api/dummy-services/scales/weight-reading.ts`** (new): the reading model. A reading is a gross
+weight, a net weight (gross minus tare), a stable flag and the moment it was taken. Also the rule that
+rounds a weight **down** to the scale's resolution.
+
+**`src/api/dummy-services/scales/scenario.ts`** (new): the scenario engine. The five scenarios, the target
+arithmetic, the easing curve and the "is it stable yet" rule.
+
 **`src/api/dummy-services/scales/scale-store.ts`** (new): the in-memory state of the two scales — the
 current gross weight, the tare, the scenario in progress, and the connection state. Follows the pattern of
 bolt 007's `batch-store.ts` and `consumption-store.ts`: a factory returning a small interface, with a
 `reset()` that returns it to a known state.
-
-**`src/api/dummy-services/scales/weight-reading.ts`** (new): the reading model. A reading is a gross
-weight, a net weight (gross minus tare), a stable flag and the moment it was taken.
-
-**`src/api/dummy-services/scales/scenario.ts`** (new): the scenario engine. The four scenarios, the target
-arithmetic and the "is it stable yet" rule.
 
 **`src/api/dummy-services/scales/scale-routes.ts`** (new): the training contract's endpoints.
 
@@ -75,27 +77,6 @@ arithmetic and the store, plus API tests for the routes.
 them too.
 
 **`src/api/dummy-services/app.ts`** (modified): the scale router mounts under `/api`.
-
-### The Workspace This Bolt Runs In
-
-Bolt 008 is built in its own worktree, on its own branch:
-
-| | |
-|---|---|
-| Branch | `bolt/008-dummy-services` |
-| Worktree | `../weighingms-worktrees/bolt-008-dummy-services` |
-| Base | `1e9d541` — main, carrying bolt 007's dummy-services skeleton and the Dummy OrgaTEX |
-
-The worktree was created by hand before the AI-DLC tooling gained a provisioner. Going forward the
-same workspace comes from one command, which also copies the untracked local files the build needs
-(the root `.env` for Prisma, and `.specsmd/aidlc/scripts/node_modules/` so the AI-DLC scripts can run):
-
-```bash
-bash .specsmd/aidlc/scripts/new-bolt-worktree.sh 008-dummy-services
-```
-
-Everything for this bolt — reading the memory bank, editing the code, running the tests, committing —
-happens in the worktree, not in the main checkout.
 
 ### The Training Contract's Endpoints
 
@@ -109,7 +90,6 @@ GET  /api/scales/:scaleId/status        → connected, calibration due date
 GET  /api/scales/:scaleId/weight        → the current reading
 POST /api/scales/:scaleId/tare          → take the current gross as the tare
 POST /api/scales/:scaleId/scenario      → start a scenario
-POST /api/scales/:scaleId/reset         → back to zero
 ```
 
 The scenario endpoint is the story's "simulator API (proposed)" — a **proposed contract** (UQ-9), marked as
@@ -118,11 +98,13 @@ such in the code, exactly as bolt 007 marked the status update and the consumpti
 The scenario body is:
 
 ```json
-{ "scenario": "dispense" | "stall" | "overshoot", "targetMg": 1240000, "toleranceMg": 6000 }
+{ "scenario": "dispense" | "enter-range" | "stall" | "overshoot" | "reset", "targetMg": 1240000, "toleranceMg": 6000 }
 ```
 
 The target and tolerance are given by the caller because the dummy does not know the recipe — the recipe
 lives in the Dummy OrgaTEX, and the station is the thing that knows which component is being weighed.
+
+`reset` needs no target and tolerates none; the other four need both.
 
 ### The Reading Model
 
@@ -167,32 +149,52 @@ Two readings of that rule, both of which the plan depends on:
 2. **"ok" lands at `target + 0.4 × tolerance`** and **"over" lands at `target + 4.8 × tolerance`** — the
    prototype's own two buttons.
 
-So the four scenarios are:
+### The Five Scenarios and Where They Land
+
+The unit brief lists the scenarios as "gradual rise, stall below range, enter range, overshoot, reset", and
+the story names the same set. The landing points are derived from the target and the tolerance the caller
+supplies, using the prototype's arithmetic where the prototype has one.
 
 | Scenario | Lands at | Story 005's wording |
 |---|---|---|
 | `dispense` | `target + 0.4 × tolerance` | "the weight rises quickly, then eases as it nears the target" |
-| `stall` | `target - 0.4 × tolerance` | "the weight stays below the acceptable range" |
+| `enter-range` | `target` | "the weight enters the range" and stops in it |
+| `stall` | `target − 1.5 × tolerance` | "the weight stays below the acceptable range" |
 | `overshoot` | `target + 4.8 × tolerance` | "the weight enters the range and then exceeds it" |
 | `reset` | `0` | "the weight is zero" |
 
-The story says the dispense scenario "rises quickly, then eases as it nears the target", and the prototype
-lands "ok" slightly *over* the target — that is the point of the 0.4 tolerance: it lands inside the band.
-The landing point is therefore derived from the target and the tolerance the caller supplies, and the dummy
-never invents a tolerance of its own.
+**Why `stall` lands at `target − 1.5 × tolerance` and not the plan's earlier `target − 0.4 × tolerance`.**
+The earlier draft of this plan put the stall landing point inside the band, which contradicts the story:
+the story says a stall "stays **below** the acceptable range", and the acceptable range is
+`target ± tolerance`. A landing point of `target − 0.4 × tolerance` is inside that range, so it would
+demonstrate a successful weighing, not a stall. `target − 1.5 × tolerance` is unambiguously below the lower
+bound. The dummy still does not *classify* the weight — it simply stops where the caller asked, and the
+caller can see for itself that the weight is under the range.
 
-**The steps happen on a timer, not on the request.** A reading must be available at any moment, and the
+**Why `enter-range` is a separate scenario from `dispense`.** The story names "enter range" as its own
+situation, and it is the one case the prototype's two buttons do not cover: a weight that ends up exactly on
+the target, with no overshoot at all. `dispense` is the prototype's "ok" button (lands just over the
+target, inside the band); `enter-range` lands exactly on the target.
+
+**The overshoot must pass *through* the range.** The story says the weight "enters the range and then
+exceeds it". Because the curve is monotonic and continuous, a run to `target + 4.8 × tolerance` passes
+through `target + tolerance` on the way, so the range is entered before it is exceeded. The test asserts
+this by sampling the curve.
+
+### The Curve Is Time-Driven, and the Clock Is Injected
+
+The steps happen on a timer, not on the request. A reading must be available at any moment, and the
 weight must keep moving between requests. So the store holds a timer, and the scenario advances the gross
 weight on that timer.
 
-### Ten Readings per Second
+**The timer is injected, so the tests never sleep.** The store takes a `setInterval`-shaped dependency and
+the `now` clock that `state.ts` already takes. The test drives the timer by hand — calling the tick
+function the given number of times — so the whole curve is exercised deterministically and instantly. This
+is the same injectable-clock pattern bolt 007 used for the consumption records' `receivedAt`.
 
-The unit brief's non-functional criterion is "Scale readings available at 10 per second or better", and the
-story says "at 10 readings per second or better".
-
-The prototype's 34 ms interval is about 29 steps per second, comfortably above the bar. The plan uses the
-prototype's own 34 ms, because the arithmetic and the interval belong together: the easing curve was tuned
-against that cadence.
+The tick interval is the prototype's 34 ms, because the arithmetic and the interval belong together: the
+easing curve was tuned against that cadence. 34 ms is about **29 steps per second**, comfortably above the
+10-per-second bar.
 
 **The 10 per second is about the readings being *available*, not the weight changing 10 times a second.**
 Reading the endpoint must never block or queue behind the simulator. A test asserts that 10 consecutive
@@ -218,20 +220,24 @@ those rules live in unit 001 and unit 009, not in the dummy.
    to drift. With the test, the duplication is checked, not assumed.
 
 2. **The scenario's landing point is derived from the target and tolerance the caller supplies**, using the
-   prototype's arithmetic (`+0.4` tolerance for dispense, `-0.4` for stall, `+4.8` for overshoot). The
-   alternative — letting the caller state the landing weight directly — is more general, but it moves the
-   arithmetic out of the dummy and into the caller, which is where it does not belong and where the
-   prototype's rule would be duplicated.
+   prototype's arithmetic (`+0.4` tolerance for dispense, `-1.5` for stall, `+4.8` for overshoot, `0` for
+   enter-range). The alternative — letting the caller state the landing weight directly — is more general,
+   but it moves the arithmetic out of the dummy and into the caller, which is where it does not belong and
+   where the prototype's rule would be duplicated.
 
 3. **The scenarios run on a timer inside the dummy process, and the timer is stopped when the scenario
-   lands.** The alternative — computing the weight from elapsed time on each read — makes the reading
-   deterministic and needs no timer, but it means a scale that is never read never moves, and the "10
-   readings per second" criterion is about reading a moving scale. A timer makes the scale behave like a
-   scale.
+   lands.** The timer is injected, so the tests drive it by hand and never sleep. The alternative —
+   computing the weight from elapsed time on each read — makes the reading deterministic and needs no
+   timer, but it means a scale that is never read never moves, and the "10 readings per second" criterion is
+   about reading a moving scale. A timer makes the scale behave like a scale.
 
 4. **The scenario endpoint takes `targetMg` and `toleranceMg`, and the dummy validates them.** A target of
    zero or less, or a tolerance of less than zero, is refused with 400. The dummy does not know the recipe,
    so the caller must supply these.
+
+5. **A scenario on a disconnected scale is refused** (409 `SCALE_NOT_CONNECTED`), which is story 005's edge
+   case. The dummy's two scales both start connected, so the disconnected state is reached through the
+   store's connection switch — which bolt 010's fault injection will use.
 
 ### Commands That Need Your Approval
 
@@ -264,9 +270,11 @@ node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
 - [ ] A tare makes the next net reading zero
 - [ ] The status gives the connected state and the calibration due date
 - [ ] `dispense` rises quickly, then eases, and lands inside the tolerance band
-- [ ] `stall` stays below the acceptable range
-- [ ] `overshoot` enters the range and then exceeds it
+- [ ] `enter-range` lands on the target, inside the band
+- [ ] `stall` lands below the lower bound of the acceptable range
+- [ ] `overshoot` passes through the range and then exceeds it
 - [ ] `reset` returns the weight to zero
+- [ ] A scenario on a disconnected scale is refused
 - [ ] Readings are available at 10 per second or better
 - [ ] The dummy holds no scale data of its own that contradicts the shared kernel's profile
 - [ ] The dummy does not import API business logic (lint probe)

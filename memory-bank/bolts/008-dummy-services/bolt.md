@@ -10,8 +10,11 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-03T15:20:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-04T09:00:00Z
+    artifact: implementation-plan.md
 
 requires_bolts: [007-dummy-services]
 enables_bolts: [010-dummy-services, 013-device-integration]
@@ -48,7 +51,7 @@ Deliver 2 stories of unit `004-dummy-services`: dummy scales; dummy scale scenar
 ## Stages
 
 - [x] **1. plan**: Written -> implementation-plan.md (awaiting approval)
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
+- [ ] **2. implement**: In progress -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
 ## Expected Outcome
