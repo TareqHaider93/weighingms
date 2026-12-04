@@ -4,6 +4,8 @@ import {
   createWeighingTarget,
   quantityFromMilligrams,
   type ScaleProfile,
+  type Surplus,
+  type WeightHints,
 } from "@weighingms/shared";
 
 import type { ConfirmationGate } from "../scales/confirmation-gate";
@@ -52,6 +54,14 @@ export interface ConfirmationVerdict {
   readonly scaleName: string | null;
   /** The submitted reading's classification, when a reading was submitted. */
   readonly classification: WeightClassification | null;
+  /**
+   * The surplus of the submitted reading, when it is over the band.
+   *
+   * It is the **shared kernel's** own `Surplus`, so the number the browser shows is the number the
+   * kernel computed. Null when the reading is not over the band, and null when there was no reading
+   * to judge.
+   */
+  readonly surplus: Surplus | null;
   /** The submitted reading, in whole milligrams. Null when no reading was submitted. */
   readonly netMg: number | null;
 }
@@ -102,6 +112,63 @@ const REASON_ORDER: readonly ConfirmationBlockReason[] = [
   "WRONG_SCALE",
 ];
 
+/**
+ * The result of judging a reading against a component's target.
+ *
+ * It is the shared kernel's own decision — the classification, the advisory hints and the surplus —
+ * named here so the gate and the surplus report can pass it around without either of them
+ * re-deriving it.
+ */
+export interface WeightJudgement {
+  /** The three-state result of the reading. */
+  readonly classification: WeightClassification;
+  /** The advisory flags. Neither can change the classification. */
+  readonly hints: WeightHints;
+  /** The surplus, when the reading is over the band. Null otherwise. */
+  readonly surplus: Surplus | null;
+}
+
+/**
+ * Judges a reading against a component's target and tolerance.
+ *
+ * This is the **one** place in the API that turns a reading and a component into a classification,
+ * a hint set and a surplus. The confirmation gate calls it, and so does the surplus report, so the
+ * two can never disagree about the same reading: the browser can never be shown a surplus for a
+ * reading the gate considers acceptable.
+ *
+ * The reading is judged against the component's own target and tolerance, on the scale the rule
+ * selected. The scale's resolution is needed as well, because the kernel reads a reading that is
+ * smaller than the scale's step as an impossible one.
+ *
+ * The approaching percentage is the configured one, already converted to the kernel's whole percent
+ * (ADR-4). It is a whole number of percent, because the kernel refuses anything else.
+ */
+export function judgeReading(
+  component: SessionComponent | null,
+  scale: ScaleProfile | null,
+  netMg: number | null,
+  approachingPercent: number,
+): WeightJudgement | null {
+  if (component === null || scale === null || netMg === null) {
+    return null;
+  }
+  const target = createWeighingTarget({
+    targetMg: component.targetMg,
+    toleranceMg: component.toleranceMg,
+  });
+  const result = classify(
+    quantityFromMilligrams(netMg),
+    target,
+    scale,
+    approachingPercent,
+  );
+  return {
+    classification: result.classification,
+    hints: result.hints,
+    surplus: result.surplus,
+  };
+}
+
 /** What the gate needs to know about the session. */
 export interface GateSessionFacts {
   /** The component the operator is working on, or null when there is none. */
@@ -120,6 +187,15 @@ export interface GateSessionFacts {
   readonly netMg: number | null;
   /** The scale-side gate's verdict, when the scale unit was asked. */
   readonly scaleGate: ConfirmationGate | null;
+  /**
+   * The approaching percentage, as a whole number of percent.
+   *
+   * The gate does not use the hints, so it does not care about this value; it passes it to the
+   * shared judgement so that the gate and the surplus report judge the reading the same way. Zero
+   * is the neutral value: with a zero gap the "approaching" hint never appears, and the hints never
+   * change the classification in any case.
+   */
+  readonly approachingPercent?: number;
 }
 
 /**
@@ -149,24 +225,24 @@ export function evaluateConfirmationVerdict(
   }
 
   // The reading is judged against the component's own target and tolerance, on the scale the rule
-  // selected. The scale's resolution is needed as well, because the kernel reads a reading that is
-  // smaller than the scale's step as an impossible one.
-  let classification: WeightClassification | null = null;
-  if (component !== null && facts.netMg !== null && facts.scale !== null) {
-    const target = createWeighingTarget({
-      targetMg: component.targetMg,
-      toleranceMg: component.toleranceMg,
-    });
-    const result = classify(
-      quantityFromMilligrams(facts.netMg),
-      target,
-      facts.scale,
-      0,
-    );
-    classification = result.classification;
-    if (classification !== WeightClassification.ACCEPTABLE) {
-      reasons.push("WEIGHT_OUT_OF_TOLERANCE");
-    }
+  // selected. The judgement is the shared one, so the surplus report reaches the same verdict about
+  // the same reading.
+  //
+  // The gate passes an approaching percentage of zero because the gate asks about the conditions,
+  // not about the hints. The hints never change the classification — that is the kernel's own
+  // structural guarantee — so the two call sites agree about the reading that matters here.
+  const judgement = judgeReading(
+    component,
+    facts.scale,
+    facts.netMg,
+    facts.approachingPercent ?? 0,
+  );
+  const classification = judgement?.classification ?? null;
+  if (
+    classification !== null &&
+    classification !== WeightClassification.ACCEPTABLE
+  ) {
+    reasons.push("WEIGHT_OUT_OF_TOLERANCE");
   }
 
   // The scale-side reasons are the scale unit's own. Its "the reading is not acceptable" reason is
@@ -207,6 +283,7 @@ export function evaluateConfirmationVerdict(
     scaleId: facts.scale?.id ?? null,
     scaleName: facts.scale?.name ?? null,
     classification,
+    surplus: judgement?.surplus ?? null,
     netMg: facts.netMg,
   };
 }

@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-04T17:30:00Z
-total_decisions: 6
+last_updated: 2026-12-04T18:10:00Z
+total_decisions: 7
 ---
 
 # Decision Index
@@ -21,13 +21,7 @@ Use this to find relevant prior decisions when working on related features.
 <!-- Entries are appended below in reverse chronological order (newest first) -->
 <!-- Format for each entry:
 
-### ADR-{n}: {title}
-- **Status**: {proposed|accepted|deprecated|superseded}
-- **Date**: {YYYY-MM-DD}
-- **Bolt**: {bolt-id} ({unit-name})
-- **Path**: `bolts/{bolt-id}/adr-{n}-{slug}.md`
-- **Summary**: {First sentence from Context}. {First sentence from Decision}.
-- **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
+-->
 
 -->
 
@@ -46,6 +40,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Path**: `bolts/026-weighing-session/adr-1-the-record-carries-the-override-as-its-own-field.md`
 - **Summary**: A supervisor-overridden weighing needs a record, because the completion summary is a read model over the stored records and ADR-4's invariant extends from `WEIGHED` to `OVERRIDDEN`. The record carries the override as its own `override` field and keeps its three-valued `WeightClassification` result, because `UNDER`/`ACCEPTABLE`/`OVER` are measurements of where the weight fell and `OVERRIDDEN` is a decision about how it was accepted.
 - **Read when**: Working on the weighing record's shape, the override's result, the `WEIGHING_RESULTS` vocabulary, the `WeightClassification` enum, the completion summary's per-component status, the "all within tolerance" rule, or any bolt that reads or writes an overridden weighing (027 resume, 030 completion screen, 032 supervision reports); the choice between a separate field and a fourth result value was put to the product and **accepted** on 2026-12-04 in favour of the separate field
+
+### ADR-4: A percentage crosses from the configuration into the kernel at the API's edge, downwards, and never by rounding
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 025-weighing-session (weighing-session)
+- **Path**: `bolts/025-weighing-session/adr-4-percentages-cross-at-the-api-edge.md`
+- **Summary**: The shared kernel works in whole percent and the station configuration works in basis points, so a configured percentage is converted once at the API's edge, downwards (basis points divided by 100), and never by rounding. A configured percentage that is not a whole number of percent is refused rather than reinterpreted, because the kernel cannot execute that rule and a silent rounding would run a different one.
+- **Read when**: Working with a configured percentage, the approaching threshold or hint, the default tolerance, or the surplus; implementing units 003 (station configuration), 006 (device integration), 009 (weighing session) or 011 (UI) that read a percentage from the configuration; adding a new configured percentage that has to reach the shared kernel
 
 ### ADR-4: The record is written before the session says WEIGHED
 - **Status**: accepted (its result vocabulary is **amended by ADR-2 of bolt 026**; its order is not)
