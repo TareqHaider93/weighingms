@@ -9,6 +9,7 @@ import { createAuthService } from "./auth/auth-service";
 import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
 import { PrismaSessionRepository } from "./auth/prisma-session-repository";
+import { createSupervisorAuthorizer } from "./auth/supervisor-authorization";
 import { createBatchQueueService } from "./batches/batch-queue-service";
 import { createBatchSelectionService } from "./batches/batch-selection";
 import { loadConfig } from "./config/config";
@@ -57,6 +58,16 @@ const auth = createAuthService({
   hasher: createPinHasher(),
   clock: { now: () => new Date() },
   sessionTtlMinutes: config.sessionTtlMinutes,
+});
+
+// The supervisor authoriser: the check behind the override of an out-of-tolerance weighing
+// (FR-26). It uses the same operator repository, the same PIN hasher and the same clock as the
+// sign-in, and it keeps nothing: every privileged action asks for a fresh PIN.
+const supervisorAuthorizer = createSupervisorAuthorizer({
+  operators: new PrismaOperatorRepository(prisma),
+  hasher: createPinHasher(),
+  clock: { now: () => new Date() },
+  logger,
 });
 
 const audit = createAuditService({
@@ -193,6 +204,10 @@ const weighingSession = createWeighingSessionService({
   containers,
   configuration,
   scales,
+  // The supervisor override of an out-of-tolerance weighing (FR-26): the badge and PIN check and
+  // the audit trail that records the exception.
+  supervisorAuthorizer,
+  audit,
 });
 
 const app = createApp({

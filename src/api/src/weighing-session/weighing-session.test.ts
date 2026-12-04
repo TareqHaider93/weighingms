@@ -121,6 +121,8 @@ describe("the weighing session aggregate", () => {
             tareMg: null,
           },
         },
+        // And with no override: nothing has been authorised yet.
+        override: null,
       });
     });
 

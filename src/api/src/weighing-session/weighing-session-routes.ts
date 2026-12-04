@@ -5,6 +5,7 @@ import { principalOf, requireSession } from "../auth/auth-middleware";
 import type { AuthService } from "../auth/auth-service";
 
 import type {
+  OverrideRequest,
   SessionActor,
   WeighingSessionService,
   WeighingSessionView,
@@ -13,8 +14,9 @@ import type {
 /**
  * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId`,
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`, the three
- * precondition routes, `GET /weighing-session/sessions/:sessionId/gate` and
- * `POST /weighing-session/sessions/:sessionId/confirm`.
+ * precondition routes, `GET /weighing-session/sessions/:sessionId/gate`,
+ * `POST /weighing-session/sessions/:sessionId/confirm` and
+ * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/override`.
  *
  * Every route is behind the session guard, so a request without a valid token is refused before
  * any rule runs. The routes translate between HTTP and the domain and hold no rules of their own.
@@ -168,6 +170,66 @@ function actorOf(res: Parameters<typeof principalOf>[0]): SessionActor {
   };
 }
 
+/**
+ * Reads the supervisor's badge and PIN and the reason out of a request body.
+ *
+ * The badge and the PIN must both be named: an override without them cannot be authorised, and a
+ * PIN is never read from anywhere else. The reason is read separately, because an empty reason is
+ * refused with its own error rather than as a missing field.
+ */
+function overrideCredentialsFrom(body: unknown): {
+  badgeId: string;
+  pin: string;
+} {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  const badgeId = record["badgeId"];
+  const pin = record["pin"];
+  if (typeof badgeId !== "string" || badgeId.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the badge id is required" },
+    });
+  }
+  if (typeof pin !== "string" || pin.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the PIN is required" },
+    });
+  }
+  return { badgeId: badgeId.trim(), pin };
+}
+
+/**
+ * Reads the override request out of a request body.
+ *
+ * The reason is read as text and is **not** trimmed to emptiness here: a blank reason is refused
+ * by the domain, so that the rule lives in one place. The reading must be a whole number of
+ * milligrams of zero or more, like every other reading.
+ */
+function overrideRequestFrom(body: unknown): OverrideRequest {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  const reason = record["reason"];
+  if (typeof reason !== "string") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the reason is required" },
+    });
+  }
+  const { badgeId, pin } = overrideCredentialsFrom(body);
+  return {
+    badgeId,
+    pin,
+    reason,
+    netMg: readingFrom(body),
+  };
+}
+
 export function createWeighingSessionRouter(
   service: WeighingSessionService,
   auth: Pick<AuthService, "authenticate">,
@@ -313,6 +375,29 @@ export function createWeighingSessionRouter(
         sessionId,
         readingFrom(req.body),
         requestedScaleFrom(req.body),
+        actorOf(res),
+      );
+      res.json(outcome);
+    },
+  );
+
+  /**
+   * Attempts a supervisor override of an out-of-tolerance weighing (FR-26).
+   *
+   * The body carries the supervisor's badge and PIN, the reason and the reading. An operator's PIN
+   * is refused with the same 403 as any other bad badge, and an empty reason is refused with 400.
+   * A valid supervisor PIN and a reason confirm the weighing with the result `OVERRIDDEN`.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/override",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const outcome = await service.overrideWeighing(
+        sessionId,
+        chemicalId,
+        overrideRequestFrom(req.body),
         actorOf(res),
       );
       res.json(outcome);

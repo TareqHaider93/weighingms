@@ -51,6 +51,7 @@ function component(
         tareMg: 214_000,
       },
     },
+    override: null,
     ...overrides,
   };
 }
