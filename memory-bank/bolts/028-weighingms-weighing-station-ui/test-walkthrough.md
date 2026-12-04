@@ -266,6 +266,14 @@ The live-weight reader itself has its own double in `use-live-weight.test.tsx`: 
 - **No package was installed, no container was built and no database was touched** by this bolt.
 - **Playwright is out of scope**, for the same reason as in bolt 019: it needs a separate request, and the
   end-to-end flow lands with the weighing screens.
+- **One pre-existing flaky test, not this bolt's.** On one run of the whole suite,
+  `src/api/src/auth/auth-routes.test.ts`'s "never writes the PIN or the token to the logs" failed. That file
+  was last changed in bolt 007 and is untouched by this bolt — `git diff de659b9..HEAD -- src/api/` is empty.
+  The test drops the top-level request id before checking, but the request id is a random UUID that can
+  contain the PIN's four digits by chance, so the false positive survives that filter. The test passed on
+  three consecutive re-runs and on the next full-suite run. **It is the known flaky auth log test, and its
+  fix has to be merged forward to every branch** — it is recorded here rather than fixed here, because
+  fixing it would change a file another bolt owns.
 
 ### The Open Points, Carried Forward
 
