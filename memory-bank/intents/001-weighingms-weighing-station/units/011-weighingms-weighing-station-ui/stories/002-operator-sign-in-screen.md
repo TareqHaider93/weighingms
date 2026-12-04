@@ -2,11 +2,11 @@
 id: 002-operator-sign-in-screen
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 019-weighingms-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 002-operator-sign-in-screen
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** the scanner delivers my badge, **When** the PIN keypad is shown, **Then** I can enter my PIN with large touch keys
-- [ ] **Given** a wrong PIN, **When** I submit, **Then** an error is shown and I stay signed out
-- [ ] **Given** I am signed out, **When** I open any weighing screen, **Then** I am sent to sign-in
+- [x] **Given** the scanner delivers my badge, **When** the PIN keypad is shown, **Then** I can enter my PIN with large touch keys
+- [x] **Given** a wrong PIN, **When** I submit, **Then** an error is shown and I stay signed out
+- [x] **Given** I am signed out, **When** I open any weighing screen, **Then** I am sent to sign-in
 
 ## Requirements
 

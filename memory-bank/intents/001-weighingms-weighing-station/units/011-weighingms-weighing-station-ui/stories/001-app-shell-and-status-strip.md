@@ -2,11 +2,11 @@
 id: 001-app-shell-and-status-strip
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 019-weighingms-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 001-app-shell-and-status-strip
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a batch is open, **When** the screen is shown, **Then** the header matches the batch and the signed-in operator
-- [ ] **Given** devices change state, **When** 5 seconds pass, **Then** the strip shows the change
-- [ ] **Given** any visible text, **When** it is inspected, **Then** it comes from a text table, not literals in logic
+- [x] **Given** a batch is open, **When** the screen is shown, **Then** the header matches the batch and the signed-in operator
+- [x] **Given** devices change state, **When** 5 seconds pass, **Then** the strip shows the change
+- [x] **Given** any visible text, **When** it is inspected, **Then** it comes from a text table, not literals in logic
 
 ## Requirements
 

@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "WeighingMS operator terminal (React + Vite). Placeholder: bolt 019 builds the real shell.",
+  "description": "WeighingMS operator terminal (React + Vite): the app shell, the status strip and the sign-in screen.",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --reporter=dot"
   },
   "dependencies": {
     "@weighingms/shared": "workspace:*",
@@ -14,9 +15,15 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.4.0"
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
