@@ -10,6 +10,9 @@ import { useBatchQueue } from "./use-batch-queue";
 /** The name the weighing screen is known by in the route table. */
 export const WEIGHING_SCREEN = "weigh";
 
+/** The name the completion screen is known by in the route table. */
+export const COMPLETION_SCREEN = "completion";
+
 export interface BatchQueueScreenProps {
   /**
    * The API the queue is read from.
@@ -25,6 +28,14 @@ export interface BatchQueueScreenProps {
    * screen. The queue screen itself does not know what the weighing screen is.
    */
   readonly onSelected?: (selection: BatchSelection) => void;
+  /**
+   * What to do when a finished batch is opened for a review.
+   *
+   * It is added beside the other callback and changes nothing about it. The review is a **read** of
+   * the batch's stored summary, and it opens the completion view — the same view the operator sees
+   * when a batch of their own is completed.
+   */
+  readonly onReview?: (batchId: string) => void;
   /** The timer the scanner is read on. */
   readonly timer?: Timer;
   /** How often the scanner is read, in milliseconds. */
@@ -45,6 +56,7 @@ export interface BatchQueueScreenProps {
 export function BatchQueueScreen({
   client,
   onSelected,
+  onReview,
   timer = createRealTimer(),
   scanPollIntervalMs,
 }: BatchQueueScreenProps) {
@@ -82,6 +94,7 @@ export function BatchQueueScreen({
   const queue = useBatchQueue({
     client: api,
     onSelected: handleSelected,
+    ...(onReview === undefined ? {} : { onReview }),
     timer,
     ...(scanPollIntervalMs === undefined ? {} : { scanPollIntervalMs }),
   });
@@ -92,6 +105,33 @@ export function BatchQueueScreen({
       : queue.error === "unavailable"
         ? t("errors.queueUnavailable")
         : t("errors.selectionFailed");
+
+  /**
+   * What happens when a finished batch is opened for a review.
+   *
+   * The batch goes into the session, so the header shows it and the completion screen knows which
+   * batch it is showing, and the operator is handed on to the completion screen — **the same
+   * screen** the operator sees when a batch of their own is completed. The review is a read of the
+   * stored summary, and nothing may be weighed from it.
+   *
+   * The review is driven from the queue's own row, and **not** from the selection route: the API
+   * refuses to select a batch that has already been weighed, and it is right to refuse it.
+   */
+  const handleReview = (batchId: string): void => {
+    const row = queue.rows.find((candidate) => candidate.batchId === batchId);
+    setBatch({
+      batchId,
+      ...(row === undefined
+        ? {}
+        : {
+            orderNumber: row.orderNumber,
+            machine: row.machine,
+            shade: row.shade,
+          }),
+    });
+    onReview?.(batchId);
+    switcher.onScreenChange(COMPLETION_SCREEN);
+  };
 
   return (
     <section className="queue" aria-labelledby="queue-heading">
@@ -127,6 +167,9 @@ export function BatchQueueScreen({
           rows={queue.rows}
           onChoose={(batchId) => {
             void queue.chooseBatch(batchId);
+          }}
+          onReview={(batchId: string) => {
+            handleReview(batchId);
           }}
           isWorking={queue.isWorking}
         />
