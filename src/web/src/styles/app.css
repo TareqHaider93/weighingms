@@ -1,0 +1,436 @@
+/*
+ * The station's device screen, in the mockup's visual language.
+ *
+ * The tokens are the mockup's device palette (ui-analysis.md section 15): a dark panel, monospace
+ * figures with tabular numerals, and the four zone colours. The page chrome around the device is
+ * not built — the station is the device screen and nothing else.
+ */
+
+:root {
+  --hmi-bezel: #0a0d11;
+  --hmi-bg: #12161c;
+  --hmi-panel: #1a2029;
+  --hmi-panel-2: #212936;
+  --hmi-line: #2c3644;
+  --hmi-ink: #e9eef4;
+  --hmi-muted: #8998a9;
+  --hmi-dim: #63717f;
+  --ok: #2fbf6b;
+  --warn: #f0a726;
+  --over: #e8503a;
+  --steel: #5b8cc4;
+
+  --mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--hmi-bezel);
+  color: var(--hmi-ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.screen {
+  background: var(--hmi-bg);
+  color: var(--hmi-ink);
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+
+.stage {
+  min-height: 0;
+  overflow: auto;
+}
+
+.stage-signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* ── Top bar (mockup element E1) ─────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 11px 18px;
+  background: var(--hmi-panel);
+  border-bottom: 1px solid var(--hmi-line);
+}
+
+.brandmark {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.brandmark .n {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-size: 15px;
+}
+
+.brandmark .s {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hmi-dim);
+  letter-spacing: 0.1em;
+}
+
+.topbar .spacer {
+  flex: 1 1 auto;
+}
+
+.crumb {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--hmi-muted);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.crumb b {
+  color: var(--hmi-ink);
+  font-weight: 600;
+}
+
+.op-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--hmi-muted);
+  padding: 4px 10px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+}
+
+.op-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+/* ── Status strip (mockup element E15) ───────────────────────────── */
+
+.strip {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 18px;
+  background: var(--hmi-panel);
+  border-top: 1px solid var(--hmi-line);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--hmi-muted);
+  letter-spacing: 0.04em;
+}
+
+.strip .spacer {
+  flex: 1 1 auto;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.stat-failed {
+  color: var(--over);
+}
+
+.stat-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The dots differ in shape as well as in colour, so the strip can be read in greyscale: a filled
+ * circle for ready, a hollow circle for unavailable, a square for unknown.
+ */
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--hmi-dim);
+}
+
+.dot-ready {
+  background: var(--ok);
+  border-radius: 50%;
+}
+
+.dot-unavailable {
+  background: transparent;
+  border: 2px solid var(--over);
+  border-radius: 50%;
+}
+
+.dot-unknown {
+  background: var(--warn);
+  border-radius: 1px;
+}
+
+/* ── Sign-in screen ──────────────────────────────────────────────── */
+
+.signin {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.signin-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.signin-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scan-prompt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px dashed var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.scan-prompt .big {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.scan-prompt .sm {
+  font-size: 13px;
+  color: var(--hmi-muted);
+}
+
+.beam {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--steel);
+  border-radius: 3px;
+  position: relative;
+  flex: none;
+}
+
+.beam::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 2px;
+  background: var(--over);
+  animation: scan 2.4s ease-in-out infinite;
+}
+
+@keyframes scan {
+  0%,
+  100% {
+    transform: translateY(-13px);
+  }
+  50% {
+    transform: translateY(13px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam::before {
+    animation: none;
+  }
+}
+
+.notice {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 3px;
+  background: rgba(240, 167, 38, 0.08);
+  color: var(--warn);
+  font-size: 13.5px;
+}
+
+/* The badge the operator is signing in as, shown above the keypad. */
+.badge-line {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--hmi-muted);
+}
+
+.badge-line b {
+  color: var(--hmi-ink);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--over);
+  border-radius: 3px;
+  background: rgba(232, 80, 58, 0.08);
+  color: var(--over);
+  font-size: 13.5px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.field-input {
+  min-height: 62px;
+  padding: 0 16px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel-2);
+  color: var(--hmi-ink);
+  font-family: var(--mono);
+  font-size: 20px;
+}
+
+/* ── Keys and keypad ─────────────────────────────────────────────── */
+
+.key {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 62px;
+  min-width: 150px;
+  padding: 0 26px;
+  border-radius: 3px;
+  border: 1px solid var(--hmi-line);
+  background: var(--hmi-panel-2);
+  color: var(--hmi-ink);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.key:hover:not(:disabled) {
+  background: #2a3442;
+}
+
+.key:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.key-primary {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #07240f;
+}
+
+.key-primary:hover:not(:disabled) {
+  background: #35d178;
+}
+
+.key-ghost {
+  background: transparent;
+}
+
+.key-wide {
+  min-width: 220px;
+}
+
+.keypad {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pin-preview {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  letter-spacing: 0.35em;
+  color: var(--hmi-ink);
+  padding: 14px 18px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+  min-height: 62px;
+}
+
+.keypad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(96px, 1fr));
+  gap: 12px;
+}
+
+/*
+ * The digits are larger than the mockup's action keys: they are the most-used control on the
+ * screen and they must be reachable with a gloved hand (NFR-07 asks for 15 mm at least).
+ */
+.key-digit {
+  min-height: 78px;
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.signin-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Focus ───────────────────────────────────────────────────────── */
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--steel);
+  outline-offset: 2px;
+}
