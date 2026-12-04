@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { DummyError } from "../dummy-error";
+
 import { parseScanTrigger } from "./scan-event";
 import type { ScanStore } from "./scan-store";
 
@@ -14,13 +16,29 @@ import type { ScanStore } from "./scan-store";
 export function createScannerRouter(scanner: ScanStore): Router {
   const router = Router();
 
+  /**
+   * A faulted dummy scanner answers with a failure on every path that touches it. Handing back the
+   * events it has already delivered would let the station believe the scanner is still working.
+   */
+  function requireAvailable(): void {
+    if (!scanner.isAvailable()) {
+      throw new DummyError(
+        503,
+        "SCANNER_UNAVAILABLE",
+        "The scanner is unavailable",
+      );
+    }
+  }
+
   router.post("/scanner/scan", (req, res) => {
+    requireAvailable();
     const trigger = parseScanTrigger(req.body);
     const event = scanner.deliver(trigger);
     res.status(201).json(event);
   });
 
   router.get("/scanner/events", (_req, res) => {
+    requireAvailable();
     res.json({ events: scanner.list() });
   });
 

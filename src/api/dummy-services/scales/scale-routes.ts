@@ -22,6 +22,24 @@ export function createScaleRouter(store: ScaleStore): Router {
     }
   }
 
+  /**
+   * A disconnected scale answers with a failure rather than a reading. The status endpoint still
+   * answers, and says the scale is not connected — that is how the station learns the scale is down.
+   */
+  function requireConnected(scaleId: string): void {
+    const scale = store.find(scaleId);
+    if (scale === undefined) {
+      return;
+    }
+    if (!scale.isConnected) {
+      throw new DummyError(
+        503,
+        "SCALE_UNAVAILABLE",
+        `Scale ${scaleId} is unavailable`,
+      );
+    }
+  }
+
   router.get("/scales", (_req, res) => {
     res.json({ scales: store.list() });
   });
@@ -33,11 +51,13 @@ export function createScaleRouter(store: ScaleStore): Router {
 
   router.get("/scales/:scaleId/weight", (req, res) => {
     requireScale(req.params.scaleId);
+    requireConnected(req.params.scaleId);
     res.json(store.read(req.params.scaleId));
   });
 
   router.post("/scales/:scaleId/tare", (req, res) => {
     requireScale(req.params.scaleId);
+    requireConnected(req.params.scaleId);
     res.json(store.tare(req.params.scaleId));
   });
 

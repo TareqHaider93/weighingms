@@ -236,6 +236,34 @@ describe("createScaleStore", () => {
     expect(store.status("heavy-duty").isConnected).toBe(false);
   });
 
+  it("says a scale with a due date in the future is in calibration", () => {
+    const { store } = build();
+
+    const status = store.status("precision");
+
+    expect(status.isCalibrationDue).toBe(false);
+    expect(status.calibrationDueDate).not.toBeNull();
+  });
+
+  it("says a scale past its due date is out of calibration", () => {
+    const { store } = build();
+    store.setCalibrationDueDate("precision", "2020-01-01");
+
+    const status = store.status("precision");
+
+    expect(status.isCalibrationDue).toBe(true);
+    expect(status.calibrationDueDate).toBe("2020-01-01");
+  });
+
+  it("keeps the due date beside the calibration state", () => {
+    const { store } = build();
+
+    const status = store.status("precision");
+
+    expect(Object.keys(status)).toContain("calibrationDueDate");
+    expect(Object.keys(status)).toContain("isCalibrationDue");
+  });
+
   it("returns every scale to its starting state on reset", () => {
     const { store, timer } = build();
     store.startScenario("precision", "dispense", TARGET_MG, TOLERANCE_MG);

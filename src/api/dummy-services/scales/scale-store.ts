@@ -1,4 +1,5 @@
 import { DummyError } from "../dummy-error";
+import { isCalibrationDue } from "../simulator/calibration";
 
 import {
   createSeedScaleStates,
@@ -52,6 +53,8 @@ export interface ScaleStatus {
   scaleId: string;
   isConnected: boolean;
   calibrationDueDate: string | null;
+  /** True once the scale is past its calibration date. The date above stays, beside it. */
+  isCalibrationDue: boolean;
 }
 
 /** The summary the scale list reports. */
@@ -84,6 +87,8 @@ export interface ScaleStore {
     toleranceMg: number,
   ): void;
   setConnected(scaleId: string, isConnected: boolean): void;
+  /** Sets the calibration due date of a scale, so the presenter can put a scale past its date. */
+  setCalibrationDueDate(scaleId: string, calibrationDueDate: string): void;
   reset(scaleId: string): void;
   resetAll(): void;
   /** Stops any running scenario. The store calls this when the process shuts down. */
@@ -172,6 +177,7 @@ export function createScaleStore({
         scaleId: scale.scaleId,
         isConnected: scale.isConnected,
         calibrationDueDate: scale.calibrationDueDate,
+        isCalibrationDue: isCalibrationDue(scale.calibrationDueDate, now()),
       };
     },
 
@@ -202,6 +208,11 @@ export function createScaleStore({
     setConnected(scaleId, isConnected) {
       const scale = requireScale(scaleId);
       scale.isConnected = isConnected;
+    },
+
+    setCalibrationDueDate(scaleId, calibrationDueDate) {
+      const scale = requireScale(scaleId);
+      scale.calibrationDueDate = calibrationDueDate;
     },
 
     reset(scaleId) {

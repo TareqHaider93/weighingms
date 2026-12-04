@@ -80,4 +80,16 @@ export default defineConfig(
     plugins: { "react-hooks": reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
   },
+  // The simulator control page is a plain static asset, not part of the application. It runs in the
+  // browser, so the browser globals are defined; there is no bundler to tell ESLint about them.
+  {
+    files: ["src/api/dummy-services/simulator/public/**/*.js"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        fetch: "readonly",
+        window: "readonly",
+      },
+    },
+  },
 );
