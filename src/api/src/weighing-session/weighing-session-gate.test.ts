@@ -51,6 +51,9 @@ function component(
         tareMg: 214_000,
       },
     },
+    // A component that has not been weighed has no record yet.
+    recordId: null,
+    // And with no override: nothing has been authorised yet.
     override: null,
     ...overrides,
   };

@@ -131,3 +131,40 @@ model WeighingSession {
   @@index([batchId])
   @@index([operatorId])
 }
+
+// Unit 009 (bolt 023). The immutable weighing record: what was weighed, for which batch, by whom
+// and when. It is a self-contained snapshot of the target, the tolerance band, the scale, the lot,
+// the container and the operator as they were at the moment of the confirmation, so a recipe or a
+// container edited afterwards does not change it.
+//
+// Append-only: WeighingRecord is a protected model, so the client refuses update, upsert and
+// delete. Quantities are whole milligrams. A correction is a NEW record that names the original in
+// correctsRecordId; the original is never changed.
+model WeighingRecord {
+  id              String   @id @map("_id")
+  sessionId       String
+  batchId         String
+  recipeId        String
+  recipeName      String
+  chemicalId      String
+  chemicalName    String
+  targetMg        Int
+  actualMg        Int
+  toleranceMinMg  Int
+  toleranceMaxMg  Int
+  scaleId         String
+  scaleName       String
+  result          String
+  lot             String
+  containerId     String
+  containerTag    String
+  tareMg          Int
+  operatorId      String
+  operatorName    String
+  confirmedAt     DateTime
+  correctsRecordId String?
+
+  @@index([sessionId])
+  @@index([batchId])
+  @@index([sessionId, chemicalId])
+}

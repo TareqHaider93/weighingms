@@ -198,6 +198,14 @@ export interface SessionComponent {
    */
   readonly preconditions: Preconditions;
   /**
+   * The id of the weighing record written for this component, or null while it has none.
+   *
+   * The id is set **only** when the record has been persisted (ADR-4). A component can therefore
+   * never claim to have a record it does not have, and a component that is `WEIGHED` always has
+   * one.
+   */
+  readonly recordId: string | null;
+  /**
    * The supervisor's authorisation of this component's weighing, or null when there is none.
    *
    * It lives inside the component document because an override has no life outside its component.
@@ -434,6 +442,7 @@ export function startSession(input: {
     ...component,
     state: "PENDING",
     preconditions: unmetPreconditions(),
+    recordId: null,
     override: null,
   }));
 
@@ -719,6 +728,157 @@ export function confirmContainer(
           }
         : component,
     ),
+  };
+}
+
+/**
+ * A component that already has a weighing record.
+ *
+ * A second confirmation of the same component creates no second record. The refusal names the
+ * record that stands, so the operator can see what happened rather than being asked to press
+ * Confirm again.
+ */
+export function weighingRecordExists(
+  sessionId: string,
+  chemicalId: string,
+  recordId: string,
+): AppError {
+  return new AppError(
+    "WEIGHING_RECORD_EXISTS",
+    "This component has already been weighed",
+    { status: 409, details: { sessionId, chemicalId, recordId } },
+  );
+}
+
+/**
+ * A component that has already been weighed and may not be recorded again.
+ *
+ * The record's id is in the details: it is the record that stands.
+ */
+export function componentAlreadyWeighed(
+  sessionId: string,
+  chemicalId: string,
+  recordId: string | null,
+): AppError {
+  return new AppError(
+    "COMPONENT_ALREADY_WEIGHED",
+    "This component has already been weighed",
+    { status: 409, details: { sessionId, chemicalId, recordId } },
+  );
+}
+
+/**
+ * A quit with nothing to abandon.
+ *
+ * There is no attempt to give up when no component is being weighed.
+ */
+export function noAttemptToQuit(
+  sessionId: string,
+  chemicalId: string,
+  activeChemicalId: string | null,
+): AppError {
+  return new AppError("NO_ATTEMPT_TO_QUIT", "There is no attempt to abandon", {
+    status: 409,
+    details: { sessionId, chemicalId, activeChemicalId },
+  });
+}
+
+/**
+ * Marks a component as weighed and gives it the id of its record (FR-25).
+ *
+ * The record is written **before** this operation is called (ADR-4). The component's state and its
+ * record id are therefore two facts about the same event, and they are written together — there is
+ * no window in which the station says "weighed" without a record, and none in which a record
+ * exists for a component the station still calls `ACTIVE`.
+ *
+ * A component that already has a record is refused: a second confirmation creates no second
+ * record.
+ */
+export function recordWeighing(
+  session: WeighingSession,
+  chemicalId: string,
+  recordId: string,
+): WeighingSession {
+  const chosen = requireActiveComponent(session, chemicalId);
+  if (chosen.recordId !== null) {
+    throw weighingRecordExists(session.sessionId, chemicalId, chosen.recordId);
+  }
+  if (chosen.state === "WEIGHED" || chosen.state === "OVERRIDDEN") {
+    throw componentAlreadyWeighed(
+      session.sessionId,
+      chemicalId,
+      chosen.recordId,
+    );
+  }
+
+  return {
+    ...session,
+    components: session.components.map((component): SessionComponent =>
+      component.chemicalId === chemicalId
+        ? { ...component, state: "WEIGHED", recordId }
+        : component,
+    ),
+    // The measurement belonged to the component that was weighed. It is cleared: the reading is
+    // now in the record, and a live measurement against a finished component means nothing.
+    measurement: null,
+  };
+}
+
+/**
+ * Abandons the current attempt on the active component (FR-27).
+ *
+ * The component goes back to `PENDING`, its preconditions are cleared and the live measurement is
+ * cleared. The evidence of the abandoned attempt goes with it: ADR-3 said the preconditions belong
+ * to the attempt, and the quit ends the attempt.
+ *
+ * The quit does not leave the batch. The session stays open and every other component keeps its
+ * state. **No** weighing record is written — a quit is not a weighing.
+ */
+export function quitComponent(
+  session: WeighingSession,
+  chemicalId: string,
+): WeighingSession {
+  const chosen = session.components.find(
+    (component) => component.chemicalId === chemicalId,
+  );
+  if (chosen === undefined) {
+    throw componentNotFound(session.sessionId, chemicalId);
+  }
+  if (session.activeChemicalId !== chemicalId) {
+    throw noAttemptToQuit(
+      session.sessionId,
+      chemicalId,
+      session.activeChemicalId,
+    );
+  }
+  if (chosen.state === "WEIGHED" || chosen.state === "OVERRIDDEN") {
+    // A finished component is not an abandoned attempt: it was weighed, and nothing about it is
+    // pending any more.
+    throw componentAlreadyWeighed(
+      session.sessionId,
+      chemicalId,
+      chosen.recordId,
+    );
+  }
+
+  const components = session.components.map((component): SessionComponent =>
+    component.chemicalId === chemicalId
+      ? {
+          ...component,
+          state: "PENDING",
+          preconditions: unmetPreconditions(),
+          recordId: null,
+          override: null,
+        }
+      : component,
+  );
+
+  return {
+    ...session,
+    components,
+    // The measurement belonged to the component the operator was working on. It is cleared rather
+    // than carried over: a reading is only ever about the chemical it was taken for.
+    measurement: null,
   };
 }
 

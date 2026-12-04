@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import {
   AppError,
+  WeightClassification,
   quantityFromMilligrams,
   selectScale,
   type ScaleProfile,
-  type WeightClassification,
 } from "@weighingms/shared";
 
 import type { AuditService } from "../audit/audit-service";
@@ -21,6 +21,12 @@ import type { ScaleService } from "../scales/scale-service";
 
 import type { SessionRepository } from "./session-repository";
 import {
+  createWeighingRecord,
+  toleranceBand,
+  type WeighingRecord,
+} from "./weighing-record";
+import type { WeighingRecordRepository } from "./weighing-record-repository";
+import {
   evaluateConfirmationVerdict,
   evaluateOverrideVerdict,
   type ConfirmationVerdict,
@@ -31,12 +37,15 @@ import {
   confirmContainer,
   confirmLot,
   overrideReasonMissing,
+  quitComponent,
+  recordWeighing,
   selectComponent,
   sessionNotFound,
   sessionOwnedByAnotherOperator,
   startSession,
   suggestedComponent,
   verifyIdentity,
+  weighingRecordExists,
   type OverrideAuthorisation,
   type SessionComponent,
   type WeighingSession,
@@ -88,6 +97,13 @@ export interface ConfirmationOutcome {
   readonly accepted: boolean;
   /** The gate's verdict, with every condition that was missing. */
   readonly verdict: ConfirmationVerdict;
+  /**
+   * The weighing record that was written, when the confirmation was accepted.
+   *
+   * The record is written **before** this answer is sent (ADR-4), so a browser that shows the
+   * component as WEIGHED is showing a record that already exists.
+   */
+  readonly record: WeighingRecord | null;
 }
 
 /**
@@ -194,10 +210,12 @@ export interface WeighingSessionService {
    */
   getGate(sessionId: string, actor: SessionActor): Promise<ConfirmationVerdict>;
   /**
-   * Attempts a confirmation (FR-24).
+   * Attempts a confirmation (FR-24, FR-25).
    *
    * The submitted reading is the one judged. The attempt is refused with every condition that is
-   * missing, named one by one.
+   * missing, named one by one. An accepted confirmation writes the immutable weighing record
+   * **before** the answer is sent, and the component becomes `WEIGHED` only once the record is in
+   * the store.
    */
   confirmWeighing(
     sessionId: string,
@@ -205,6 +223,18 @@ export interface WeighingSessionService {
     requestedScaleId: string | null,
     actor: SessionActor,
   ): Promise<ConfirmationOutcome>;
+  /**
+   * Abandons the current attempt on the active component (FR-27).
+   *
+   * The component returns to `PENDING`, the measurement and the preconditions are cleared, **no**
+   * weighing record is written and an `ABANDON` audit event is. The session stays open and the
+   * batch is not left.
+   */
+  quitComponent(
+    sessionId: string,
+    chemicalId: string,
+    actor: SessionActor,
+  ): Promise<WeighingSessionView>;
   /**
    * Attempts a supervisor override of an out-of-tolerance weighing (FR-26).
    *
@@ -223,6 +253,14 @@ export interface WeighingSessionService {
 export interface WeighingSessionDependencies {
   /** The sessions are stored here. */
   readonly sessions: SessionRepository;
+  /**
+   * The weighing records are stored here (bolt 023).
+   *
+   * It is optional so that a session wired before the record store existed still works; the API
+   * always hands one in, and a confirmation without it is refused rather than silently leaving
+   * no record behind.
+   */
+  readonly records?: WeighingRecordRepository;
   /** The outside system's read side: the recipe of a batch. */
   readonly orgatex: OrgatexPort;
   /** The outside system's write side: the batch status. */
@@ -233,6 +271,8 @@ export interface WeighingSessionDependencies {
   readonly clock: SessionClock;
   /** How the session ids are made. A uuid by default; a test supplies its own. */
   readonly newSessionId?: () => string;
+  /** How the weighing record ids are made. A uuid by default; a test supplies its own. */
+  readonly newRecordId?: () => string;
   /**
    * The container master, for the lookup and the tare (bolt 006).
    *
@@ -270,10 +310,11 @@ export interface WeighingSessionDependencies {
     "authorizeSupervisor"
   >;
   /**
-   * The audit trail, for the `OVERRIDE` event (bolt 004).
+   * The audit trail, for the `OVERRIDE` event of an override and the `ABANDON` event of a quit
+   * (bolt 004).
    *
    * It is optional for the same reason: without it an override is refused rather than left
-   * unrecorded.
+   * unrecorded, and a quit is refused rather than left unlogged.
    */
   readonly audit?: Pick<AuditService, "record">;
 }
@@ -358,11 +399,13 @@ function viewParts(session: WeighingSession): {
 
 export function createWeighingSessionService({
   sessions,
+  records,
   orgatex,
   orgatexWrite,
   queue,
   clock,
   newSessionId = randomUUID,
+  newRecordId = randomUUID,
   containers,
   configuration,
   scales,
@@ -571,6 +614,143 @@ export function createWeighingSessionService({
     return viewOf(changed);
   }
 
+  /**
+   * Writes the immutable weighing record for an accepted confirmation (FR-25).
+   *
+   * The record is a **snapshot**: it carries the target, the band, the scale, the lot and the
+   * container as they are now, not as the recipe will say later. The band is the target and the
+   * tolerance as two absolute edges, so a reader never has to compute anything to know what was
+   * acceptable at the time.
+   *
+   * A component that already has a record is refused here: a second confirmation creates no
+   * second record.
+   */
+  async function writeRecord(
+    session: WeighingSession,
+    component: SessionComponent,
+    scale: ScaleProfile | null,
+    netMg: number,
+    verdict: ConfirmationVerdict,
+    actor: SessionActor,
+  ): Promise<WeighingRecord> {
+    if (records === undefined) {
+      // Without a record store there is nowhere to put the weighing, and a confirmation that
+      // leaves no record is exactly what the story forbids.
+      throw new AppError(
+        "WEIGHING_RECORD_STORE_UNAVAILABLE",
+        "The weighing record cannot be stored",
+        { status: 503 },
+      );
+    }
+
+    const existing = await records.findBySessionAndChemicalId(
+      session.sessionId,
+      component.chemicalId,
+    );
+    if (existing !== null) {
+      throw weighingRecordExists(
+        session.sessionId,
+        component.chemicalId,
+        existing.recordId,
+      );
+    }
+
+    const band = toleranceBand(component.targetMg, component.toleranceMg);
+    const container = component.preconditions.container;
+    const lot = component.preconditions.lot.lot ?? "";
+    const recipe = await readRecipe(session.batchId);
+
+    const record = createWeighingRecord(newRecordId(), {
+      sessionId: session.sessionId,
+      batchId: session.batchId,
+      recipeId: recipe.recipeId,
+      recipeName: recipe.recipeName,
+      chemicalId: component.chemicalId,
+      chemicalName: component.name,
+      targetMg: component.targetMg,
+      actualMg: netMg,
+      toleranceMinMg: band.minMg,
+      toleranceMaxMg: band.maxMg,
+      scaleId: scale?.id ?? "",
+      scaleName: scale?.name ?? "",
+      result: verdict.classification ?? WeightClassification.ACCEPTABLE,
+      lot,
+      containerId: container.containerId ?? "",
+      containerTag: container.tag ?? "",
+      tareMg: container.tareMg ?? 0,
+      operatorId: actor.operatorId,
+      operatorName: actor.operatorName,
+      confirmedAt: new Date(clock.now()).toISOString(),
+    });
+
+    try {
+      await records.append(record);
+    } catch (cause) {
+      // The database is unavailable. The confirmation is refused and nothing looks successful:
+      // the record was not written, and the session is never touched, so the component stays
+      // ACTIVE and the browser is never told the weighing succeeded.
+      throw new AppError(
+        "WEIGHING_RECORD_WRITE_FAILED",
+        "The weighing could not be recorded",
+        { status: 503, cause },
+      );
+    }
+
+    return record;
+  }
+
+  /**
+   * The recipe the session was opened against, for the record's own identity.
+   *
+   * The session holds the recipe's values but not its name, so the name is read from the outside
+   * system. A recipe that cannot be read does not stop the weighing: the record names the batch
+   * instead, which is what the batch is known by everywhere else.
+   */
+  async function readRecipe(
+    batchId: string,
+  ): Promise<{ recipeId: string; recipeName: string }> {
+    try {
+      const recipe = await orgatex.getRecipe(batchId);
+      return {
+        recipeId: recipe.batchId,
+        recipeName: recipe.shade.trim() === "" ? recipe.batchId : recipe.shade,
+      };
+    } catch {
+      return { recipeId: batchId, recipeName: batchId };
+    }
+  }
+
+  /**
+   * Writes the `ABANDON` audit event of a quit (FR-27).
+   *
+   * The event names the batch and the component, so the trail can be read without joining it to
+   * the session. It is awaited: an abandon must not happen without its record.
+   */
+  async function recordAbandon(
+    session: WeighingSession,
+    changed: WeighingSession,
+    chemicalId: string,
+    actor: SessionActor,
+  ): Promise<void> {
+    if (audit === undefined) {
+      return;
+    }
+    const component = changed.components.find(
+      (entry) => entry.chemicalId === chemicalId,
+    );
+    await audit.record({
+      type: "ABANDON",
+      actorId: actor.operatorId,
+      sessionId: session.sessionId,
+      detail: {
+        batchId: session.batchId,
+        chemicalId,
+        chemicalName: component?.name ?? "",
+        reason: "the operator quit the component",
+      },
+    });
+  }
+
   return {
     startSession: start,
     getSession: read,
@@ -668,7 +848,39 @@ export function createWeighingSessionService({
         throw confirmationRefused(sessionId, active.chemicalId, verdict);
       }
 
-      return { accepted: true, verdict };
+      // The record is written before the session is told (ADR-4). The component becomes WEIGHED
+      // only once the record is in the store, so a browser that reads the session can never see a
+      // weighed component without a record behind it.
+      const record = await writeRecord(
+        session.session,
+        active,
+        scale,
+        netMg,
+        verdict,
+        actor,
+      );
+
+      const changed = recordWeighing(
+        session.session,
+        active.chemicalId,
+        record.recordId,
+      );
+      await sessions.save(changed);
+
+      return { accepted: true, verdict, record };
+    },
+
+    async quitComponent(sessionId, chemicalId, actor) {
+      const session = await read(sessionId, actor);
+      const changed = quitComponent(session.session, chemicalId);
+
+      // The abandon is logged before the session is saved, and it is awaited: the audit service
+      // fails with 503 when it cannot write, and an abandon must not happen without its record.
+      // No weighing record is written — a quit is not a weighing.
+      await recordAbandon(session.session, changed, chemicalId, actor);
+
+      await sessions.save(changed);
+      return viewOf(changed);
     },
 
     async overrideWeighing(sessionId, chemicalId, request, actor) {

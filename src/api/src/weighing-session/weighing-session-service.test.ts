@@ -222,6 +222,8 @@ describe("the weighing session service", () => {
             tareMg: null,
           },
         },
+        // And with no weighing record: nothing has been weighed yet.
+        recordId: null,
         // And with no override.
         override: null,
       });

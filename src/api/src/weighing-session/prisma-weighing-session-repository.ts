@@ -248,6 +248,18 @@ function toComponent(value: unknown, index: number): SessionComponent {
   ) {
     throw invalidRecord(`component ${String(index + 1)} is incomplete`);
   }
+  // A component stored before the weighing records existed has no record id, and is read as a
+  // component that has never been weighed — which is exactly what it was.
+  const recordId = value["recordId"];
+  if (
+    recordId !== null &&
+    recordId !== undefined &&
+    typeof recordId !== "string"
+  ) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed record id`,
+    );
+  }
   return {
     chemicalId,
     name,
@@ -258,6 +270,7 @@ function toComponent(value: unknown, index: number): SessionComponent {
     proposedLot,
     state,
     preconditions: toPreconditions(value["preconditions"], index),
+    recordId: recordId === null || recordId === undefined ? null : recordId,
     override: toOverride(value["override"], index),
   };
 }
@@ -332,6 +345,7 @@ function toDocument(session: WeighingSession) {
       toleranceMg: component.toleranceMg,
       proposedLot: component.proposedLot,
       state: component.state,
+      recordId: component.recordId,
       preconditions: {
         identity: {
           state: component.preconditions.identity.state,
