@@ -23,12 +23,20 @@ export interface SessionContextValue {
   readonly batch: BatchContext | null;
   /** Whether somebody is signed in. */
   readonly isSignedIn: boolean;
+  /**
+   * Records the open batch, or clears it when there is none.
+   *
+   * It is added beside the three values above, and it writes to the same store they mirror, so a
+   * screen that opens a batch and the header that shows it cannot disagree.
+   */
+  readonly setBatch: (batch: BatchContext | null) => void;
 }
 
 const SessionContext = createContext<SessionContextValue>({
   operator: null,
   batch: null,
   isSignedIn: false,
+  setBatch: () => undefined,
 });
 
 export interface SessionProviderProps {
@@ -51,6 +59,9 @@ export function SessionProvider({ store, children }: SessionProviderProps) {
     operator: store.getOperator(),
     batch: store.getBatch(),
     isSignedIn: store.getOperator() !== null,
+    setBatch: (batch) => {
+      store.setBatch(batch);
+    },
   }));
 
   useEffect(() => {
@@ -59,6 +70,9 @@ export function SessionProvider({ store, children }: SessionProviderProps) {
         operator: store.getOperator(),
         batch: store.getBatch(),
         isSignedIn: store.getOperator() !== null,
+        setBatch: (batch) => {
+          store.setBatch(batch);
+        },
       });
     });
   }, [store]);
