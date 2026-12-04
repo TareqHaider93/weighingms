@@ -2,11 +2,11 @@
 id: 002-reading-stability
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: should
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 014-device-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 002-reading-stability

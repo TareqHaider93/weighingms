@@ -4,7 +4,7 @@ intent: 001-weighingms-weighing-station
 unit_type: backend
 default_bolt_type: simple-construction-bolt
 phase: inception
-status: stories-defined
+status: complete
 created: 2026-12-01T12:49:02Z
 updated: 2026-12-04T01:05:00Z
 ---

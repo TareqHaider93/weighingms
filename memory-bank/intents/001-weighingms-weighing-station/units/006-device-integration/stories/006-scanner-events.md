@@ -2,11 +2,11 @@
 id: 006-scanner-events
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 015-device-integration
-implemented: false
+implemented: true
 ---
 
 # Story: 006-scanner-events

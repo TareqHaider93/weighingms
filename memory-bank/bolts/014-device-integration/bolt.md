@@ -3,16 +3,19 @@ id: 014-device-integration
 unit: 006-device-integration
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 002-reading-stability
   - 004-scale-unavailable-detection
   - 005-scale-calibration-status
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T13:20:00Z
+completed: 2026-12-04T13:55:00Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 
 requires_bolts: [013-device-integration]
 enables_bolts: [022-weighing-session, 028-weighingms-weighing-station-ui, 031-weighingms-weighing-station-ui]
