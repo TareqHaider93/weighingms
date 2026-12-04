@@ -244,4 +244,12 @@ export class PrismaWeighingRecordRepository implements WeighingRecordRepository 
       )[0];
     return oldest === undefined ? null : toRecord(oldest);
   }
+
+  async findWithinRange(from: Date, to: Date): Promise<WeighingRecord[]> {
+    const rows = await this.prisma.weighingRecord.findMany({
+      where: { confirmedAt: { gte: from, lt: to } },
+      orderBy: { confirmedAt: "asc" },
+    });
+    return rows.map(toRecord);
+  }
 }

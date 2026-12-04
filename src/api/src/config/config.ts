@@ -14,6 +14,15 @@ export const LOG_LEVELS = [
 export type NodeEnvironment = (typeof NODE_ENVIRONMENTS)[number];
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+/**
+ * The station's time zone when nothing else is configured.
+ *
+ * The station is in Bangladesh. It is a default and not a rule: `STATION_TIME_ZONE` overrides it,
+ * and the zone is **named** rather than given as an offset because a fixed offset would be wrong
+ * across a daylight-saving change.
+ */
+export const DEFAULT_STATION_TIME_ZONE = "Asia/Dhaka";
+
 export interface AppConfig {
   nodeEnv: NodeEnvironment;
   logLevel: LogLevel;
@@ -30,6 +39,15 @@ export interface AppConfig {
   printerBaseUrl: string;
   /** Base URL of the scanner device side. It is a URL, not a port, because a real scanner may not live on this machine. */
   scannerBaseUrl: string;
+  /**
+   * The station's own time zone, as the platform names it (`Asia/Dhaka`).
+   *
+   * The station's **calendar** is what the supervisor's period report speaks in: "the weighings of
+   * Tuesday" means Tuesday here, not Tuesday where the server happens to run. The zone is named
+   * rather than given as an offset, because a fixed offset would be wrong across a daylight-saving
+   * change.
+   */
+  stationTimeZone: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -120,6 +138,35 @@ export function parseBaseUrl(
 }
 
 /**
+ * Reads a time zone name.
+ *
+ * The name is checked against the platform, because a zone the platform does not know would fail
+ * later — and later is inside a date calculation, where the failure is harder to read.
+ */
+function parseTimeZone(
+  name: string,
+  raw: string | undefined,
+  fallback: string,
+  problems: string[],
+): string {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const text = raw.trim();
+  if (text === "") {
+    problems.push(`${name} must be a time zone name`);
+    return fallback;
+  }
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone: text });
+  } catch {
+    problems.push(`${name} must be a time zone the platform knows`);
+    return fallback;
+  }
+  return text;
+}
+
+/**
  * Reads and validates the process environment. Every problem is reported at once, and a value is never
  * echoed back, because the database URL may contain credentials.
  */
@@ -193,6 +240,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
     problems,
   );
 
+  // The station's own calendar. The supervisor's period report speaks in station dates, so the
+  // zone is a setting rather than something the server's clock is assumed to have.
+  const stationTimeZone = parseTimeZone(
+    "STATION_TIME_ZONE",
+    env["STATION_TIME_ZONE"],
+    DEFAULT_STATION_TIME_ZONE,
+    problems,
+  );
+
   if (problems.length > 0) {
     throw new AppError(
       "CONFIG_INVALID",
@@ -212,5 +268,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     scaleBaseUrl,
     printerBaseUrl,
     scannerBaseUrl,
+    stationTimeZone,
   };
 }

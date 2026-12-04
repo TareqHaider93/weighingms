@@ -242,6 +242,7 @@ function harness(
     findByBatchId: (batchId) => recordStore.findByBatchId(batchId),
     findBySessionAndChemicalId: (sessionId, chemicalId) =>
       recordStore.findBySessionAndChemicalId(sessionId, chemicalId),
+    findWithinRange: (from, to) => recordStore.findWithinRange(from, to),
   };
 
   const observedSessions: SessionRepository = {

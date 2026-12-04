@@ -3,15 +3,15 @@ id: 032-supervision-and-reports
 unit: 010-supervision-and-reports
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - 001-supervisor-progress-view
   - 002-period-exception-report
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
+started: 2026-12-04T18:00:00Z
+completed: 2026-12-04T18:55:00Z
 current_stage: null
-stages_completed: []
+stages_completed: [plan, implement, test]
 
 requires_bolts: [003-operator-and-audit, 004-operator-and-audit, 024-weighing-session, 026-weighing-session]
 enables_bolts: [033-weighingms-weighing-station-ui]
@@ -47,9 +47,9 @@ Deliver 2 stories of unit `010-supervision-and-reports`: supervisor progress vie
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **1. plan**: Complete -> implementation-plan.md
+- [x] **2. implement**: Complete -> source code + implementation-walkthrough.md
+- [x] **3. test**: Complete -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -77,8 +77,8 @@ Deliver 2 stories of unit `010-supervision-and-reports`: supervisor progress vie
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes

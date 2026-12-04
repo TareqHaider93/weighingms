@@ -49,6 +49,14 @@ export class InMemoryWeighingRecordRepository implements WeighingRecordRepositor
     return Promise.resolve(oldest === undefined ? null : copyOf(oldest));
   }
 
+  async findWithinRange(from: Date, to: Date): Promise<WeighingRecord[]> {
+    const matching = this.records.filter((record) => {
+      const confirmedAt = Date.parse(record.confirmedAt);
+      return confirmedAt >= from.getTime() && confirmedAt < to.getTime();
+    });
+    return sorted(matching);
+  }
+
   /** Every record held, for a test that wants to look at the store itself. */
   all(): WeighingRecord[] {
     return this.records.map(copyOf);

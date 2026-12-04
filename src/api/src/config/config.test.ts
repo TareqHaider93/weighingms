@@ -32,6 +32,7 @@ describe("loadConfig", () => {
       scaleBaseUrl: "http://localhost:4100",
       printerBaseUrl: "http://localhost:4100",
       scannerBaseUrl: "http://localhost:4100",
+      stationTimeZone: "Asia/Dhaka",
     });
   });
 
@@ -46,6 +47,7 @@ describe("loadConfig", () => {
       SCALE_BASE_URL: "http://scale.local:9200",
       PRINTER_BASE_URL: "https://printer.example.com",
       SCANNER_BASE_URL: "https://scanner.example.com",
+      STATION_TIME_ZONE: "Europe/London",
       DATABASE_URL,
     });
 
@@ -60,7 +62,20 @@ describe("loadConfig", () => {
       scaleBaseUrl: "http://scale.local:9200",
       printerBaseUrl: "https://printer.example.com",
       scannerBaseUrl: "https://scanner.example.com",
+      stationTimeZone: "Europe/London",
     });
+  });
+
+  it("rejects a time zone the platform does not know", () => {
+    expect(
+      problemsOf({ DATABASE_URL, STATION_TIME_ZONE: "Mars/Olympus" }),
+    ).toEqual([expect.stringContaining("STATION_TIME_ZONE")]);
+  });
+
+  it("rejects a blank time zone", () => {
+    expect(problemsOf({ DATABASE_URL, STATION_TIME_ZONE: "   " })).toEqual([
+      expect.stringContaining("STATION_TIME_ZONE"),
+    ]);
   });
 
   it("removes a trailing slash from the OrgaTEX base URL", () => {
