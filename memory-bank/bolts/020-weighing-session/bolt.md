@@ -3,15 +3,15 @@ id: 020-weighing-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
 type: ddd-construction-bolt
-status: planned
+status: complete
 stories:
   - 001-start-weighing-session
   - 002-select-chemical
 created: 2026-12-01T13:08:48Z
-started: null
-completed: null
-current_stage: null
-stages_completed: []
+started: 2026-12-04T09:00:00Z
+completed: 2026-12-04T15:30:00Z
+current_stage: complete
+stages_completed: [model, design, implement, test]
 
 requires_bolts: [001-weighing-rules, 003-operator-and-audit, 012-orgatex-integration, 018-batch-and-recipe]
 enables_bolts: [021-weighingms-weighing-station-ui, 022-weighing-session, 023-weighing-session, 027-weighing-session, 028-weighingms-weighing-station-ui]
@@ -47,11 +47,11 @@ Deliver 2 stories of unit `009-weighing-session`: start weighing session; select
 
 ## Stages
 
-- [ ] **1. model**: Pending -> ddd-01-domain-model.md
-- [ ] **2. design**: Pending -> ddd-02-technical-design.md
-- [ ] **3. adr (optional)**: Pending -> adr-{n}-{slug}.md
-- [ ] **4. implement**: Pending -> source code
-- [ ] **5. test**: Pending -> tests + ddd-03-test-report.md
+- [x] **1. model**: Complete -> ddd-01-domain-model.md
+- [x] **2. design**: Complete -> ddd-02-technical-design.md
+- [ ] **3. adr (optional)**: Skipped -> no decision needed recording
+- [x] **4. implement**: Complete -> source code
+- [x] **5. test**: Complete -> tests + ddd-03-test-report.md
 
 ## Expected Outcome
 
@@ -85,8 +85,8 @@ Deliver 2 stories of unit `009-weighing-session`: start weighing session; select
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
