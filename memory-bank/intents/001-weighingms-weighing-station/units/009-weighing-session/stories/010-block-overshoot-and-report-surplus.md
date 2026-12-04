@@ -2,11 +2,11 @@
 id: 010-block-overshoot-and-report-surplus
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 025-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 010-block-overshoot-and-report-surplus
