@@ -48,6 +48,7 @@ Every route below was read from the API's own route file, not guessed.
 | `/weighing-session/sessions/:sessionId` | GET | → `{ session, active, suggested }` — the session with its components |
 | `/weighing-session/sessions/:sessionId/components/:chemicalId/select` | POST | → the new view — makes a component active |
 | `/scales` | GET | → `{ scales: ScaleSummary[] }` — the scales, with capacity, resolution and decimals |
+| `/config` | GET | → the scales, the scale-selection rule and the default tolerances |
 | `/scales/:scaleId/weight` | GET | → one reading, classified, when the query carries a target |
 | `/scales/:scaleId/stream` | GET | server-sent events: one `data:` per reading, and an `event: error` on a failure |
 | `/scales/:scaleId/status` | GET | → `{ isConnected, isAvailable, isStable, ... }` |
@@ -70,10 +71,11 @@ The **scale list** is `{ scales: [{ scaleId, name, capacityMg, resolutionMg, dis
 
 - **The API has no route that lists "the recipe of the open batch with its scale".** The
   `SessionComponent` carries the target, the tolerance and the state, but not the *selected scale*.
-  The scale is chosen by FR-11's rule (the target against the scale-selection threshold), and that
-  rule lives in the shared kernel (`selectScale`). This UI therefore computes the selected scale
-  **with the shared kernel**, from the scale list the API gives and the target the session gives.
-  That is the same kernel the API uses, not a UI rule.
+  The scale is chosen by FR-11's rule — the target against the scale-selection threshold — and that
+  rule is the station's configuration, read from `GET /config`. This UI therefore reads the
+  station's own configuration and computes the selected scale **with the shared kernel**
+  (`selectScale`), from the rule the station keeps. That is the same kernel the API uses, not a
+  UI rule.
 - **The API does not return the actual weight of a weighed component.** `SessionComponent` has
   `targetMg` but no `actualMg` — the weighed record is unit 009's (bolt 020's successor), and it has
   not landed. So the rail shows the actual for a `WEIGHED` row **when the session view carries one**
@@ -232,6 +234,9 @@ the three weighing-session routes.
 
 **`src/web/src/api/scales.ts`** (new) — the types of the scale list and the weight route, and the
 call to `GET /scales`.
+
+**`src/web/src/api/configuration.ts`** (new) — the station's rule configuration, and the
+scale-selection rule it names, turned into the shared kernel's own rule.
 
 **`src/web/src/features/weighing/recipe-rail.tsx`** (new) — the rail: the head and the rows.
 
