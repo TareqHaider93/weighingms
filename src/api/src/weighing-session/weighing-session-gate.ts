@@ -4,6 +4,8 @@ import {
   createWeighingTarget,
   quantityFromMilligrams,
   type ScaleProfile,
+  type Surplus,
+  type WeightHints,
 } from "@weighingms/shared";
 
 import type { ConfirmationGate } from "../scales/confirmation-gate";
@@ -52,6 +54,14 @@ export interface ConfirmationVerdict {
   readonly scaleName: string | null;
   /** The submitted reading's classification, when a reading was submitted. */
   readonly classification: WeightClassification | null;
+  /**
+   * The surplus of the submitted reading, when it is over the band.
+   *
+   * It is the **shared kernel's** own `Surplus`, so the number the browser shows is the number the
+   * kernel computed. Null when the reading is not over the band, and null when there was no reading
+   * to judge.
+   */
+  readonly surplus: Surplus | null;
   /** The submitted reading, in whole milligrams. Null when no reading was submitted. */
   readonly netMg: number | null;
 }
@@ -102,6 +112,63 @@ const REASON_ORDER: readonly ConfirmationBlockReason[] = [
   "WRONG_SCALE",
 ];
 
+/**
+ * The result of judging a reading against a component's target.
+ *
+ * It is the shared kernel's own decision — the classification, the advisory hints and the surplus —
+ * named here so the gate and the surplus report can pass it around without either of them
+ * re-deriving it.
+ */
+export interface WeightJudgement {
+  /** The three-state result of the reading. */
+  readonly classification: WeightClassification;
+  /** The advisory flags. Neither can change the classification. */
+  readonly hints: WeightHints;
+  /** The surplus, when the reading is over the band. Null otherwise. */
+  readonly surplus: Surplus | null;
+}
+
+/**
+ * Judges a reading against a component's target and tolerance.
+ *
+ * This is the **one** place in the API that turns a reading and a component into a classification,
+ * a hint set and a surplus. The confirmation gate calls it, and so does the surplus report, so the
+ * two can never disagree about the same reading: the browser can never be shown a surplus for a
+ * reading the gate considers acceptable.
+ *
+ * The reading is judged against the component's own target and tolerance, on the scale the rule
+ * selected. The scale's resolution is needed as well, because the kernel reads a reading that is
+ * smaller than the scale's step as an impossible one.
+ *
+ * The approaching percentage is the configured one, already converted to the kernel's whole percent
+ * (ADR-4). It is a whole number of percent, because the kernel refuses anything else.
+ */
+export function judgeReading(
+  component: SessionComponent | null,
+  scale: ScaleProfile | null,
+  netMg: number | null,
+  approachingPercent: number,
+): WeightJudgement | null {
+  if (component === null || scale === null || netMg === null) {
+    return null;
+  }
+  const target = createWeighingTarget({
+    targetMg: component.targetMg,
+    toleranceMg: component.toleranceMg,
+  });
+  const result = classify(
+    quantityFromMilligrams(netMg),
+    target,
+    scale,
+    approachingPercent,
+  );
+  return {
+    classification: result.classification,
+    hints: result.hints,
+    surplus: result.surplus,
+  };
+}
+
 /** What the gate needs to know about the session. */
 export interface GateSessionFacts {
   /** The component the operator is working on, or null when there is none. */
@@ -120,6 +187,15 @@ export interface GateSessionFacts {
   readonly netMg: number | null;
   /** The scale-side gate's verdict, when the scale unit was asked. */
   readonly scaleGate: ConfirmationGate | null;
+  /**
+   * The approaching percentage, as a whole number of percent.
+   *
+   * The gate does not use the hints, so it does not care about this value; it passes it to the
+   * shared judgement so that the gate and the surplus report judge the reading the same way. Zero
+   * is the neutral value: with a zero gap the "approaching" hint never appears, and the hints never
+   * change the classification in any case.
+   */
+  readonly approachingPercent?: number;
 }
 
 /**
@@ -149,24 +225,24 @@ export function evaluateConfirmationVerdict(
   }
 
   // The reading is judged against the component's own target and tolerance, on the scale the rule
-  // selected. The scale's resolution is needed as well, because the kernel reads a reading that is
-  // smaller than the scale's step as an impossible one.
-  let classification: WeightClassification | null = null;
-  if (component !== null && facts.netMg !== null && facts.scale !== null) {
-    const target = createWeighingTarget({
-      targetMg: component.targetMg,
-      toleranceMg: component.toleranceMg,
-    });
-    const result = classify(
-      quantityFromMilligrams(facts.netMg),
-      target,
-      facts.scale,
-      0,
-    );
-    classification = result.classification;
-    if (classification !== WeightClassification.ACCEPTABLE) {
-      reasons.push("WEIGHT_OUT_OF_TOLERANCE");
-    }
+  // selected. The judgement is the shared one, so the surplus report reaches the same verdict about
+  // the same reading.
+  //
+  // The gate passes an approaching percentage of zero because the gate asks about the conditions,
+  // not about the hints. The hints never change the classification — that is the kernel's own
+  // structural guarantee — so the two call sites agree about the reading that matters here.
+  const judgement = judgeReading(
+    component,
+    facts.scale,
+    facts.netMg,
+    facts.approachingPercent ?? 0,
+  );
+  const classification = judgement?.classification ?? null;
+  if (
+    classification !== null &&
+    classification !== WeightClassification.ACCEPTABLE
+  ) {
+    reasons.push("WEIGHT_OUT_OF_TOLERANCE");
   }
 
   // The scale-side reasons are the scale unit's own. Its "the reading is not acceptable" reason is
@@ -207,6 +283,145 @@ export function evaluateConfirmationVerdict(
     scaleId: facts.scale?.id ?? null,
     scaleName: facts.scale?.name ?? null,
     classification,
+    surplus: judgement?.surplus ?? null,
     netMg: facts.netMg,
+  };
+}
+
+/** The reasons an override attempt can be refused (FR-26). */
+export const OVERRIDE_BLOCK_REASONS = [
+  "OVERRIDE_NOT_ALLOWED",
+  "NO_ACTIVE_COMPONENT",
+  "IDENTITY_UNVERIFIED",
+  "LOT_UNCONFIRMED",
+  "CONTAINER_UNCONFIRMED",
+  "READING_NOT_STABLE",
+  "SCALE_UNAVAILABLE",
+  "SCALE_OUT_OF_CALIBRATION",
+  "WRONG_SCALE",
+] as const;
+
+export type OverrideBlockReason = (typeof OVERRIDE_BLOCK_REASONS)[number];
+
+/**
+ * The station's answer to "may this out-of-tolerance weighing be overridden?".
+ *
+ * It is the confirmation verdict with one reason removed: `WEIGHT_OUT_OF_TOLERANCE`, the reason the
+ * override exists for. Every other reason stands, because a supervisor judges the **weight** and
+ * not the instrument nor the missing evidence.
+ */
+export interface OverrideVerdict {
+  /** Whether the override may go ahead. */
+  readonly canOverride: boolean;
+  /** Every condition that is missing. Empty when the override may go ahead. */
+  readonly reasons: readonly OverrideBlockReason[];
+  /** The message the operator reads. Empty when the override may go ahead. */
+  readonly message: string;
+  /** The scale the verdict is about, when one was selected. */
+  readonly scaleId: string | null;
+  /** The scale's name, for the message. */
+  readonly scaleName: string | null;
+  /** The submitted reading's classification, when a reading was submitted. */
+  readonly classification: WeightClassification | null;
+  /** The submitted reading, in whole milligrams. Null when no reading was submitted. */
+  readonly netMg: number | null;
+}
+
+/**
+ * The message the operator reads for each reason.
+ *
+ * The messages say what happened and what to do about it, as the confirmation gate's do.
+ */
+const OVERRIDE_MESSAGES: Readonly<Record<OverrideBlockReason, string>> = {
+  OVERRIDE_NOT_ALLOWED:
+    "This weight is within the tolerance, so it does not need an override. Confirm it instead.",
+  NO_ACTIVE_COMPONENT:
+    "No component is being weighed. Choose the component to weigh.",
+  IDENTITY_UNVERIFIED:
+    "The dyestuff has not been verified. Scan the dyestuff barcode of this component.",
+  LOT_UNCONFIRMED:
+    "The lot has not been confirmed. Confirm the lot for this dyestuff.",
+  CONTAINER_UNCONFIRMED:
+    "No container has been confirmed. Confirm or scan the container for this component.",
+  READING_NOT_STABLE:
+    "The weight is still settling. Wait for the reading to settle.",
+  SCALE_UNAVAILABLE:
+    "The scale is not available. The weight on the screen is not a live reading.",
+  SCALE_OUT_OF_CALIBRATION:
+    "The scale is past its calibration date. Weigh on another scale or have this one calibrated.",
+  WRONG_SCALE:
+    "The override names a scale that the rule did not select for this component.",
+};
+
+/**
+ * The order the override's reasons are reported in.
+ *
+ * The order is the order in which the operator can act: whether the weighing needs an override at
+ * all comes first, then the preconditions, then the scale.
+ */
+const OVERRIDE_REASON_ORDER: readonly OverrideBlockReason[] = [
+  "OVERRIDE_NOT_ALLOWED",
+  "NO_ACTIVE_COMPONENT",
+  "IDENTITY_UNVERIFIED",
+  "LOT_UNCONFIRMED",
+  "CONTAINER_UNCONFIRMED",
+  "READING_NOT_STABLE",
+  "SCALE_UNAVAILABLE",
+  "SCALE_OUT_OF_CALIBRATION",
+  "WRONG_SCALE",
+];
+
+/**
+ * Judges an override attempt.
+ *
+ * The confirmation gate is **reused**, not re-derived: the same facts are asked about and the same
+ * reasons come back. The override removes exactly one of them — `WEIGHT_OUT_OF_TOLERANCE` — and
+ * adds one of its own: `OVERRIDE_NOT_ALLOWED`, for a weighing that is within the tolerance and so
+ * does not need an override at all.
+ *
+ * The gate is a pure function. It judges the facts it is given and writes nothing, so the browser
+ * may ask as often as it likes and an attempt writes its own record.
+ */
+export function evaluateOverrideVerdict(
+  facts: GateSessionFacts,
+): OverrideVerdict {
+  const confirmation = evaluateConfirmationVerdict(facts);
+
+  const reasons: OverrideBlockReason[] = [];
+
+  // A weighing that is within the tolerance does not need an override. The ordinary confirmation
+  // is the right path, and an override on such a record would say something false.
+  if (
+    confirmation.classification !== null &&
+    confirmation.classification === WeightClassification.ACCEPTABLE
+  ) {
+    reasons.push("OVERRIDE_NOT_ALLOWED");
+  }
+
+  // Every other reason the confirmation gate found stands: the missing evidence and the
+  // instrument's own conditions. A supervisor judges the weight, not the scale.
+  for (const reason of confirmation.reasons) {
+    if (reason === "WEIGHT_OUT_OF_TOLERANCE") {
+      // This is the reason the override exists for, so it is removed.
+      continue;
+    }
+    reasons.push(reason);
+  }
+
+  const ordered = OVERRIDE_REASON_ORDER.filter((reason) =>
+    reasons.includes(reason),
+  );
+
+  return {
+    canOverride: ordered.length === 0,
+    reasons: ordered,
+    message:
+      ordered.length === 0
+        ? ""
+        : ordered.map((reason) => OVERRIDE_MESSAGES[reason]).join(" "),
+    scaleId: confirmation.scaleId,
+    scaleName: confirmation.scaleName,
+    classification: confirmation.classification,
+    netMg: confirmation.netMg,
   };
 }

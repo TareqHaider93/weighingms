@@ -5,6 +5,7 @@ import type { ConfirmationGate } from "../scales/confirmation-gate";
 
 import {
   evaluateConfirmationVerdict,
+  judgeReading,
   type GateSessionFacts,
 } from "./weighing-session-gate";
 import type { SessionComponent } from "./weighing-session";
@@ -51,6 +52,10 @@ function component(
         tareMg: 214_000,
       },
     },
+    // A component that has not been weighed has no record yet.
+    recordId: null,
+    // And with no override: nothing has been authorised yet.
+    override: null,
     ...overrides,
   };
 }
@@ -328,5 +333,38 @@ describe("the confirmation gate", () => {
 
     expect(verdict.classification).toBeNull();
     expect(verdict.reasons).not.toContain("WEIGHT_OUT_OF_TOLERANCE");
+  });
+});
+
+describe("the surplus of the judged reading", () => {
+  it("is reported for a reading that is over the band", () => {
+    const verdict = evaluateConfirmationVerdict(facts({ netMg: 96_400 }));
+
+    expect(verdict.surplus?.amountMg).toBe(2_400);
+    expect(verdict.surplus?.percentOfTarget).toBe(2.55);
+  });
+
+  it("is absent for a reading that is inside the band", () => {
+    const verdict = evaluateConfirmationVerdict(facts({ netMg: 94_000 }));
+
+    expect(verdict.surplus).toBeNull();
+  });
+
+  it("is absent when there was no reading", () => {
+    const verdict = evaluateConfirmationVerdict(facts({ netMg: null }));
+
+    expect(verdict.surplus).toBeNull();
+  });
+
+  it("is the kernel's own surplus and not a number of the gate's own", () => {
+    // The gate and the surplus report must agree about the same reading, so the gate's surplus is
+    // the shared judgement's surplus.
+    const verdict = evaluateConfirmationVerdict(facts({ netMg: 96_400 }));
+    const judgement = judgeReading(component(), PRECISION, 96_400, 0);
+
+    expect(verdict.surplus?.amountMg).toBe(judgement?.surplus?.amountMg);
+    expect(verdict.surplus?.percentOfTarget).toBe(
+      judgement?.surplus?.percentOfTarget,
+    );
   });
 });

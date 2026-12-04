@@ -2,11 +2,11 @@
 id: 011-complete-batch
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 026-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 011-complete-batch
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** five of five components are weighed, **When** the last is confirmed, **Then** the session is COMPLETED, the batch becomes WEIGHED, write-back and printing are triggered
-- [ ] **Given** only four of five are weighed, **When** completion is attempted, **Then** it is refused by the UI and the API
-- [ ] **Given** OrgaTEX or the printer is down, **When** the batch completes, **Then** completion still succeeds with PENDING or print-failed states
+- [x] **Given** five of five components are weighed, **When** the last is confirmed, **Then** the session is COMPLETED, the batch becomes WEIGHED, write-back and printing are triggered
+- [x] **Given** only four of five are weighed, **When** completion is attempted, **Then** it is refused by the UI and the API
+- [x] **Given** OrgaTEX or the printer is down, **When** the batch completes, **Then** completion still succeeds with PENDING or print-failed states
 
 ## Requirements
 

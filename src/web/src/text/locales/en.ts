@@ -146,6 +146,126 @@ export const en = deepFreeze({
     },
   },
 
+  /** The recipe rail (mockup elements E4 and E5). */
+  rail: {
+    /** The rail's heading: the recipe's own name. */
+    title: "Recipe",
+    /** The heading's count line, e.g. "2 of 5 components weighed". */
+    progress: "{done} of {total} components weighed",
+    /** The label of the accessible description of the whole rail. */
+    label: "Recipe components",
+    /** The accessible description of one row. */
+    rowLabel: "{name}, {code}, target {target}, {state}",
+    /** The words of the four component states. */
+    states: {
+      PENDING: "Pending",
+      ACTIVE: "Weighing",
+      WEIGHED: "Weighed",
+      OVERRIDDEN: "Overridden",
+    },
+    /** The words the state markers carry, so the state is a word as well as a shape. */
+    markers: {
+      PENDING: "PENDING",
+      ACTIVE: "WEIGHING",
+      WEIGHED: "WEIGHED",
+      OVERRIDDEN: "OVERRIDDEN",
+    },
+    /**
+     * The glyphs that tell the four states apart without colour.
+     *
+     * A hollow disc for pending, a right-pointing triangle for the active one, a tick for a
+     * finished one and a not-equal sign for an overridden one: four shapes that stay apart in
+     * greyscale and on a monochrome terminal.
+     */
+    glyphs: {
+      PENDING: "○",
+      ACTIVE: "▸",
+      WEIGHED: "✓",
+      OVERRIDDEN: "≠",
+    },
+    /** The mark that shows the component the station suggests next. */
+    suggested: "Next",
+    /** The label of the scale a component is weighed on. */
+    scaleLabel: "Scale {scale}",
+    /** The label of the row's actual weight. */
+    actualLabel: "Actual",
+  },
+
+  /** The live readout (mockup element E7). */
+  readout: {
+    /** The cell that shows what is on the scale now. */
+    now: "Weighed now",
+    /** The cell that shows how much is still to weigh. */
+    remaining: "Still to weigh",
+    /** The cell that shows the target. */
+    target: "Target",
+    /** The accessible description of the readout as a whole. */
+    label: "Live weight readout",
+    /** The three cells' names, as the mockup labels them. */
+    live: "Weighed now",
+    /** What is shown when there is no reading at all. */
+    none: "--",
+    /**
+     * The description of the live value, for a screen reader.
+     *
+     * The digits are read out by the screen reader anyway; what it cannot say is whether the reading
+     * is live, and that is the fact an operator with a screen reader needs most.
+     */
+    liveLabel: "Live weight",
+    /** The description of a readout that is not live because the scale is gone. */
+    notLiveLabel: "Last reading, not live",
+  },
+
+  /** The band bar (mockup element E8). */
+  bar: {
+    /** The accessible description of the bar. */
+    label: "Weighing progress",
+    /**
+     * The caption's tolerance text, e.g. "Tolerance ±0.0005 kg".
+     *
+     * The sign is written here rather than composed from two words, because a language may want
+     * to put the sign somewhere else in the sentence.
+     */
+    tolerance: "Tolerance ±{tolerance}",
+    /** The caption's range text, e.g. "0.0935 – 0.0945 kg". */
+    range: "{min} – {max}",
+    /** The caption's full-scale text, e.g. "Full scale 3.0000 kg". */
+    fullScale: "Full scale {fullScale}",
+    /** The bar's fill, for the screen reader. */
+    fillLabel: "Weighed {percent}% of the scale's range",
+  },
+
+  /** The status line and its hints (mockup element E9). */
+  status: {
+    /** The accessible description of the status line. */
+    label: "Weighing status",
+    /** The situations that are not the three-state message. */
+    situations: {
+      SCALE_UNAVAILABLE:
+        "The scale is not answering. The weight on the screen is not a live reading.",
+      NO_COMPONENT: "Choose a component from the recipe to start weighing.",
+      SETTLING: "The weight is still settling.",
+    },
+    /** The three three-state messages. */
+    messages: {
+      UNDER: "More chemical is required. {remaining} still to weigh.",
+      ACCEPTABLE: "The requirement is satisfied. Press OK to confirm.",
+      OVER: "The quantity is excessive. The surplus is {surplus}.",
+    },
+    /** The advisory hints. */
+    hints: {
+      APPROACHING: "Approaching",
+      TARGET_ACHIEVED: "Target achieved",
+      SETTLING: "Settling",
+    },
+    /** The glyphs that tell the three states apart without colour. */
+    glyphs: {
+      UNDER: "▼",
+      ACCEPTABLE: "●",
+      OVER: "▲",
+    },
+  },
+
   /** The batch queue screen. */
   queue: {
     /** The heading of the queue screen. */
@@ -184,25 +304,6 @@ export const en = deepFreeze({
     refresh: "Refresh queue",
     /** What is shown while a choice is in flight. */
     working: "Loading...",
-  },
-
-  /** The weight readout, and the recipe row. */
-  readout: {
-    /** The three cells' names, as the mockup labels them. */
-    live: "Weighed now",
-    remaining: "Still to weigh",
-    target: "Target",
-    /** What is shown when there is no reading at all. */
-    none: "--",
-    /**
-     * The description of the live value, for a screen reader.
-     *
-     * The digits are read out by the screen reader anyway; what it cannot say is whether the reading
-     * is live, and that is the fact an operator with a screen reader needs most.
-     */
-    liveLabel: "Live weight",
-    /** The description of a readout that is not live because the scale is gone. */
-    notLiveLabel: "Last reading, not live",
   },
 
   /** One chemical's row in the recipe. */

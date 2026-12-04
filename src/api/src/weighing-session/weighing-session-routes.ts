@@ -5,6 +5,7 @@ import { principalOf, requireSession } from "../auth/auth-middleware";
 import type { AuthService } from "../auth/auth-service";
 
 import type {
+  OverrideRequest,
   SessionActor,
   WeighingSessionService,
   WeighingSessionView,
@@ -13,8 +14,11 @@ import type {
 /**
  * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId`,
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`, the three
- * precondition routes, `GET /weighing-session/sessions/:sessionId/gate` and
- * `POST /weighing-session/sessions/:sessionId/confirm`.
+ * precondition routes, `GET /weighing-session/sessions/:sessionId/gate`,
+ * `GET /weighing-session/sessions/:sessionId/overshoot`,
+ * `POST /weighing-session/sessions/:sessionId/confirm`,
+ * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/quit` and
+ * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/override`.
  *
  * Every route is behind the session guard, so a request without a valid token is refused before
  * any rule runs. The routes translate between HTTP and the domain and hold no rules of their own.
@@ -22,6 +26,9 @@ import type {
  * There is deliberately **no** route that changes the scale of a component: the scale is derived
  * from the component's target and the configured threshold, and the operator never names it
  * (FR-14).
+ *
+ * There is deliberately **no** route that changes a component's target either. An overshoot changes
+ * no other component's target, and this module holds no route that could (FR-28).
  */
 
 /** The session as the browser receives it. */
@@ -127,6 +134,39 @@ function requestedScaleFrom(body: unknown): string | null {
 }
 
 /**
+ * Reads the live reading out of the query.
+ *
+ * The reading is optional: with no reading the report states the session's own facts and no
+ * surplus. A reading that is present must be a whole number of milligrams of zero or more — a
+ * malformed answer is refused rather than trusted, because the reading is the number the surplus is
+ * computed from.
+ */
+function readingFromQuery(query: unknown): number | null {
+  const value =
+    typeof query === "object" && query !== null
+      ? (query as Record<string, unknown>)["netMg"]
+      : undefined;
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  const reading = typeof value === "string" ? Number(value) : value;
+  if (
+    typeof reading !== "number" ||
+    !Number.isSafeInteger(reading) ||
+    reading < 0
+  ) {
+    throw new AppError("INVALID_WEIGHT", "The weight is not valid", {
+      status: 400,
+      details: {
+        reason:
+          "the reading must be a whole number of milligrams of zero or more",
+      },
+    });
+  }
+  return reading;
+}
+
+/**
  * Reads the batch id out of a request body.
  *
  * A body that names no batch is refused at the boundary rather than passed on as an empty id, so
@@ -165,6 +205,66 @@ function actorOf(res: Parameters<typeof principalOf>[0]): SessionActor {
   return {
     operatorId: principal.operatorId,
     operatorName: principal.name,
+  };
+}
+
+/**
+ * Reads the supervisor's badge and PIN and the reason out of a request body.
+ *
+ * The badge and the PIN must both be named: an override without them cannot be authorised, and a
+ * PIN is never read from anywhere else. The reason is read separately, because an empty reason is
+ * refused with its own error rather than as a missing field.
+ */
+function overrideCredentialsFrom(body: unknown): {
+  badgeId: string;
+  pin: string;
+} {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  const badgeId = record["badgeId"];
+  const pin = record["pin"];
+  if (typeof badgeId !== "string" || badgeId.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the badge id is required" },
+    });
+  }
+  if (typeof pin !== "string" || pin.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the PIN is required" },
+    });
+  }
+  return { badgeId: badgeId.trim(), pin };
+}
+
+/**
+ * Reads the override request out of a request body.
+ *
+ * The reason is read as text and is **not** trimmed to emptiness here: a blank reason is refused
+ * by the domain, so that the rule lives in one place. The reading must be a whole number of
+ * milligrams of zero or more, like every other reading.
+ */
+function overrideRequestFrom(body: unknown): OverrideRequest {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  const reason = record["reason"];
+  if (typeof reason !== "string") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the reason is required" },
+    });
+  }
+  const { badgeId, pin } = overrideCredentialsFrom(body);
+  return {
+    badgeId,
+    pin,
+    reason,
+    netMg: readingFrom(body),
   };
 }
 
@@ -298,11 +398,36 @@ export function createWeighingSessionRouter(
   );
 
   /**
-   * Attempts a confirmation (FR-24).
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading comes from the query, because the browser asks this on every streamed reading.
+   * The response is not cached: a cached surplus shown as a live one would be worse than no surplus
+   * at all. The report writes nothing, so the browser may ask as often as it likes.
+   */
+  router.get(
+    "/sessions/:sessionId/overshoot",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const report = await service.getOvershoot(
+        sessionId,
+        readingFromQuery(req.query),
+        actorOf(res),
+      );
+      res.setHeader("cache-control", "no-store");
+      res.json(report);
+    },
+  );
+
+  /**
+   * Attempts a confirmation (FR-24, FR-25).
    *
    * The submitted reading is the one judged. The attempt is refused with every condition that is
    * missing, named one by one, and a reading that is outside the tolerance alone is refused with
    * `WEIGHT_OUT_OF_TOLERANCE`.
+   *
+   * An accepted confirmation writes the immutable weighing record **before** this answer is sent,
+   * so the record in the answer is a record that already exists.
    */
   router.post(
     "/sessions/:sessionId/confirm",
@@ -316,6 +441,84 @@ export function createWeighingSessionRouter(
         actorOf(res),
       );
       res.json(outcome);
+    },
+  );
+
+  /**
+   * Abandons the current attempt on the active component (FR-27).
+   *
+   * The component goes back to `PENDING`, the measurement and the preconditions are cleared, **no**
+   * weighing record is written and an `ABANDON` audit event is. The session stays open and the
+   * batch is not left.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/quit",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const view = await service.quitComponent(
+        sessionId,
+        chemicalId,
+        actorOf(res),
+      );
+      res.json(sessionBody(view));
+    },
+  );
+
+  /**
+   * Attempts a supervisor override of an out-of-tolerance weighing (FR-26).
+   *
+   * The body carries the supervisor's badge and PIN, the reason and the reading. An operator's PIN
+   * is refused with the same 403 as any other bad badge, and an empty reason is refused with 400.
+   * A valid supervisor PIN and a reason confirm the weighing with the result `OVERRIDDEN`.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/override",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const outcome = await service.overrideWeighing(
+        sessionId,
+        chemicalId,
+        overrideRequestFrom(req.body),
+        actorOf(res),
+      );
+      res.json(outcome);
+    },
+  );
+
+  /**
+   * Resumes an interrupted session (FR-44).
+   *
+   * The component that was in progress restarts cleanly: its measurement and its preconditions are
+   * cleared and it stays active, so the operator is put back on the chemical they were working on
+   * (ADR-5). The components already weighed are untouched and **no** weighing record is written.
+   *
+   * A different operator may resume the batch. The session then changes hands and the change is
+   * recorded: the `RESUME` audit event names the new operator and the previous one.
+   *
+   * The answer is the session body plus four fields about the resume itself. The previous
+   * operator's id and name are present **only** when the session changed hands.
+   */
+  router.post(
+    "/sessions/:sessionId/resume",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const outcome = await service.resumeSession(sessionId, actorOf(res));
+      res.json({
+        ...sessionBody(outcome.session),
+        resumed: outcome.resumed,
+        handedOver: outcome.handedOver,
+        ...(outcome.previousOperatorId === null
+          ? {}
+          : {
+              previousOperatorId: outcome.previousOperatorId,
+              previousOperatorName: outcome.previousOperatorName ?? "",
+            }),
+      });
     },
   );
 

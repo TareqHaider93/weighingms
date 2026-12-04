@@ -16,6 +16,7 @@ import {
   type LiveMeasurement,
   type Lot,
   type LotState,
+  type OverrideAuthorisation,
   type Preconditions,
   type SessionComponent,
   type SessionStatus,
@@ -43,6 +44,7 @@ interface SessionRow {
   components: unknown;
   activeChemicalId: string | null;
   measurement: unknown;
+  completedAt: Date | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -175,6 +177,49 @@ function toPreconditions(value: unknown, index: number): Preconditions {
   };
 }
 
+/**
+ * Reads the stored override, or null when the component carries none.
+ *
+ * A component stored before the override existed has none, and is read as a component that was
+ * never overridden — which is exactly what it was. Anything else malformed is refused rather than
+ * trusted, because an authorisation the station cannot read would silently unblock a component
+ * that was never finished.
+ */
+function toOverride(
+  value: unknown,
+  index: number,
+): OverrideAuthorisation | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!isRecord(value)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed override`,
+    );
+  }
+  const supervisorId = value["supervisorId"];
+  const supervisorName = value["supervisorName"];
+  const reason = value["reason"];
+  const authorizedAt = value["authorizedAt"];
+  if (
+    typeof supervisorId !== "string" ||
+    typeof supervisorName !== "string" ||
+    typeof reason !== "string" ||
+    typeof authorizedAt !== "string"
+  ) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed override`,
+    );
+  }
+  return {
+    supervisorId,
+    supervisorName,
+    reason,
+    authorizedAt,
+    netMg: storedMg(value["netMg"]),
+  };
+}
+
 /** Reads one stored component, refusing anything the domain cannot use. */
 function toComponent(value: unknown, index: number): SessionComponent {
   if (!isRecord(value)) {
@@ -204,6 +249,18 @@ function toComponent(value: unknown, index: number): SessionComponent {
   ) {
     throw invalidRecord(`component ${String(index + 1)} is incomplete`);
   }
+  // A component stored before the weighing records existed has no record id, and is read as a
+  // component that has never been weighed — which is exactly what it was.
+  const recordId = value["recordId"];
+  if (
+    recordId !== null &&
+    recordId !== undefined &&
+    typeof recordId !== "string"
+  ) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed record id`,
+    );
+  }
   return {
     chemicalId,
     name,
@@ -214,6 +271,8 @@ function toComponent(value: unknown, index: number): SessionComponent {
     proposedLot,
     state,
     preconditions: toPreconditions(value["preconditions"], index),
+    recordId: recordId === null || recordId === undefined ? null : recordId,
+    override: toOverride(value["override"], index),
   };
 }
 
@@ -238,6 +297,22 @@ function toMeasurement(value: unknown): LiveMeasurement | null {
   return { chemicalId, isRunning, updatedAt };
 }
 
+/**
+ * Reads the stored completion moment, or null when the session has none.
+ *
+ * A session stored before the completion existed has none, and is read as a session that has not
+ * been completed — which is exactly what it was.
+ */
+function toCompletedAt(value: Date | null): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    throw invalidRecord("the stored session has a malformed completion moment");
+  }
+  return value.toISOString();
+}
+
 function toSession(row: SessionRow): WeighingSession {
   if (!isSessionStatus(row.status)) {
     throw invalidRecord("the stored status is not one the station knows");
@@ -257,6 +332,7 @@ function toSession(row: SessionRow): WeighingSession {
     operatorName: row.operatorName,
     startedAt: row.startedAt.toISOString(),
     status,
+    completedAt: toCompletedAt(row.completedAt),
     components,
     activeChemicalId: row.activeChemicalId,
     measurement: toMeasurement(row.measurement),
@@ -278,6 +354,8 @@ function toDocument(session: WeighingSession) {
     operatorName: session.operatorName,
     startedAt: new Date(session.startedAt),
     status: session.status,
+    completedAt:
+      session.completedAt === null ? null : new Date(session.completedAt),
     components: session.components.map((component) => ({
       chemicalId: component.chemicalId,
       name: component.name,
@@ -287,6 +365,7 @@ function toDocument(session: WeighingSession) {
       toleranceMg: component.toleranceMg,
       proposedLot: component.proposedLot,
       state: component.state,
+      recordId: component.recordId,
       preconditions: {
         identity: {
           state: component.preconditions.identity.state,
@@ -305,6 +384,16 @@ function toDocument(session: WeighingSession) {
           tareMg: component.preconditions.container.tareMg,
         },
       },
+      override:
+        component.override === null
+          ? null
+          : {
+              supervisorId: component.override.supervisorId,
+              supervisorName: component.override.supervisorName,
+              reason: component.override.reason,
+              authorizedAt: component.override.authorizedAt,
+              netMg: component.override.netMg,
+            },
     })),
     activeChemicalId: session.activeChemicalId,
     measurement:

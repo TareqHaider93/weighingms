@@ -5,6 +5,9 @@ import { createProtectedRecordsExtension } from "./protected-records";
 export const PROTECTED_MODELS: ReadonlySet<string> = new Set([
   "FoundationProtectedProbe",
   "AuditEvent",
+  // The confirmed weighing records (bolt 023): append-only, and a correction is a new record
+  // that names the original.
+  "WeighingRecord",
 ]);
 
 /** Creates the Prisma client with the protected-record guard applied. Needs `prisma generate` to have run. */
