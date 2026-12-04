@@ -1666,3 +1666,137 @@ input:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+/* ── Supervisor screen ────────────────────────────────────────────── */
+
+.supervisor {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.supervisor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.supervisor-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.supervisor-subtitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--hmi-muted);
+  letter-spacing: 0.02em;
+}
+
+/* The two views' keys, side by side. */
+.supervisor-views {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/*
+ * The date range.
+ *
+ * The two fields and the key sit on one row, in the order the range is read: the first day, the
+ * last day, then the key that asks for the report of them.
+ */
+.supervisor-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/*
+ * The refusal of a range.
+ *
+ * It is put up in the **error** shape, and not in the notice shape an empty period uses. A
+ * supervisor must not be able to read "you asked for something impossible" as "nothing happened in
+ * that period", and the difference between the two shapes is what says so.
+ */
+.supervisor-range-error {
+  border-left: 3px solid var(--over);
+  padding-left: 12px;
+}
+
+/* The empty state of the progress view. */
+.supervisor-empty {
+  border-left: 3px solid var(--hmi-line);
+  padding-left: 12px;
+}
+
+/* The notice shown to an operator who is not offered the screens. */
+.supervisor-refused {
+  border-left: 3px solid var(--hmi-line);
+  padding-left: 12px;
+}
+
+/*
+ * The period's two counts.
+ *
+ * They are the API's own numbers, and they sit side by side the way the API's own text describes
+ * them: the failures, and how many of those were overridden.
+ */
+.supervisor-counts {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+/*
+ * The notice about an override that left no audit event.
+ *
+ * It is in the **warning** colour, because a gap in the audit trail is not an error and not a
+ * nothing: it is something a supervisor needs to look at.
+ */
+.supervisor-unaudited {
+  border-left: 3px solid var(--warn);
+  padding-left: 12px;
+}
+
+/*
+ * The write-back's two states, as tags.
+ *
+ * The queue's own tag is reused for the batch's state, and these two are the write-back's: a
+ * confirmed write-back is good news and a pending one is waiting. The two are told apart by the
+ * word as well as by the colour, so they stay apart in greyscale.
+ */
+.tag-ok {
+  color: var(--ok);
+  border-color: rgba(47, 191, 107, 0.5);
+}
+
+.tag-warn {
+  color: var(--warn);
+  border-color: rgba(240, 167, 38, 0.5);
+}
+
+/*
+ * The two results of an exception.
+ *
+ * The weight fell under or over. The colours are the station's own two zone colours, and the word
+ * is on the tag as well, so the two stay apart without the colour.
+ */
+.tag-under {
+  color: var(--warn);
+  border-color: rgba(240, 167, 38, 0.5);
+}
+
+.tag-over {
+  color: var(--over);
+  border-color: rgba(232, 80, 58, 0.5);
+}

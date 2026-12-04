@@ -390,6 +390,118 @@ export const en = deepFreeze({
     actualLabel: "Weighed quantity",
   },
 
+  supervisor: {
+    /** The heading of the supervisor screen. */
+    title: "Supervisor",
+    /** The heading of the progress view. */
+    progressTitle: "Batch progress",
+    /** The heading of the period report. */
+    reportTitle: "Exception report",
+    /** The key that shows the progress view. */
+    viewProgress: "Progress",
+    /** The key that shows the period report. */
+    viewReport: "Report",
+    /** What is shown while a read is in flight. */
+    loading: "Reading...",
+    /** Shown when no batch is being weighed and none has been weighed. */
+    emptyProgress: "No batches are in progress.",
+    /**
+     * Shown when the period held no exceptions.
+     *
+     * It says the **period** held nothing, so that it cannot be read as a refusal: a refused
+     * range is a failure and is shown as one.
+     */
+    emptyReport: "There are no exceptions in this period.",
+    /** The key that reads the view again. */
+    refresh: "Refresh",
+    /** The label of the range's first day. */
+    fromLabel: "From",
+    /** The label of the range's last day. */
+    toLabel: "To",
+    /** The key that asks for the report of the range. */
+    showReport: "Show report",
+    /** The "n of N" of a batch. */
+    progressCount: "{weighed} of {total}",
+    /** The count of the tolerance failures in the period. */
+    failures: "Tolerance failures",
+    /** The count of the overrides in the period. */
+    overrides: "Overrides",
+    /**
+     * The notice about an override that left no audit event.
+     *
+     * It is a count and not a word, because the number is the fact.
+     */
+    unaudited: "{count} override(s) with no audit event",
+    /**
+     * The notice shown to an operator who is not offered the screens.
+     *
+     * It is a **notice** and not an error: nothing went wrong. The screens are for supervisors and
+     * this session is not one.
+     */
+    notPermitted: "These screens are for supervisors.",
+    /** The progress table's caption, for a screen reader. */
+    progressTableCaption: "Batches being weighed and batches weighed",
+    /** The report table's caption, for a screen reader. */
+    reportTableCaption: "Exceptions of the period",
+    /** The columns of the two tables. */
+    columns: {
+      batch: "Batch",
+      order: "Order",
+      machine: "Machine",
+      shade: "Shade",
+      progress: "Progress",
+      writeback: "Write-back",
+      when: "When",
+      chemical: "Chemical",
+      operator: "Operator",
+      result: "Result",
+      /** The weight that was read. The unit is in the column's own name. */
+      actualKg: "Actual (kg)",
+      /** The band the weight had to fall in. The unit is in the column's own name. */
+      toleranceKg: "Tolerance (kg)",
+      supervisor: "Supervisor",
+      reason: "Reason",
+    },
+    /** The write-back's own state. */
+    writebackState: {
+      CONFIRMED: "CONFIRMED",
+      PENDING: "PENDING",
+    },
+    /** The batch's own state. */
+    batchStatus: {
+      WEIGHING: "Weighing",
+      WEIGHED: "Weighed",
+    },
+    /** Where the weight fell. */
+    result: {
+      UNDER: "UNDER",
+      OVER: "OVER",
+    },
+    /** The failures the screen can show. */
+    errors: {
+      /** The progress could not be read because the station could not be reached. */
+      progressUnavailable:
+        "The batch progress is not available. Try again in a moment.",
+      /** The progress could not be read for some other reason. */
+      progressFailed: "The batch progress could not be read.",
+      /** The report could not be read because the station could not be reached. */
+      reportUnavailable:
+        "The exception report is not available. Try again in a moment.",
+      /** The report could not be read for some other reason. */
+      reportFailed: "The exception report could not be read.",
+      /**
+       * The range was refused.
+       *
+       * It is a **different** failure from every other one, and it says so: the request was
+       * understood and turned down. The station's own reason is shown beside it.
+       */
+      rangeInvalid:
+        "The date range cannot be answered. Both dates must be calendar days, and the range must not end before it starts.",
+      /** The session was refused for its role. The person is still signed in. */
+      forbidden: "These screens are for supervisors.",
+    },
+  },
+
   errors: {
     /** A wrong badge or a wrong PIN. */
     invalidCredentials: "That badge or PIN is not right. Try again.",
