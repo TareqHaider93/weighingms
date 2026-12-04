@@ -11,11 +11,17 @@ import type {
 } from "./weighing-session-service";
 
 /**
- * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId` and
- * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`.
+ * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId`,
+ * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`, the three
+ * precondition routes, `GET /weighing-session/sessions/:sessionId/gate` and
+ * `POST /weighing-session/sessions/:sessionId/confirm`.
  *
  * Every route is behind the session guard, so a request without a valid token is refused before
  * any rule runs. The routes translate between HTTP and the domain and hold no rules of their own.
+ *
+ * There is deliberately **no** route that changes the scale of a component: the scale is derived
+ * from the component's target and the configured threshold, and the operator never names it
+ * (FR-14).
  */
 
 /** The session as the browser receives it. */
@@ -24,7 +30,100 @@ function sessionBody(view: WeighingSessionView): Record<string, unknown> {
     session: view.session,
     active: view.active,
     suggested: view.suggested,
+    selectedScale: view.selectedScale,
   };
+}
+
+/**
+ * Reads a text value out of a request body.
+ *
+ * A body that names no value is refused at the boundary rather than passed on as an empty string,
+ * so the service is never asked about a value that was never named.
+ */
+function textFrom(body: unknown, field: string): string {
+  const value =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)[field]
+      : undefined;
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: `the ${field} is required` },
+    });
+  }
+  return value.trim();
+}
+
+/**
+ * Reads the container id or tag out of a request body.
+ *
+ * Either name is accepted, because the operator may type the id or scan the tag.
+ */
+function containerFrom(body: unknown): string {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)
+      : {};
+  const id = record["containerId"];
+  if (typeof id === "string" && id.trim() !== "") {
+    return id.trim();
+  }
+  const tag = record["tag"];
+  if (typeof tag === "string" && tag.trim() !== "") {
+    return tag.trim();
+  }
+  throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+    status: 400,
+    details: { reason: "the container id or tag is required" },
+  });
+}
+
+/**
+ * Reads the submitted reading out of a request body.
+ *
+ * The reading must be a whole number of milligrams of zero or more. A malformed answer is refused
+ * at the boundary rather than trusted: the submitted reading is the one the gate judges, so a
+ * reading that cannot be read cannot be judged either.
+ */
+function readingFrom(body: unknown): number {
+  const value =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)["netMg"]
+      : undefined;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new AppError("INVALID_WEIGHT", "The weight is not valid", {
+      status: 400,
+      details: {
+        reason:
+          "the reading must be a whole number of milligrams of zero or more",
+      },
+    });
+  }
+  return value;
+}
+
+/**
+ * Reads the scale the confirmation names, when it names one.
+ *
+ * A confirmation that names no scale is the normal path: the selected scale is used. A
+ * confirmation that names a scale is checked against the selected one, and refused when it is a
+ * different one (FR-14).
+ */
+function requestedScaleFrom(body: unknown): string | null {
+  const value =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)["scaleId"]
+      : undefined;
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new AppError("INVALID_SESSION_REQUEST", "The request is not valid", {
+      status: 400,
+      details: { reason: "the scale id must be text" },
+    });
+  }
+  return value.trim();
 }
 
 /**
@@ -114,6 +213,109 @@ export function createWeighingSessionRouter(
         actorOf(res),
       );
       res.json(sessionBody(view));
+    },
+  );
+
+  /**
+   * Verifies the identity of the active component against a scanned dyestuff barcode (FR-08).
+   *
+   * A scan of a different chemical is answered 422 with `IDENTITY_MISMATCH`, and the identity
+   * stays unverified.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/identity",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const view = await service.verifyIdentity(
+        sessionId,
+        chemicalId,
+        textFrom(req.body, "code"),
+        actorOf(res),
+      );
+      res.json(sessionBody(view));
+    },
+  );
+
+  /**
+   * Confirms the lot of the active component (FR-09).
+   *
+   * A component with no proposed lot is answered 409 with `LOT_UNAVAILABLE`, so the operator is
+   * told why the lot cannot be confirmed.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/lot",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const view = await service.confirmLot(
+        sessionId,
+        chemicalId,
+        textFrom(req.body, "lot"),
+        actorOf(res),
+      );
+      res.json(sessionBody(view));
+    },
+  );
+
+  /**
+   * Confirms the container of the active component (FR-10).
+   *
+   * The container is named by its id or by its tag. The tare of the container that was confirmed
+   * is the tare that applies from now on.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/container",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const view = await service.confirmContainer(
+        sessionId,
+        chemicalId,
+        containerFrom(req.body),
+        actorOf(res),
+      );
+      res.json(sessionBody(view));
+    },
+  );
+
+  /**
+   * Reports whether a confirmation would be accepted right now (FR-24).
+   *
+   * It writes nothing, so the browser may ask as often as it likes.
+   */
+  router.get(
+    "/sessions/:sessionId/gate",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const verdict = await service.getGate(sessionId, actorOf(res));
+      res.json(verdict);
+    },
+  );
+
+  /**
+   * Attempts a confirmation (FR-24).
+   *
+   * The submitted reading is the one judged. The attempt is refused with every condition that is
+   * missing, named one by one, and a reading that is outside the tolerance alone is refused with
+   * `WEIGHT_OUT_OF_TOLERANCE`.
+   */
+  router.post(
+    "/sessions/:sessionId/confirm",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const outcome = await service.confirmWeighing(
+        sessionId,
+        readingFrom(req.body),
+        requestedScaleFrom(req.body),
+        actorOf(res),
+      );
+      res.json(outcome);
     },
   );
 

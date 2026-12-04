@@ -4,8 +4,19 @@ import type { AppPrismaClient } from "../persistence/prisma-client";
 import type { SessionRepository } from "./session-repository";
 import {
   isComponentState,
+  isContainerState,
+  isIdentityState,
+  isLotState,
   isSessionStatus,
+  unmetPreconditions,
+  type ConfirmedContainer,
+  type ContainerState,
+  type Identity,
+  type IdentityState,
   type LiveMeasurement,
+  type Lot,
+  type LotState,
+  type Preconditions,
   type SessionComponent,
   type SessionStatus,
   type WeighingSession,
@@ -57,6 +68,113 @@ function storedMg(value: unknown): number {
   return value;
 }
 
+/** Reads the stored identity, refusing a state the station does not know. */
+function toIdentity(value: unknown, index: number): Identity {
+  if (!isRecord(value)) {
+    throw invalidRecord(`component ${String(index + 1)} has no identity state`);
+  }
+  const state = value["state"];
+  if (!isIdentityState(state)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has an identity state the station does not know`,
+    );
+  }
+  const verifiedChemicalId = value["verifiedChemicalId"];
+  if (verifiedChemicalId !== null && typeof verifiedChemicalId !== "string") {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed identity`,
+    );
+  }
+  const identity: Identity = {
+    state: state as IdentityState,
+    verifiedChemicalId,
+  };
+  return identity;
+}
+
+/** Reads the stored lot, refusing a state the station does not know. */
+function toLot(value: unknown, index: number): Lot {
+  if (!isRecord(value)) {
+    throw invalidRecord(`component ${String(index + 1)} has no lot state`);
+  }
+  const state = value["state"];
+  if (!isLotState(state)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a lot state the station does not know`,
+    );
+  }
+  const lot = value["lot"];
+  if (lot !== null && typeof lot !== "string") {
+    throw invalidRecord(`component ${String(index + 1)} has a malformed lot`);
+  }
+  const read: Lot = { state: state as LotState, lot };
+  return read;
+}
+
+/** Reads the stored container, refusing a state the station does not know. */
+function toContainer(value: unknown, index: number): ConfirmedContainer {
+  if (!isRecord(value)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has no container state`,
+    );
+  }
+  const state = value["state"];
+  if (!isContainerState(state)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a container state the station does not know`,
+    );
+  }
+  const containerId = value["containerId"];
+  const tag = value["tag"];
+  const type = value["type"];
+  if (
+    (containerId !== null && typeof containerId !== "string") ||
+    (tag !== null && typeof tag !== "string") ||
+    (type !== null && typeof type !== "string")
+  ) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has a malformed container`,
+    );
+  }
+  const tareMg = value["tareMg"];
+  if (tareMg !== null) {
+    // The tare is a whole number of milligrams, like every other quantity (ADR-1).
+    storedMg(tareMg);
+  }
+  const container: ConfirmedContainer = {
+    state: state as ContainerState,
+    containerId,
+    tag,
+    type,
+    tareMg: tareMg === null ? null : (tareMg as number),
+  };
+  return container;
+}
+
+/**
+ * Reads the stored preconditions.
+ *
+ * A component stored before the preconditions existed has none, and is read as a component whose
+ * nothing has been established yet — which is exactly what it was. Anything else malformed is
+ * refused rather than trusted, because a precondition the station cannot read would silently
+ * unblock a confirmation.
+ */
+function toPreconditions(value: unknown, index: number): Preconditions {
+  if (value === undefined || value === null) {
+    return unmetPreconditions();
+  }
+  if (!isRecord(value)) {
+    throw invalidRecord(
+      `component ${String(index + 1)} has malformed preconditions`,
+    );
+  }
+  return {
+    identity: toIdentity(value["identity"], index),
+    lot: toLot(value["lot"], index),
+    container: toContainer(value["container"], index),
+  };
+}
+
 /** Reads one stored component, refusing anything the domain cannot use. */
 function toComponent(value: unknown, index: number): SessionComponent {
   if (!isRecord(value)) {
@@ -95,6 +213,7 @@ function toComponent(value: unknown, index: number): SessionComponent {
     toleranceMg: storedMg(value["toleranceMg"]),
     proposedLot,
     state,
+    preconditions: toPreconditions(value["preconditions"], index),
   };
 }
 
@@ -144,7 +263,14 @@ function toSession(row: SessionRow): WeighingSession {
   };
 }
 
-/** Turns a session into the document that is stored. */
+/**
+ * Turns a session into the document that is stored.
+ *
+ * The components are stored as plain JSON: the preconditions are nested inside them, and Prisma's
+ * JSON type wants an index signature that the domain's own interfaces do not have. The shape is
+ * the same either way — the domain's types are structural, and the values are all strings, numbers
+ * and nulls.
+ */
 function toDocument(session: WeighingSession) {
   return {
     batchId: session.batchId,
@@ -152,7 +278,34 @@ function toDocument(session: WeighingSession) {
     operatorName: session.operatorName,
     startedAt: new Date(session.startedAt),
     status: session.status,
-    components: session.components.map((component) => ({ ...component })),
+    components: session.components.map((component) => ({
+      chemicalId: component.chemicalId,
+      name: component.name,
+      kind: component.kind,
+      sequence: component.sequence,
+      targetMg: component.targetMg,
+      toleranceMg: component.toleranceMg,
+      proposedLot: component.proposedLot,
+      state: component.state,
+      preconditions: {
+        identity: {
+          state: component.preconditions.identity.state,
+          verifiedChemicalId:
+            component.preconditions.identity.verifiedChemicalId,
+        },
+        lot: {
+          state: component.preconditions.lot.state,
+          lot: component.preconditions.lot.lot,
+        },
+        container: {
+          state: component.preconditions.container.state,
+          containerId: component.preconditions.container.containerId,
+          tag: component.preconditions.container.tag,
+          type: component.preconditions.container.type,
+          tareMg: component.preconditions.container.tareMg,
+        },
+      },
+    })),
     activeChemicalId: session.activeChemicalId,
     measurement:
       session.measurement === null ? null : { ...session.measurement },

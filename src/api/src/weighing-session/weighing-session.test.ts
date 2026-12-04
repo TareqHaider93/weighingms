@@ -108,6 +108,19 @@ describe("the weighing session aggregate", () => {
         toleranceMg: 6_000,
         proposedLot: "2026-0387",
         state: "PENDING",
+        // Every component starts with its preconditions unmet: nothing has been scanned,
+        // confirmed or weighed yet.
+        preconditions: {
+          identity: { state: "UNVERIFIED", verifiedChemicalId: null },
+          lot: { state: "UNCONFIRMED", lot: null },
+          container: {
+            state: "UNCONFIRMED",
+            containerId: null,
+            tag: null,
+            type: null,
+            tareMg: null,
+          },
+        },
       });
     });
 

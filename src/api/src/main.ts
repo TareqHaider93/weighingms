@@ -181,13 +181,18 @@ const writeback = createWritebackService({
 
 // The weighing session: the core domain. It reads the recipe through the same OrgaTEX adapter as
 // the queue, takes the queue's own start check for the eligibility rule, and asks the adapter's
-// write side to move the batch to WEIGHING once the session exists.
+// write side to move the batch to WEIGHING once the session exists. The container master supplies
+// the container and its tare, the station configuration supplies the scale threshold and the
+// scale profiles, and the scale unit supplies the scale-side facts of the confirmation gate.
 const weighingSession = createWeighingSessionService({
   sessions: new PrismaWeighingSessionRepository(prisma),
   orgatex,
   orgatexWrite: orgatex,
   queue: batches,
   clock: { now: () => Date.now() },
+  containers,
+  configuration,
+  scales,
 });
 
 const app = createApp({
