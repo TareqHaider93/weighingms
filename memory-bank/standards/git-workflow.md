@@ -112,6 +112,54 @@ merge loses the other's change.
 
 Commit the cascade's result with the rest of the merge, or as a small follow-up commit on `main`.
 
+## Landing a Bolt: Sync, Then Push
+
+Bolts are worked on in parallel but land on main **in sequence**. A branch that started before
+another bolt was merged is behind main, and its pull request would conflict — the conflict lands on
+the reviewer, and resolving it there is slower and riskier than resolving it on the branch.
+
+Before the pull request is opened, sync the branch and push it:
+
+```bash
+bash .specsmd/aidlc/scripts/sync-bolt-branch.sh {bolt-id}
+```
+
+Run it from the main checkout. It does the whole sequence:
+
+1. Refuses to run if the worktree has uncommitted changes — a sync would mix them with main's.
+2. Fetches `origin` and merges `origin/main` into the branch.
+3. Resolves the conflicts.
+4. Verifies that the files main does not have — the branch's own work — survived the merge.
+5. Pushes, after checking that the push is a fast-forward.
+
+### How Conflicts Are Resolved
+
+The branch's commits are already in main by patch-id, because they were squash-merged. So for the
+shared files and the application source, main's version is the same work plus whatever landed
+since. The rule is:
+
+| The conflict | What the script does |
+|---|---|
+| Both sides hold the same content | Takes main's version. Nothing is lost. |
+| The two sides differ | **Refuses.** Exit code 2, and the files are printed. A human decides. |
+| A file main does not have at all | The branch's own work. Kept, and verified after the merge. |
+
+The middle row is the important one. A conflict where the sides differ means the branch changed
+something that main does not contain — silently taking either side would discard the other's
+version. The script stops instead of guessing.
+
+### Never Force-Push
+
+If the push is rejected, another bolt moved main while this one was syncing. The answer is to run
+the script again — it will merge the new main and push. A force-push would discard the other bolt's
+work, which is exactly the failure the whole sequence exists to prevent.
+
+### What the Sequence Buys
+
+Main's history stays linear: each bolt's branch contains main, so the pull request is a clean
+fast-forward and the merge is a squash with no conflict resolution in it. The bolts can still be
+worked on at the same time.
+
 ## Merging
 
 - One pull request per bolt. The branch is the bolt; the pull request is the bolt's story.
