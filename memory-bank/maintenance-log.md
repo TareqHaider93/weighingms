@@ -118,3 +118,13 @@
 | memory-bank\intents\001-weighingms-weighing-station\units\009-weighing-session\unit-brief.md | stories-defined | complete | Unit has 7 bolts (7/7 complete) |
 
 ---
+
+## 2026-12-04T13:00:51.245Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-weighingms-weighing-station\units\010-supervision-and-reports\unit-brief.md | stories-defined | complete | Unit has 1 bolts (1/1 complete) |
+
+---
