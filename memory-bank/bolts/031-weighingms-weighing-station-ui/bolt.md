@@ -3,15 +3,18 @@ id: 031-weighingms-weighing-station-ui
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 012-error-and-degraded-states
   - 014-accessibility-touch-and-strings
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-04T16:10:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: plan
+stages_completed:
+  - name: plan
+    completed: 2026-12-04T16:10:00Z
+    artifact: implementation-plan.md
 
 requires_bolts: [012-orgatex-integration, 014-device-integration, 016-ticket-and-printing, 021-weighingms-weighing-station-ui]
 enables_bolts: []
@@ -47,7 +50,7 @@ Deliver 2 stories of unit `011-weighingms-weighing-station-ui`: error and degrad
 
 ## Stages
 
-- [ ] **1. plan**: Pending -> implementation-plan.md
+- [x] **1. plan**: Complete -> implementation-plan.md
 - [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
