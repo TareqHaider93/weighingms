@@ -11,6 +11,7 @@ import type { ScanEvent } from "../scanner/scanner-types";
 import { createBatchQueueService } from "./batch-queue-service";
 import {
   createBatchSelectionService,
+  createRealSelectionTimer,
   type SelectionTimer,
 } from "./batch-selection";
 
@@ -650,6 +651,95 @@ describe("the batch selection service", () => {
       );
 
       expect(error).toBe(failure);
+    });
+  });
+
+  describe("the real timer", () => {
+    it("runs the callback when the budget runs out, and stops it again when it is not needed", async () => {
+      const timer = createRealSelectionTimer();
+      let fired = false;
+
+      timer.start(() => {
+        fired = true;
+      }, 5);
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 20);
+      });
+
+      expect(fired).toBe(true);
+
+      // A timer that is stopped before it fires does not fire at all.
+      let firedAfterStop = false;
+      const stopped = timer.start(() => {
+        firedAfterStop = true;
+      }, 5);
+      timer.stop(stopped);
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 20);
+      });
+
+      expect(firedAfterStop).toBe(false);
+    });
+  });
+
+  describe("a refusal that is not a typed one", () => {
+    it("still records a reason for the operator", async () => {
+      const { service } = harness();
+      // The adapter is replaced for this one test, so the failure is not a typed refusal.
+      const broken = createBatchSelectionService({
+        orgatex: {
+          async getAllBatches() {
+            throw new Error("the link is down");
+          },
+          async getReleasedBatches() {
+            throw new Error("the link is down");
+          },
+          async getRecipe() {
+            throw new Error("the link is down");
+          },
+        },
+        queue: {
+          async assertStartable() {
+            throw new Error("the link is down");
+          },
+        },
+        clock: new ManualClock(),
+        timer: new ManualTimer(),
+      });
+
+      const outcome = await broken.handleScan(scan("B-24187"));
+
+      expect(outcome.outcome).toBe("refused");
+      expect(outcome.reason).toBe("the link is down");
+      expect(service.getSelection()).toBeNull();
+    });
+
+    it("still records a reason when the failure is not an error at all", async () => {
+      const broken = createBatchSelectionService({
+        orgatex: {
+          async getAllBatches() {
+            throw "the link is down";
+          },
+          async getReleasedBatches() {
+            throw "the link is down";
+          },
+          async getRecipe() {
+            throw "the link is down";
+          },
+        },
+        queue: {
+          async assertStartable() {
+            throw "the link is down";
+          },
+        },
+        clock: new ManualClock(),
+        timer: new ManualTimer(),
+      });
+
+      const outcome = await broken.handleScan(scan("B-24187"));
+
+      expect(outcome.outcome).toBe("refused");
+      expect(outcome.reason).toBe("the scan was refused");
     });
   });
 });

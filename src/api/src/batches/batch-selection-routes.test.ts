@@ -273,6 +273,37 @@ describe("POST /batches/select", () => {
     expect(response.body.error.details.reason).toBe("Not released");
   });
 
+  it("answers 404 for a body that names no batch", async () => {
+    const { app, authorization } = await build();
+
+    for (const body of [
+      {},
+      { batchId: "" },
+      { batchId: "   " },
+      { batchId: 7 },
+    ]) {
+      const response = await request(app)
+        .post("/batches/select")
+        .set("Authorization", authorization)
+        .send(body);
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe("BATCH_NOT_FOUND");
+    }
+  });
+
+  it("answers 404 for a body that is not an object at all", async () => {
+    const { app, authorization } = await build();
+
+    // A JSON array is a body the parser accepts and the route cannot read a batch id out of.
+    const response = await request(app)
+      .post("/batches/select")
+      .set("Authorization", authorization)
+      .send(["B-24187"]);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("BATCH_NOT_FOUND");
+  });
+
   it("answers 401 without a signed-in user", async () => {
     const { app } = await build();
 
@@ -346,6 +377,32 @@ describe("POST /batches/select/scan", () => {
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("BATCH_ALREADY_SELECTED");
     expect(selection.getSelection()?.batch.batchId).toBe("B-24187");
+  });
+
+  it("answers 404 for a body that carries no code", async () => {
+    const { app, authorization } = await build();
+
+    for (const body of [{}, { code: "" }, { code: 7 }]) {
+      const response = await request(app)
+        .post("/batches/select/scan")
+        .set("Authorization", authorization)
+        .send(body);
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe("BATCH_NOT_FOUND");
+    }
+  });
+
+  it("answers 404 for a body that is not an object at all", async () => {
+    const { app, authorization } = await build();
+
+    // A JSON array is a body the parser accepts and the route cannot read a code out of.
+    const response = await request(app)
+      .post("/batches/select/scan")
+      .set("Authorization", authorization)
+      .send(["B-24187"]);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("BATCH_NOT_FOUND");
   });
 
   it("answers 401 without a signed-in user", async () => {
@@ -493,6 +550,17 @@ describe("GET /batches/:batchId/recipe", () => {
 
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe("RECIPE_INVALID");
+  });
+
+  it("answers 400 for a path that names no batch", async () => {
+    const { app, authorization } = await build();
+
+    const response = await request(app)
+      .get("/batches/%20/recipe")
+      .set("Authorization", authorization);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("INVALID_BATCH_REQUEST");
   });
 
   it("answers 401 without a signed-in user", async () => {
