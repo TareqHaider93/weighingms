@@ -3,15 +3,24 @@ import {
   createConsumptionStore,
   type ConsumptionStore,
 } from "./orgatex/consumption-store";
+import { createPrintStore, type PrintStore } from "./printer/print-store";
+import { createScanStore, type ScanStore } from "./scanner/scan-store";
 
-/** Everything the dummy OrgaTEX remembers. Later dummy systems (scales, scanner, printer) add their own part. */
+/** Everything the dummy OrgaTEX remembers. */
 export interface OrgatexState {
   batches: BatchStore;
   consumptions: ConsumptionStore;
 }
 
+/** The scanner and the printer of the dummy services. */
+export interface DevicesState {
+  scanner: ScanStore;
+  printer: PrintStore;
+}
+
 export interface DummyState {
   orgatex: OrgatexState;
+  devices: DevicesState;
   /** Returns all state to the seed, exactly as after a fresh start. */
   reset(): void;
 }
@@ -28,12 +37,19 @@ export function createDummyState(options: DummyStateOptions = {}): DummyState {
     batches: createBatchStore(),
     consumptions: createConsumptionStore({ now }),
   };
+  const devices: DevicesState = {
+    scanner: createScanStore({ now }),
+    printer: createPrintStore({ now }),
+  };
 
   return {
     orgatex,
+    devices,
     reset() {
       orgatex.batches.reset();
       orgatex.consumptions.reset();
+      devices.scanner.reset();
+      devices.printer.reset();
     },
   };
 }

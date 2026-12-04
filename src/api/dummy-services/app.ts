@@ -6,6 +6,8 @@ import type { Logger } from "pino";
 
 import { createDummyErrorHandler, dummyNotFoundHandler } from "./dummy-error";
 import { createOrgatexRouter } from "./orgatex/orgatex-routes";
+import { createPrinterRouter } from "./printer/printer-routes";
+import { createScannerRouter } from "./scanner/scanner-routes";
 import type { DummyState } from "./state";
 
 export interface DummyAppDependencies {
@@ -15,7 +17,8 @@ export interface DummyAppDependencies {
 
 /**
  * Builds the Express app of the dummy external systems: request logging, `GET /health`, the training-only
- * `POST /admin/reset`, the Dummy OrgaTEX under `/api` and the dummy's own error format.
+ * `POST /admin/reset`, the Dummy OrgaTEX, the dummy scanner and the dummy printer under `/api`, and the dummy's
+ * own error format.
  */
 export function createDummyApp({
   logger,
@@ -50,6 +53,8 @@ export function createDummyApp({
   });
 
   app.use("/api", createOrgatexRouter(state.orgatex));
+  app.use("/api", createScannerRouter(state.devices.scanner));
+  app.use("/api", createPrinterRouter(state.devices.printer));
 
   app.use(dummyNotFoundHandler);
   app.use(createDummyErrorHandler(logger));

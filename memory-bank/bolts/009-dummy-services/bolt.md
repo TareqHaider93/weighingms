@@ -9,8 +9,11 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-04T09:00:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-04T09:20:00Z
+    artifact: implementation-plan.md
 
 requires_bolts: [007-dummy-services]
 enables_bolts: [010-dummy-services, 015-device-integration, 016-ticket-and-printing]
