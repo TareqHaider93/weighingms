@@ -228,6 +228,7 @@ function harness(
     },
     findById: (recordId) => records.findById(recordId),
     findBySessionId: (sessionId) => records.findBySessionId(sessionId),
+    findByBatchId: (batchId) => records.findByBatchId(batchId),
     findBySessionAndChemicalId: (sessionId, chemicalId) =>
       records.findBySessionAndChemicalId(sessionId, chemicalId),
   };
@@ -320,6 +321,7 @@ describe("the weighing record", () => {
       operatorName: "R. Karim",
       confirmedAt: "2026-12-04T09:12:33.000Z",
       correctsRecordId: null,
+      override: null,
     });
   });
 
