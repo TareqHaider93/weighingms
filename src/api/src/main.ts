@@ -10,6 +10,7 @@ import { createPinHasher } from "./auth/pin-hasher";
 import { PrismaOperatorRepository } from "./auth/prisma-operator-repository";
 import { PrismaSessionRepository } from "./auth/prisma-session-repository";
 import { createBatchQueueService } from "./batches/batch-queue-service";
+import { createBatchSelectionService } from "./batches/batch-selection";
 import { loadConfig } from "./config/config";
 import { createContainerService } from "./containers/container-service";
 import { PrismaContainerRepository } from "./containers/prisma-container-repository";
@@ -116,6 +117,28 @@ const scanStream = createScanStream({
 
 const scanner = createScannerService({ stream: scanStream });
 
+// The batch selection: the batch the operator is working on and the recipe that goes with it. It reads
+// through the same OrgaTEX adapter as the queue, and it takes the queue's own start check for the
+// eligibility rule, so there is one answer to "may this batch be started".
+const batchSelection = createBatchSelectionService({
+  orgatex,
+  queue: batches,
+  clock: { now: () => Date.now() },
+});
+
+// The station selects a batch by itself when the operator scans its card: the device delivers the scan and
+// the station acts on it, so the operator does not have to do anything. A scan of another kind of label is
+// recorded and ignored — what a dyestuff barcode means is another unit's business.
+scanner.watch(
+  (scanned) => {
+    void batchSelection.handleScan(scanned.event);
+  },
+  () => {
+    // A scan the station could not read is reported by the device status strip. The selection service has
+    // nothing to add: it only acts on scans it understood.
+  },
+);
+
 // The adapter to the printer. The ticket is built on this side and printed on the other one.
 const printer = createPrinterClient({ baseUrl: config.printerBaseUrl });
 logger.info(
@@ -164,6 +187,7 @@ const app = createApp({
   containers,
   configuration,
   batches,
+  batchSelection,
   writeback,
   scales,
   scanner,
