@@ -4,6 +4,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
+.vitest/
 
 # generated Prisma client (created by `prisma generate`)
 generated/
