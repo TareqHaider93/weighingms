@@ -7,6 +7,9 @@ import type {
 /** The heading of the printed ticket. The wording is invented for training (UQ-5). */
 export const TICKET_HEADING = "FCI DYEING - WEIGHING TICKET";
 
+/** The marker a reprinted ticket carries on its heading. */
+export const REPRINT_MARKER = "REPRINT";
+
 const FIELD_LABELS: ReadonlyArray<readonly [string, string]> = [
   ["BATCH", "batchId"],
   ["ORDER", "orderNumber"],
@@ -37,9 +40,15 @@ function formatComponent(component: TicketComponent): string {
  * The rendering is a pure function of the ticket, so the same ticket always prints the same text.
  * The quantities keep their exact text: the printer prints what it is given, and the formatting of
  * a quantity is the WeighingMS API's job.
+ *
+ * A reprint is marked on the heading, so a replacement can never be mistaken for the original.
  */
 export function renderTicket(ticket: TicketRequest): string {
-  const lines: string[] = [TICKET_HEADING, "-".repeat(TICKET_HEADING.length)];
+  const heading =
+    ticket.isReprint === true
+      ? `${REPRINT_MARKER} ${TICKET_HEADING}`
+      : TICKET_HEADING;
+  const lines: string[] = [heading, "-".repeat(TICKET_HEADING.length)];
 
   for (const [label, field] of FIELD_LABELS) {
     lines.push(
@@ -56,7 +65,7 @@ export function renderTicket(ticket: TicketRequest): string {
 
   lines.push("-".repeat(TICKET_HEADING.length));
   lines.push(ticket.statusLine);
-  lines.push(`[BARCODE] ${ticket.batchId}`);
+  lines.push(`[BARCODE] ${ticket.barcode ?? ticket.batchId}`);
   lines.push(ticket.batchId);
 
   return lines.join("\n");
