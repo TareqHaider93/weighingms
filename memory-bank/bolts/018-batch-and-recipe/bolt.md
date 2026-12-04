@@ -3,15 +3,15 @@ id: 018-batch-and-recipe
 unit: 008-batch-and-recipe
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 003-select-batch
   - 004-load-recipe
 created: 2026-12-01T13:08:48Z
 started: 2026-12-04T08:15:00Z
-completed: null
-current_stage: implement
-stages_completed: [plan]
+completed: 2026-12-04T09:30:00Z
+current_stage: complete
+stages_completed: [plan, implement, test]
 
 requires_bolts: [015-device-integration, 017-batch-and-recipe]
 enables_bolts: [020-weighing-session, 021-weighingms-weighing-station-ui]
@@ -48,8 +48,8 @@ Deliver 2 stories of unit `008-batch-and-recipe`: select batch; load recipe.
 ## Stages
 
 - [x] **1. plan**: Written -> implementation-plan.md (approved 2026-12-04)
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
-- [ ] **3. test**: Pending -> tests + test-walkthrough.md
+- [x] **2. implement**: Complete -> source code + implementation-walkthrough.md
+- [x] **3. test**: Complete -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -75,8 +75,8 @@ Deliver 2 stories of unit `008-batch-and-recipe`: select batch; load recipe.
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes

@@ -137,7 +137,7 @@ happen. A recipe with no components is a broken answer from the outside system, 
 nothing to weigh, and the station would otherwise show an empty rail and let the operator think the work was
 done.
 
-### The Unit of a Component: The Adapter Is Widened, Additively
+### The Unit of a Component: The Station's Own Unit
 
 Story 004 asks for each component's "chemical id, name, target, **unit** and tolerance", and FR-05 says "each
 with chemical id, name, required quantity, unit and tolerance if provided".
@@ -145,20 +145,28 @@ with chemical id, name, required quantity, unit and tolerance if provided".
 The adapter's `OrgatexComponent` carries `target: Quantity` and `tolerance: Quantity` — both already whole
 milligrams — but **not** the unit the outside system stated them in. The wire format has it (the dummy serves
 `{"value": "1240.0", "unit": "g"}` for a dye and `{"value": "24.000", "unit": "kg"}` for an auxiliary), and the
-adapter's write side already knows the convention: dyes in grams, auxiliaries in kilograms. The read side drops
-it.
+adapter's write side already knows the convention: dyes in grams, auxiliaries in kilograms.
 
-So the adapter's business type is **widened**: `OrgatexComponent` gains a `unit` field beside `target` and
-`tolerance`, carrying the unit the outside system used. Nothing is repurposed — `target` and `tolerance` keep
-their meaning, and every existing caller and test is unaffected. The station's own answer then carries both the
-integer decision value and the unit it was stated in:
+**The adapter is deliberately not widened here.** Bolt 011 made that choice on purpose and wrote a test for it:
+"gives the caller no way to tell grams from kilograms" — the adapter's own comment says "no type here carries a
+unit, because the station has exactly one unit". Carrying the outside system's unit through would reverse that
+decision and break its test, which is repurposing an existing type rather than adding beside it.
+
+The requirements settle what "unit" means. **D-1**: "All quantities are integer milligrams internally. On screen,
+**always kg**." And FR-06, the recipe rail: "required quantity in kg". The station has exactly one unit —
+milligrams — and the screen unit is applied at the edge with the shared `formatKilograms`. The ui-analysis flags
+the mockup's per-component mix of grams and kilograms as the defect it is ("Mockup mixes g and kg per
+component").
+
+So the component the station shows carries **its own unit**, and it is always the same one:
 
 - `targetMg` and `toleranceMg` — whole milligrams, the values the weighing rules use (ADR-1, NFR-03).
-- `unit` — the unit the outside system stated the quantity in, for the screen to show.
+- `unit` — `"mg"`, the station's unit, stated so the answer is self-describing and the reader never has to
+  assume one.
 
-This is the same kind of widening bolt 017 did to `getAllBatches()`, and for the same reason: the requirement
-cannot be met from the port as it stands, and the alternative — reading the raw wire format from unit 008 — would
-break the boundary bolt 011 was built to establish.
+The adapter stays exactly as bolt 011 left it. No widening, no changed test, no second copy of the outside
+system's unit convention in unit 008.
+
 
 ### The 3-Second Budget Is Enforced, Not Hoped For
 
@@ -242,11 +250,8 @@ text it shows on a disabled row.
 - `batch-recipe.ts`: the recipe view the station shows, and the rule that refuses a recipe with no components.
 - `batch-selection.test.ts`, `batch-selection-routes.test.ts`, `batch-recipe.test.ts`.
 
-**`src/api/src/orgatex/orgatex-types.ts`** (modified): `OrgatexComponent` gains `unit`, the unit the outside
-system stated the quantity in.
-
-**`src/api/src/orgatex/orgatex-client.ts`** (modified): the translation carries the unit through. `target` and
-`tolerance` are unchanged.
+**`src/api/src/orgatex/`** — **not modified.** Bolt 011's adapter already reads the batches and the recipes, and
+its deliberate decision that a component carries no unit stands (see above).
 
 **`src/api/src/app.ts`, `src/api/src/main.ts`** (modified): the selection service is created from the adapter and
 the queue service, its route is mounted under `/batches`, and the service is wired to the scanner service so a
@@ -260,7 +265,8 @@ No new dependency.
 ### Dependencies
 
 - Bolt 017 (the queue and the eligibility rule): merged. Its rule and its start check are reused.
-- Bolt 011 (the OrgaTEX adapter): merged, and widened additively here, as described above.
+- Bolt 011 (the OrgaTEX adapter): merged. Its port already carries everything the recipe needs, and it is not
+  changed here.
 - Bolt 015 (the scanner adapter and the scan stream): merged. Its scan service is the source of the batch card
   scans.
 - Nothing new to install.
@@ -291,8 +297,9 @@ No new dependency.
    twice.
 3. **The station selects by itself from the scan stream**, and the UI may also post the code it saw. Both paths
    are one path, so they cannot disagree.
-4. **The adapter's component gains a `unit`.** Additive; `target` and `tolerance` are unchanged. Without it the
-   story's "unit" cannot be answered from the port as it stands.
+4. **The adapter is not widened.** Bolt 011 deliberately made the adapter's components unit-free, and wrote a test
+   for it. D-1 settles the question: the station's unit is the milligram and the screen shows kilograms. The
+   component therefore states its own unit, `"mg"`.
 5. **The recipe budget is enforced in the service** (3 000 ms, injected timer and clock), not only checked in a
    test.
 6. **The selection is all or nothing.** No selection without a recipe, ever.
@@ -335,6 +342,10 @@ Approving this plan covers the first row.
   service's dependency on the scanner service is therefore optional, so the API can be built without one.
 - **The 3-second budget is the story's number, not a measured one.** If the real OrgaTEX is slower, the budget is
   a decision to revisit, not a fact to discover.
+- **The component states the station's unit, not the source's.** The outside system states dyes in grams and
+  auxiliaries in kilograms; the station does not repeat that. D-1 puts the screen unit at the edge, so the rail
+  shows kilograms whatever the source said. If a later requirement asks for the source unit, the adapter is where
+  it has to be added — beside the existing fields, not instead of them.
 
 ### Out of Scope
 

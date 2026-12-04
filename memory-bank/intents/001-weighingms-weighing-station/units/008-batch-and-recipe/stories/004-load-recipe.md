@@ -2,11 +2,11 @@
 id: 004-load-recipe
 unit: 008-batch-and-recipe
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 018-batch-and-recipe
-implemented: false
+implemented: true
 ---
 
 # Story: 004-load-recipe
