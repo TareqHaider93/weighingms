@@ -3,14 +3,14 @@ id: 008-dummy-services
 unit: 004-dummy-services
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - 004-dummy-scales
   - 005-dummy-scale-scenarios
 created: 2026-12-01T13:08:48Z
 started: 2026-12-03T15:20:00Z
-completed: null
-current_stage: test
+completed: 2026-12-04T09:45:00Z
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-12-04T09:00:00Z
@@ -18,6 +18,9 @@ stages_completed:
   - name: implement
     completed: 2026-12-04T09:30:00Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-04T09:45:00Z
+    artifact: test-walkthrough.md
 
 requires_bolts: [007-dummy-services]
 enables_bolts: [010-dummy-services, 013-device-integration]
@@ -55,7 +58,7 @@ Deliver 2 stories of unit `004-dummy-services`: dummy scales; dummy scale scenar
 
 - [x] **1. plan**: Written -> implementation-plan.md (awaiting approval)
 - [x] **2. implement**: Complete -> source code + implementation-walkthrough.md
-- [ ] **3. test**: In progress -> tests + test-walkthrough.md
+- [x] **3. test**: Complete -> tests + test-walkthrough.md
 
 ## Expected Outcome
 
@@ -81,10 +84,27 @@ Deliver 2 stories of unit `004-dummy-services`: dummy scales; dummy scale scenar
 
 ## Success Criteria
 
-- [ ] All stories implemented and their acceptance criteria met
-- [ ] Tests passing (run only with your approval)
+- [x] All stories implemented and their acceptance criteria met
+- [x] Tests passing (run only with your approval)
 - [ ] Code reviewed and merged by pull request (one PR per bolt)
 
 ## Notes
 
 Build wave 4. Workbook steps: Steps 16, 21.
+
+The plan's stall landing point moved from `target - 0.4 x tolerance` to `target - 1.5 x tolerance`. The
+story requires a stall to stay *below* the acceptable range, and `target - 0.4 x tolerance` is inside it.
+`enter-range` was added as the fifth scenario, which the unit brief names and the prototype's two buttons
+do not cover; it lands exactly on the target.
+
+The scenario control is a proposed contract (UQ-9), like bolt 007's status update and consumption
+read-back. The OrgaTEX and scale adapters must treat it as provisional. The endpoint shape may change
+when unit 006's adapter is written; only `scale-routes.ts` would change.
+
+The dummy's scales are declared with the shared `createScaleProfile`, and
+`src/api/tests/scale-profile-consistency.test.ts` asserts the numbers equal the station's seed
+configuration's. The test sits outside the dummy's tree because the ESLint boundary keeps the dummy free
+of API business logic, and that folder is the one place where both sides may be known at once.
+
+No separate `POST /api/scales/:scaleId/reset` route was built: `reset` is one of the five scenarios the
+unit brief names, and it does the same job through the scenario endpoint.
