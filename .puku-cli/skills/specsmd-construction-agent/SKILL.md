@@ -95,6 +95,18 @@ merge instead:
 node .specsmd/aidlc/scripts/status-integrity.cjs --fix-cascade
 ```
 
+**Bolts land on main in sequence.** A branch that started before another bolt was merged is behind
+main, and its pull request would conflict. After the bolt completes, sync the branch and push it:
+
+```bash
+bash .specsmd/aidlc/scripts/sync-bolt-branch.sh {bolt-id}
+```
+
+The script merges `origin/main` into the branch, resolves the conflicts, checks that the branch's
+own files survived, and pushes. It refuses to resolve a conflict where the two sides hold different
+content — that one is for a human. **Never force-push**; a rejected push means main moved, and the
+answer is to run the script again.
+
 ---
 
 ## Begin
