@@ -27,14 +27,14 @@ export class InMemoryWeighingRecordRepository implements WeighingRecordRepositor
     const matching = this.records.filter(
       (record) => record.sessionId === sessionId,
     );
-    return matching
-      .slice()
-      .sort(
-        (left, right) =>
-          Date.parse(left.confirmedAt) - Date.parse(right.confirmedAt) ||
-          left.recordId.localeCompare(right.recordId),
-      )
-      .map(copyOf);
+    return sorted(matching);
+  }
+
+  async findByBatchId(batchId: string): Promise<WeighingRecord[]> {
+    const matching = this.records.filter(
+      (record) => record.batchId === batchId,
+    );
+    return sorted(matching);
   }
 
   findBySessionAndChemicalId(
@@ -45,13 +45,7 @@ export class InMemoryWeighingRecordRepository implements WeighingRecordRepositor
       (record) =>
         record.sessionId === sessionId && record.chemicalId === chemicalId,
     );
-    const oldest = matching
-      .slice()
-      .sort(
-        (left, right) =>
-          Date.parse(left.confirmedAt) - Date.parse(right.confirmedAt) ||
-          left.recordId.localeCompare(right.recordId),
-      )[0];
+    const oldest = sorted(matching)[0];
     return Promise.resolve(oldest === undefined ? null : copyOf(oldest));
   }
 
@@ -61,6 +55,21 @@ export class InMemoryWeighingRecordRepository implements WeighingRecordRepositor
   }
 }
 
+/** The records in the order they were written. */
+function sorted(records: readonly WeighingRecord[]): WeighingRecord[] {
+  return records
+    .slice()
+    .sort(
+      (left, right) =>
+        Date.parse(left.confirmedAt) - Date.parse(right.confirmedAt) ||
+        left.recordId.localeCompare(right.recordId),
+    )
+    .map(copyOf);
+}
+
 function copyOf(record: WeighingRecord): WeighingRecord {
-  return { ...record };
+  return {
+    ...record,
+    override: record.override === null ? null : { ...record.override },
+  };
 }

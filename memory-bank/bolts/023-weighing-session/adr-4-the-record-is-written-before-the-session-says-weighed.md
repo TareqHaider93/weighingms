@@ -131,6 +131,16 @@ weighing that never happened. That is exactly the failure the story's edge case 
 - **Previous ADRs**: ADR-1 (the quantity brand — every quantity on the record is whole
   milligrams); ADR-3 (the preconditions belong to the attempt — the quit clears them because it
   ends the attempt)
-- **Next bolts**: 024 (the supervisor override writes a record with a result of `OVERRIDDEN` and
-  must follow the same order), 026 (the completion reads the components' states, and therefore
-  depends on a `WEIGHED` component always having a record)
+- **Next bolts**: 024 (the supervisor override writes a record and must follow the same order), 026
+  (the completion reads the components' states, and therefore depends on a `WEIGHED` component
+  always having a record)
+
+  **Amended by ADR-2 of bolt 026**
+  (`memory-bank/bolts/026-weighing-session/adr-2-the-result-vocabulary-of-an-overridden-record.md`).
+  The sentence above originally read that bolt 024 "writes a record with a result of `OVERRIDDEN`".
+  The **order** this ADR pins is unchanged and still governs every path that writes a weighing
+  record. The **result vocabulary** is corrected: an overridden weighing's record keeps a `result`
+  that is the *measurement* — `UNDER` or `OVER` — and carries the *decision* in a separate
+  `override` field holding the supervisor, the reason and the time. The shared kernel's
+  `WeightClassification` is not extended and `WEIGHING_RESULTS` still has three values. See ADR-1
+  of bolt 026 for the shape.

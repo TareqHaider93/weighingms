@@ -6,6 +6,8 @@ import {
   isWeighingResult,
   toleranceBand,
   weighingRecordInvalid,
+  WEIGHING_RESULTS,
+  type RecordOverride,
   type WeighingRecordDraft,
 } from "./weighing-record";
 
@@ -34,6 +36,7 @@ function draft(
     operatorId: "op-1",
     operatorName: "R. Karim",
     confirmedAt: "2026-12-04T09:12:33.000Z",
+    override: null,
     ...overrides,
   };
 }
@@ -72,6 +75,133 @@ describe("the weighing record", () => {
   it("refuses a result it does not know", () => {
     expect(isWeighingResult("RECORDED")).toBe(false);
     expect(isWeighingResult(undefined)).toBe(false);
+  });
+});
+
+describe("the authorisation an overridden record carries", () => {
+  /** An authorisation a supervisor gave for an out-of-tolerance weighing. */
+  function override(overrides: Partial<RecordOverride> = {}): RecordOverride {
+    return {
+      supervisorId: "sup-1",
+      supervisorName: "S. Rahman",
+      reason: "Customer approved the short weight",
+      authorizedAt: "2026-12-04T09:38:00.000Z",
+      ...overrides,
+    };
+  }
+
+  it("is carried by the record", () => {
+    const record = createWeighingRecord(
+      "rec-1",
+      draft({
+        result: WeightClassification.UNDER,
+        override: override(),
+      }),
+    );
+
+    expect(record.override?.supervisorId).toBe("sup-1");
+  });
+
+  it("keeps the result a measurement of where the weight fell", () => {
+    // `UNDER`, `ACCEPTABLE` and `OVER` say where the weight fell; the authorisation says how the
+    // weighing was accepted. The record carries both, and neither is turned into the other.
+    const record = createWeighingRecord(
+      "rec-1",
+      draft({
+        result: WeightClassification.UNDER,
+        override: override(),
+      }),
+    );
+
+    expect(record.result).toBe(WeightClassification.UNDER);
+  });
+
+  it("needs a supervisor", () => {
+    expect(() =>
+      createWeighingRecord(
+        "rec-1",
+        draft({
+          result: WeightClassification.UNDER,
+          override: override({ supervisorId: "  " }),
+        }),
+      ),
+    ).toThrow(weighingRecordInvalid("the override needs a supervisor"));
+  });
+
+  it("needs a reason", () => {
+    expect(() =>
+      createWeighingRecord(
+        "rec-1",
+        draft({
+          result: WeightClassification.UNDER,
+          override: override({ reason: "   " }),
+        }),
+      ),
+    ).toThrow(weighingRecordInvalid("the override needs a reason"));
+  });
+
+  it("needs the moment it was authorised", () => {
+    expect(() =>
+      createWeighingRecord(
+        "rec-1",
+        draft({
+          result: WeightClassification.UNDER,
+          override: override({ authorizedAt: "" }),
+        }),
+      ),
+    ).toThrow(
+      weighingRecordInvalid("the override needs the moment it was authorised"),
+    );
+  });
+
+  it("does not carry the authorised reading a second time", () => {
+    // The reading that was authorised is already on the record as `actualMg`, and its
+    // classification is the record's `result`. Carrying either of them inside the authorisation as
+    // well would put the same fact in two places, and two places that could disagree.
+    const record = createWeighingRecord(
+      "rec-1",
+      draft({
+        result: WeightClassification.UNDER,
+        actualMg: 92_000,
+        override: override(),
+      }),
+    );
+
+    expect(record.actualMg).toBe(92_000);
+    expect(record.result).toBe(WeightClassification.UNDER);
+    expect(Object.keys(record.override ?? {})).toEqual([
+      "supervisorId",
+      "supervisorName",
+      "reason",
+      "authorizedAt",
+    ]);
+  });
+
+  it("cannot say the weighing was within the tolerance", () => {
+    // A weighing that was accepted on a supervisor's judgement was out of tolerance. A record
+    // that claims otherwise would be wrong.
+    expect(() =>
+      createWeighingRecord(
+        "rec-1",
+        draft({
+          result: WeightClassification.ACCEPTABLE,
+          override: override(),
+        }),
+      ),
+    ).toThrow(
+      weighingRecordInvalid(
+        "an overridden weighing was not within the tolerance",
+      ),
+    );
+  });
+
+  it("is never a fourth classification", () => {
+    // The shared kernel knows three measurements and no more. The authorisation is a field of the
+    // record, not a new result.
+    expect(WEIGHING_RESULTS).toHaveLength(3);
+    expect(
+      WEIGHING_RESULTS.every((result) => (result as string) !== "OVERRIDDEN"),
+    ).toBe(true);
   });
 });
 

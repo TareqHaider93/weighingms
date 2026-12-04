@@ -26,6 +26,7 @@ import type {
   OrgatexRecipe,
 } from "../orgatex/orgatex-types";
 
+import { InMemoryWeighingRecordRepository } from "./testing/in-memory-weighing-record-repository";
 import { InMemoryWeighingSessionRepository } from "./testing/in-memory-weighing-session-repository";
 import { createWeighingSessionService } from "./weighing-session-service";
 
@@ -195,6 +196,7 @@ async function build(): Promise<Built> {
     audit,
     weighingSession: createWeighingSessionService({
       sessions,
+      records: new InMemoryWeighingRecordRepository(),
       orgatex,
       orgatexWrite,
       queue: { assertStartable: () => Promise.resolve() },

@@ -4,6 +4,7 @@ import type { AppPrismaClient } from "../persistence/prisma-client";
 import type { WeighingRecordRepository } from "./weighing-record-repository";
 import {
   isWeighingResult,
+  type RecordOverride,
   type WeighingRecord,
   type WeighingResult,
 } from "./weighing-record";
@@ -43,6 +44,7 @@ interface RecordRow {
   operatorName: string;
   confirmedAt: Date;
   correctsRecordId: string | null;
+  override: unknown;
 }
 
 function invalidRecord(reason: string): AppError {
@@ -54,6 +56,10 @@ function invalidRecord(reason: string): AppError {
       details: { reason },
     },
   );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Reads a whole number of milligrams out of a stored record. */
@@ -70,6 +76,41 @@ function storedText(value: unknown, what: string): string {
     throw invalidRecord(`the stored record has no ${what}`);
   }
   return value;
+}
+
+/**
+ * Reads the stored override, or null when the record carries none.
+ *
+ * A record stored before the override existed carries none, and is read as a weighing that was
+ * accepted on its weight — which is exactly what it was. Anything else malformed is refused rather
+ * than trusted: an authorisation the station cannot read would leave the summary claiming that a
+ * batch was within tolerance when it was not.
+ */
+function toOverride(value: unknown): RecordOverride | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!isRecord(value)) {
+    throw invalidRecord("the stored record has a malformed override");
+  }
+  const supervisorId = value["supervisorId"];
+  const supervisorName = value["supervisorName"];
+  const reason = value["reason"];
+  const authorizedAt = value["authorizedAt"];
+  if (
+    typeof supervisorId !== "string" ||
+    typeof supervisorName !== "string" ||
+    typeof reason !== "string" ||
+    typeof authorizedAt !== "string"
+  ) {
+    throw invalidRecord("the stored record has a malformed override");
+  }
+  return {
+    supervisorId,
+    supervisorName,
+    reason,
+    authorizedAt,
+  };
 }
 
 function toRecord(row: RecordRow): WeighingRecord {
@@ -113,6 +154,7 @@ function toRecord(row: RecordRow): WeighingRecord {
     operatorName: typeof row.operatorName === "string" ? row.operatorName : "",
     confirmedAt: row.confirmedAt.toISOString(),
     correctsRecordId,
+    override: toOverride(row.override),
   };
 }
 
@@ -140,6 +182,15 @@ function toDocument(record: WeighingRecord) {
     operatorName: record.operatorName,
     confirmedAt: new Date(record.confirmedAt),
     correctsRecordId: record.correctsRecordId,
+    override:
+      record.override === null
+        ? null
+        : {
+            supervisorId: record.override.supervisorId,
+            supervisorName: record.override.supervisorName,
+            reason: record.override.reason,
+            authorizedAt: record.override.authorizedAt,
+          },
   };
 }
 
@@ -162,6 +213,14 @@ export class PrismaWeighingRecordRepository implements WeighingRecordRepository 
   async findBySessionId(sessionId: string): Promise<WeighingRecord[]> {
     const rows = await this.prisma.weighingRecord.findMany({
       where: { sessionId },
+      orderBy: { confirmedAt: "asc" },
+    });
+    return rows.map(toRecord);
+  }
+
+  async findByBatchId(batchId: string): Promise<WeighingRecord[]> {
+    const rows = await this.prisma.weighingRecord.findMany({
+      where: { batchId },
       orderBy: { confirmedAt: "asc" },
     });
     return rows.map(toRecord);

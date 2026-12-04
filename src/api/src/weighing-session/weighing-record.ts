@@ -28,6 +28,32 @@ export function isWeighingResult(value: unknown): value is WeighingResult {
 }
 
 /**
+ * A supervisor's authorisation of an out-of-tolerance weighing, as the record carries it.
+ *
+ * It is the same fact the session's component carries (bolt 024's `OverrideAuthorisation`), copied
+ * into the record at the moment of the weighing so the record is a self-contained snapshot.
+ *
+ * The authorisation is **not** a fourth classification. `UNDER`, `ACCEPTABLE` and `OVER` say where
+ * the weight fell; the authorisation says how the weighing was accepted. The record carries both,
+ * one as its `result` and one as this field (ADR-1 and ADR-2 of bolt 026).
+ *
+ * It carries only what the record does not already say: **who** authorised the weighing, **why**
+ * and **when**. The authorised reading is on the record already, as `actualMg`, and the reading's
+ * classification is its `result` — carrying either of them here as well would put the same fact in
+ * two places, and two places that could disagree.
+ */
+export interface RecordOverride {
+  /** The supervisor who authorised the weighing. */
+  readonly supervisorId: string;
+  /** The supervisor's name. */
+  readonly supervisorName: string;
+  /** Why the weighing was accepted. Never empty and never blank. */
+  readonly reason: string;
+  /** When the supervisor authorised it, as an ISO timestamp. */
+  readonly authorizedAt: string;
+}
+
+/**
  * The acceptable band of a weighing, as two absolute edges in whole milligrams.
  *
  * FR-25 asks for "tolerance minimum and maximum (snapshot)". Storing the two edges rather than a
@@ -100,6 +126,14 @@ export interface WeighingRecordDraft {
   readonly operatorName: string;
   /** When it was confirmed, as an ISO timestamp. */
   readonly confirmedAt: string;
+  /**
+   * The supervisor's authorisation of this weighing, or null when it was accepted on its weight.
+   *
+   * The presence of an authorisation is what makes the record an **overridden** record: the
+   * summary reads it as the component's status `OVERRIDDEN`, and the ticket's status line names
+   * it. It is written once, with the record, and is never edited (ADR-1 and ADR-2 of bolt 026).
+   */
+  readonly override: RecordOverride | null;
 }
 
 /** One immutable record of a confirmed weighing. */
@@ -188,6 +222,31 @@ export function createWeighingRecord(
   }
   if (!isWholeMg(draft.tareMg)) {
     throw weighingRecordInvalid("the tare is not a whole number of milligrams");
+  }
+
+  const override = draft.override;
+  if (override !== null) {
+    // An authorisation that cannot be read would say nothing about the weighing, and a record
+    // that claims to be overridden without saying who authorised it would be a lie. The rule is
+    // the same as the session's own (bolt 024): the reason is never blank.
+    if (override.supervisorId.trim() === "") {
+      throw weighingRecordInvalid("the override needs a supervisor");
+    }
+    if (override.reason.trim() === "") {
+      throw weighingRecordInvalid("the override needs a reason");
+    }
+    if (override.authorizedAt.trim() === "") {
+      throw weighingRecordInvalid(
+        "the override needs the moment it was authorised",
+      );
+    }
+    // A weighing that was accepted on a supervisor's judgement was out of tolerance. A record
+    // that claims to be overridden and says it was acceptable would be wrong.
+    if (draft.result === WeightClassification.ACCEPTABLE) {
+      throw weighingRecordInvalid(
+        "an overridden weighing was not within the tolerance",
+      );
+    }
   }
 
   return {

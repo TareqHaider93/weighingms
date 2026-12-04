@@ -23,20 +23,27 @@ import type { SessionRepository } from "./session-repository";
 import {
   createWeighingRecord,
   toleranceBand,
+  type RecordOverride,
   type WeighingRecord,
 } from "./weighing-record";
 import type { WeighingRecordRepository } from "./weighing-record-repository";
 import {
   evaluateConfirmationVerdict,
   evaluateOverrideVerdict,
+  judgeReading,
   type ConfirmationVerdict,
   type OverrideVerdict,
 } from "./weighing-session-gate";
+import {
+  evaluateSurplusReport,
+  type SurplusReport,
+} from "./weighing-session-overshoot";
 import {
   applyOverride,
   confirmContainer,
   confirmLot,
   handOver,
+  overrideNotPending,
   overrideReasonMissing,
   quitComponent,
   recordWeighing,
@@ -55,13 +62,15 @@ import {
 
 /**
  * The use cases of the weighing session: opening a session, selecting a chemical, establishing the
- * preconditions of the active component and gating the confirmation.
+ * preconditions of the active component, gating the confirmation and reporting the overshoot of a
+ * live reading.
  *
  * The service is where the domain meets the world. It reads the recipe from the outside system,
  * asks the outside system to move the batch to WEIGHING, reads and writes the session through the
  * repository, looks the container up through the container service and asks the scale unit for the
  * scale-side facts. It holds no rules of its own: every rule about what a session may be lives in
- * the aggregate, and the gate's rules live in the gate.
+ * the aggregate, the gate's rules live in the gate and the overshoot's rules live in the overshoot
+ * module.
  */
 
 /** The clock the timestamps are read from. */
@@ -140,6 +149,14 @@ export interface OverrideOutcome {
   readonly override: OverrideAuthorisation | null;
   /** The classification of the authorised reading, so the record can show it was under or over. */
   readonly classification: WeightClassification | null;
+  /**
+   * The weighing record that was written, when the override was accepted.
+   *
+   * The record is written **before** this answer is sent (ADR-4), so the component is only
+   * `OVERRIDDEN` when the record is already in the store. It carries the authorisation and the
+   * classification of the authorised reading (ADR-1 of bolt 026).
+   */
+  readonly record: WeighingRecord | null;
   /** The gate's verdict, with every condition that was missing. */
   readonly verdict: OverrideVerdict;
 }
@@ -244,6 +261,22 @@ export interface WeighingSessionService {
     requestedScaleId: string | null,
     actor: SessionActor,
   ): Promise<ConfirmationOutcome>;
+  /**
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading is judged exactly as the confirmation gate judges it, so the surplus and the gate's
+   * verdict can never disagree about the same reading. The report writes nothing: an overshoot is a
+   * fact about a reading, and the operator can remove material and bring the weight back into
+   * range.
+   *
+   * The reading may be absent, in which case the report states the session's own facts and no
+   * surplus.
+   */
+  getOvershoot(
+    sessionId: string,
+    netMg: number | null,
+    actor: SessionActor,
+  ): Promise<SurplusReport>;
   /**
    * Abandons the current attempt on the active component (FR-27).
    *
@@ -412,6 +445,38 @@ export async function selectScaleFor(
     // fix.
     return null;
   }
+}
+
+/**
+ * The approaching percentage the shared kernel works in.
+ *
+ * The station configuration stores a percentage in **basis points** (bolt 005: 1 000 is 10 %) and
+ * the shared kernel works in **whole percent** (bolt 002). The conversion is made here, at the
+ * API's edge, and it is made **downwards** — basis points divided by 100 — because basis points
+ * are the finer unit (ADR-4).
+ *
+ * A configured percentage that is not a whole number of percent (1 250 basis points is 12.5 %) is
+ * **refused**, never rounded. The kernel cannot execute that rule at all — it refuses a
+ * non-integer — and rounding it would mean the station quietly ran a rule the supervisor did not
+ * configure, invisibly. The refusal names the value so the configuration can be fixed.
+ */
+export function approachingPercentFromBasisPoints(basisPoints: number): number {
+  const percent = basisPoints / 100;
+  if (!Number.isSafeInteger(percent)) {
+    throw new AppError(
+      "INVALID_APPROACHING_PERCENT",
+      "The configured approaching percentage is not a whole number of percent",
+      {
+        status: 400,
+        details: {
+          approachingPercentageBasisPoints: basisPoints,
+          reason:
+            "the approaching percentage must be a whole number of percent, because the weighing rules work in whole percent",
+        },
+      },
+    );
+  }
+  return percent;
 }
 
 /** The session as the browser receives it, with the active and the suggested component. */
@@ -632,6 +697,51 @@ export function createWeighingSessionService({
   }
 
   /**
+   * The approaching percentage the shared kernel works in.
+   *
+   * The configuration is read once and converted once. A configuration that cannot be read leaves
+   * the station without a hint threshold, and the neutral value of zero is used: the hints then
+   * never appear, and the classification and the surplus — the things the report is about — are
+   * unaffected by the threshold in any case.
+   */
+  async function readApproachingPercent(): Promise<number> {
+    const configuration = await readConfiguration();
+    if (configuration === undefined) {
+      return 0;
+    }
+    return approachingPercentFromBasisPoints(
+      configuration.approachingPercentageBasisPoints,
+    );
+  }
+
+  /**
+   * Reports the overshoot of a live reading against the active component (FR-28).
+   *
+   * The reading is judged by the shared judgement, so the surplus and the confirmation gate agree
+   * about every reading. Nothing is written: an overshoot is a fact about a reading, and the
+   * operator can bring the weight back into range.
+   */
+  async function overshoot(
+    session: WeighingSession,
+    netMg: number | null,
+  ): Promise<SurplusReport> {
+    const { active } = viewParts(session);
+    const scale = await selectScaleFor(active, await readConfiguration());
+    const result = judgeReading(
+      active,
+      scale,
+      netMg,
+      await readApproachingPercent(),
+    );
+    return evaluateSurplusReport({
+      component: active,
+      scale,
+      netMg,
+      result,
+    });
+  }
+
+  /**
    * Changes the session and saves it.
    *
    * The save happens before the answer is sent, so a reload finds the confirmed lot and the
@@ -656,14 +766,20 @@ export function createWeighingSessionService({
    *
    * A component that already has a record is refused here: a second confirmation creates no
    * second record.
+   *
+   * The record carries the supervisor's authorisation when the weighing was accepted on a
+   * judgement (FR-26). The authorisation is **not** a fourth classification: the record's `result`
+   * stays the measurement of where the weight fell, and the authorisation says how the weighing was
+   * accepted (ADR-1 and ADR-2 of bolt 026).
    */
   async function writeRecord(
     session: WeighingSession,
     component: SessionComponent,
     scale: ScaleProfile | null,
     netMg: number,
-    verdict: ConfirmationVerdict,
+    verdict: { readonly classification: WeightClassification | null },
     actor: SessionActor,
+    override: RecordOverride | null = null,
   ): Promise<WeighingRecord> {
     if (records === undefined) {
       // Without a record store there is nowhere to put the weighing, and a confirmation that
@@ -713,6 +829,7 @@ export function createWeighingSessionService({
       operatorId: actor.operatorId,
       operatorName: actor.operatorName,
       confirmedAt: new Date(clock.now()).toISOString(),
+      override,
     });
 
     try {
@@ -836,6 +953,11 @@ export function createWeighingSessionService({
     async getGate(sessionId, actor) {
       const session = await read(sessionId, actor);
       return judge(session.session, null, null);
+    },
+
+    async getOvershoot(sessionId, netMg, actor) {
+      const session = await read(sessionId, actor);
+      return overshoot(session.session, netMg);
     },
 
     async confirmWeighing(sessionId, netMg, requestedScaleId, actor) {
@@ -976,8 +1098,47 @@ export function createWeighingSessionService({
         netMg: request.netMg,
       };
 
+      // A component that is already finished cannot be overridden a second time. The rule is
+      // checked **before** the record is written, so a refused attempt leaves no record behind:
+      // the record would say that a second supervisor accepted a weight that was already accepted.
+      if (active.state === "WEIGHED" || active.state === "OVERRIDDEN") {
+        throw overrideNotPending(chemicalId, active.state);
+      }
+
+      // The record is written **before** the session is told, in ADR-4's order. The component
+      // becomes `OVERRIDDEN` with the record's id only once the record is in the store, so a
+      // component that is finished always has a record behind it — which is what the completion
+      // (bolt 026) depends on and what the summary reads.
+      //
+      // The record's `result` is the **classification of the authorised reading**, so the record
+      // says the material was short or long, and its `override` says that a supervisor accepted it
+      // (ADR-1 of bolt 026). The result is never `ACCEPTABLE`: an out-of-tolerance weighing was not
+      // acceptable, it was overridden.
+      const record = await writeRecord(
+        session.session,
+        active,
+        scale,
+        request.netMg,
+        verdict,
+        actor,
+        {
+          supervisorId: authorisation.supervisorId,
+          supervisorName: authorisation.supervisorName,
+          reason: authorisation.reason,
+          authorizedAt: authorisation.authorizedAt,
+        },
+      );
+
       const changed = applyOverride(session.session, chemicalId, authorisation);
-      await sessions.save(changed);
+      const withRecord: WeighingSession = {
+        ...changed,
+        components: changed.components.map((component) =>
+          component.chemicalId === chemicalId
+            ? { ...component, recordId: record.recordId }
+            : component,
+        ),
+      };
+      await sessions.save(withRecord);
 
       // The audit event is written before the answer is sent: an override that happened but was
       // not recorded is the worst outcome there is. The supervisor is the actor, because the
@@ -1000,6 +1161,7 @@ export function createWeighingSessionService({
         result: "OVERRIDDEN",
         override: authorisation,
         classification: verdict.classification,
+        record,
         verdict,
       };
     },

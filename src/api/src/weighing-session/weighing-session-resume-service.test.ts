@@ -223,6 +223,7 @@ function harness(
       await records.append(record);
     },
     findById: (recordId) => records.findById(recordId),
+    findByBatchId: (batchId) => records.findByBatchId(batchId),
     findBySessionId: (sessionId) => records.findBySessionId(sessionId),
     findBySessionAndChemicalId: (sessionId, chemicalId) =>
       records.findBySessionAndChemicalId(sessionId, chemicalId),

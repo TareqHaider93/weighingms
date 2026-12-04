@@ -19,6 +19,13 @@ export interface WeighingRecordRepository {
   /** The records of a session, in the order they were written. */
   findBySessionId(sessionId: string): Promise<WeighingRecord[]>;
   /**
+   * The records of a batch, in the order they were written.
+   *
+   * This is how the review of a completed batch finds its summary: the summary is a read model
+   * over the stored records, and the batch is what the queue lists.
+   */
+  findByBatchId(batchId: string): Promise<WeighingRecord[]>;
+  /**
    * The record of one component of one session, or null when it has none.
    *
    * This is what makes "a second confirmation creates no second record" a question the store can

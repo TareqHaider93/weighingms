@@ -128,6 +128,9 @@ model WeighingSession {
   components  Json
   activeChemicalId String?
   measurement Json?
+  // Unit 009 (bolt 026). The moment the batch was completed. It is written together with the
+  // status, so there is no state in which the station says "completed" without saying when.
+  completedAt DateTime?
 
   @@index([batchId])
   @@index([operatorId])
@@ -164,6 +167,12 @@ model WeighingRecord {
   operatorName    String
   confirmedAt     DateTime
   correctsRecordId String?
+  // Unit 009 (bolt 026). The supervisor's authorisation of an out-of-tolerance weighing, or null
+  // for a weighing accepted on its weight. It is a JSON object of strings and a whole number of
+  // milligrams. The presence of an authorisation is what makes the record an overridden record:
+  // the summary reads it as the component's status OVERRIDDEN. It is written once, with the
+  // record, and is never edited (ADR-1 of bolt 026).
+  override        Json?
 
   @@index([sessionId])
   @@index([batchId])

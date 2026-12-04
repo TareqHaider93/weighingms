@@ -41,6 +41,7 @@ import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memor
 import { createWritebackService } from "./writeback/writeback-service";
 import { PrismaWeighingRecordRepository } from "./weighing-session/prisma-weighing-record-repository";
 import { PrismaWeighingSessionRepository } from "./weighing-session/prisma-weighing-session-repository";
+import { createCompletionService } from "./weighing-session/weighing-session-completion-service";
 import { createWeighingSessionService } from "./weighing-session/weighing-session-service";
 
 // The repository keeps a single .env at its root.
@@ -92,9 +93,10 @@ logger.info(
   "OrgaTEX adapter configured",
 );
 
-// The sessions are stored in one place and read by two modules: the weighing session, which owns
-// the rules, and the batch queue, which shows the operator which batches have an open session
-// (FR-44). The queue asks the repository's port and learns nothing about the session's rules.
+// The sessions are stored in one place and read by three modules: the weighing session, which
+// owns the rules, the batch queue, which shows the operator which batches have an open session
+// (FR-44), and the completion, which reads the finished session to summarise it (FR-30). The queue
+// asks the repository's port and learns nothing about the session's rules.
 const sessionStore = new PrismaWeighingSessionRepository(prisma);
 
 const batches = createBatchQueueService({ orgatex, sessions: sessionStore });
@@ -221,6 +223,21 @@ const weighingSession = createWeighingSessionService({
   audit,
 });
 
+// The completion of a weighing session and the summary that is read from it (FR-30, FR-31,
+// FR-32). It shares the session store, the record store, the write-back and the printing side with
+// the rest of the station, and it asks the outside system for the batch's own description only to
+// fill the ticket.
+const weighingSessionCompletion = createCompletionService({
+  sessions: sessionStore,
+  records: new PrismaWeighingRecordRepository(prisma),
+  writeback,
+  tickets,
+  orgatexWrite: orgatex,
+  orgatex,
+  clock: { now: () => Date.now() },
+  logger,
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -238,6 +255,7 @@ const app = createApp({
   devices,
   tickets,
   weighingSession,
+  weighingSessionCompletion,
 });
 
 const server = app.listen(config.apiPort, () => {

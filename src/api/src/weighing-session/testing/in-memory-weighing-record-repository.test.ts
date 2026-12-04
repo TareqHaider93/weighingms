@@ -31,6 +31,7 @@ function record(overrides: Partial<WeighingRecord> = {}): WeighingRecord {
     operatorName: "R. Karim",
     confirmedAt: "2026-12-04T09:12:33.000Z",
     correctsRecordId: null,
+    override: null,
     ...overrides,
   };
 }
