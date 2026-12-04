@@ -41,6 +41,7 @@ import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memor
 import { createWritebackService } from "./writeback/writeback-service";
 import { PrismaWeighingRecordRepository } from "./weighing-session/prisma-weighing-record-repository";
 import { PrismaWeighingSessionRepository } from "./weighing-session/prisma-weighing-session-repository";
+import { createCompletionService } from "./weighing-session/weighing-session-completion-service";
 import { createWeighingSessionService } from "./weighing-session/weighing-session-service";
 
 // The repository keeps a single .env at its root.
@@ -216,6 +217,21 @@ const weighingSession = createWeighingSessionService({
   audit,
 });
 
+// The completion of a weighing session and the summary that is read from it (FR-30, FR-31,
+// FR-32). It shares the session store, the record store, the write-back and the printing side with
+// the rest of the station, and it asks the outside system for the batch's own description only to
+// fill the ticket.
+const weighingSessionCompletion = createCompletionService({
+  sessions: new PrismaWeighingSessionRepository(prisma),
+  records: new PrismaWeighingRecordRepository(prisma),
+  writeback,
+  tickets,
+  orgatexWrite: orgatex,
+  orgatex,
+  clock: { now: () => Date.now() },
+  logger,
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -233,6 +249,7 @@ const app = createApp({
   devices,
   tickets,
   weighingSession,
+  weighingSessionCompletion,
 });
 
 const server = app.listen(config.apiPort, () => {

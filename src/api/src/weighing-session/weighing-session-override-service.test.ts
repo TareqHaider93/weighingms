@@ -24,7 +24,10 @@ import type {
   SupervisorAuthorizer,
 } from "../auth/supervisor-authorization";
 
+import { InMemoryWeighingRecordRepository } from "./testing/in-memory-weighing-record-repository";
 import { InMemoryWeighingSessionRepository } from "./testing/in-memory-weighing-session-repository";
+import type { SessionRepository } from "./session-repository";
+import type { WeighingRecordRepository } from "./weighing-record-repository";
 import {
   createWeighingSessionService,
   type SessionActor,
@@ -95,10 +98,14 @@ function configuration(): RuleConfiguration {
 interface Harness {
   service: ReturnType<typeof createWeighingSessionService>;
   sessions: InMemoryWeighingSessionRepository;
+  /** The weighing records the service wrote, in order. */
+  records: InMemoryWeighingRecordRepository;
   /** The audit events the service wrote, in order. */
   events: AuditEvent[];
   /** The badges and PINs the authoriser was asked about, in order. */
   authorisations: { badgeId: string; pin: string }[];
+  /** The order the two stores were written in, for ADR-4's rule. */
+  writes: string[];
 }
 
 function harness(
@@ -116,8 +123,10 @@ function harness(
   } = {},
 ): Harness {
   const sessions = new InMemoryWeighingSessionRepository();
+  const recordStore = new InMemoryWeighingRecordRepository();
   const events: AuditEvent[] = [];
   const authorisations: { badgeId: string; pin: string }[] = [];
+  const writes: string[] = [];
 
   const orgatex: OrgatexPort = {
     async getAllBatches() {
@@ -221,8 +230,32 @@ function harness(
     },
   };
 
+  // The two stores are wrapped so the **order** of the two writes is visible, which is what
+  // ADR-4's rule is about.
+  const observedRecords: WeighingRecordRepository = {
+    async append(record) {
+      writes.push("record");
+      await recordStore.append(record);
+    },
+    findById: (recordId) => recordStore.findById(recordId),
+    findBySessionId: (sessionId) => recordStore.findBySessionId(sessionId),
+    findByBatchId: (batchId) => recordStore.findByBatchId(batchId),
+    findBySessionAndChemicalId: (sessionId, chemicalId) =>
+      recordStore.findBySessionAndChemicalId(sessionId, chemicalId),
+  };
+
+  const observedSessions: SessionRepository = {
+    findOpenByBatchId: (batchId) => sessions.findOpenByBatchId(batchId),
+    findById: (sessionId) => sessions.findById(sessionId),
+    async save(session) {
+      writes.push("session");
+      await sessions.save(session);
+    },
+  };
+
   const dependencies = {
-    sessions,
+    sessions: observedSessions,
+    records: observedRecords,
     orgatex,
     orgatexWrite,
     queue,
@@ -245,7 +278,14 @@ function harness(
         supervisorAuthorizer: authorizer,
       });
 
-  return { service, sessions, events, authorisations };
+  return {
+    service,
+    sessions,
+    records: recordStore,
+    events,
+    authorisations,
+    writes,
+  };
 }
 
 /** A session with the component active and every precondition established. */
@@ -432,6 +472,107 @@ describe("the supervisor override", () => {
     await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
 
     expect(authorisations).toEqual([{ badgeId: "B-2001", pin: "7391" }]);
+  });
+});
+
+describe("the weighing record an override writes", () => {
+  it("is written", async () => {
+    // The summary is a read model over the stored records, so an overridden weighing that wrote
+    // no record would be invisible in it. ADR-1 and ADR-2 of bolt 026 close that gap.
+    const { service, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(records.all()).toHaveLength(1);
+  });
+
+  it("carries the authorised reading as its actual weight", async () => {
+    const { service, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(records.all()[0]?.actualMg).toBe(92_000);
+  });
+
+  it("keeps the result a measurement of where the weight fell", async () => {
+    // The reading was short, so the measurement is `UNDER`. The decision is not a fourth
+    // measurement: it is in the record's own `override` field.
+    const { service, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(records.all()[0]?.result).toBe("UNDER");
+  });
+
+  it("carries the supervisor, the reason and the time", async () => {
+    const { service, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(records.all()[0]?.override).toEqual({
+      supervisorId: "sup-1",
+      supervisorName: "S. Rahman",
+      reason: "Customer approved the short weight",
+      authorizedAt: "2026-12-04T09:30:00.000Z",
+    });
+  });
+
+  it("does not carry the authorised reading a second time", async () => {
+    // The reading is already on the record as `actualMg` and its classification is the `result`.
+    const { service, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(Object.keys(records.all()[0]?.override ?? {})).toEqual([
+      "supervisorId",
+      "supervisorName",
+      "reason",
+      "authorizedAt",
+    ]);
+  });
+
+  it("is written before the session is told the component is overridden", async () => {
+    // ADR-4's order: the record first and the session second, so an `OVERRIDDEN` component always
+    // has a record behind it.
+    const { service, writes } = harness();
+    await ready(service);
+    writes.length = 0;
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    expect(writes).toEqual(["record", "session"]);
+  });
+
+  it("gives the component the record's id", async () => {
+    const { service, sessions, records } = harness();
+    await ready(service);
+
+    await service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR);
+
+    const stored = await sessions.findById("session-1");
+    expect(stored?.components[0]?.recordId).toBe(records.all()[0]?.recordId);
+  });
+
+  it("is not written for a refused attempt", async () => {
+    const { service, records } = harness({
+      authorizationFailure: new AppError(
+        "SUPERVISOR_AUTHORIZATION_REFUSED",
+        "Supervisor badge or PIN is not valid",
+        { status: 403 },
+      ),
+    });
+    await ready(service);
+
+    await expect(
+      service.overrideWeighing("session-1", "DYE-4471", OVERRIDE, ACTOR),
+    ).rejects.toThrow(AppError);
+
+    expect(records.all()).toHaveLength(0);
   });
 });
 

@@ -44,6 +44,7 @@ interface SessionRow {
   components: unknown;
   activeChemicalId: string | null;
   measurement: unknown;
+  completedAt: Date | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -296,6 +297,22 @@ function toMeasurement(value: unknown): LiveMeasurement | null {
   return { chemicalId, isRunning, updatedAt };
 }
 
+/**
+ * Reads the stored completion moment, or null when the session has none.
+ *
+ * A session stored before the completion existed has none, and is read as a session that has not
+ * been completed — which is exactly what it was.
+ */
+function toCompletedAt(value: Date | null): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    throw invalidRecord("the stored session has a malformed completion moment");
+  }
+  return value.toISOString();
+}
+
 function toSession(row: SessionRow): WeighingSession {
   if (!isSessionStatus(row.status)) {
     throw invalidRecord("the stored status is not one the station knows");
@@ -315,6 +332,7 @@ function toSession(row: SessionRow): WeighingSession {
     operatorName: row.operatorName,
     startedAt: row.startedAt.toISOString(),
     status,
+    completedAt: toCompletedAt(row.completedAt),
     components,
     activeChemicalId: row.activeChemicalId,
     measurement: toMeasurement(row.measurement),
@@ -336,6 +354,8 @@ function toDocument(session: WeighingSession) {
     operatorName: session.operatorName,
     startedAt: new Date(session.startedAt),
     status: session.status,
+    completedAt:
+      session.completedAt === null ? null : new Date(session.completedAt),
     components: session.components.map((component) => ({
       chemicalId: component.chemicalId,
       name: component.name,

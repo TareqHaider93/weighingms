@@ -2,11 +2,11 @@
 id: 012-completion-summary-and-review
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 026-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 012-completion-summary-and-review
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a completed B-24187, **When** the summary is read, **Then** it shows required, actual and status per component, total dispensed, elapsed time, operator, overrides and write-back status
-- [ ] **Given** a WEIGHED batch is opened later, **When** it is viewed, **Then** the stored summary is shown read-only
-- [ ] **Given** the application is restarted, **When** the summary is read, **Then** the records are still there
+- [x] **Given** a completed B-24187, **When** the summary is read, **Then** it shows required, actual and status per component, total dispensed, elapsed time, operator, overrides and write-back status
+- [x] **Given** a WEIGHED batch is opened later, **When** it is viewed, **Then** the stored summary is shown read-only
+- [x] **Given** the application is restarted, **When** the summary is read, **Then** the records are still there
 
 ## Requirements
 

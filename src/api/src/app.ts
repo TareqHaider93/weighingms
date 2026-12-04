@@ -28,6 +28,8 @@ import { createTicketRouter } from "./tickets/ticket-routes";
 import type { PrintJobService } from "./tickets/print-job-service";
 import { createWritebackRouter } from "./writeback/writeback-routes";
 import type { WritebackService } from "./writeback/writeback-service";
+import { createWeighingSessionCompletionRouter } from "./weighing-session/weighing-session-completion-routes";
+import type { WeighingSessionCompletionService } from "./weighing-session/weighing-session-completion-service";
 import { createWeighingSessionRouter } from "./weighing-session/weighing-session-routes";
 import type { WeighingSessionService } from "./weighing-session/weighing-session-service";
 
@@ -59,6 +61,11 @@ export interface AppDependencies {
   tickets?: PrintJobService;
   /** When given together with `auth`, the signed-in `/weighing-session` routes are mounted. */
   weighingSession?: WeighingSessionService;
+  /**
+   * When given together with `auth`, the completion and the summary routes are mounted beside the
+   * weighing session's own, on the same path.
+   */
+  weighingSessionCompletion?: WeighingSessionCompletionService;
 }
 
 /** Builds the Express app: request logging with a request id, `GET /health`, `/auth`, `/audit`, `/containers`, `/config`, `/batches`, `/writeback`, `/scales`, `/scanner`, `/devices` and `/tickets` routes and the standard error responses. */
@@ -78,6 +85,7 @@ export function createApp({
   devices,
   tickets,
   weighingSession,
+  weighingSessionCompletion,
 }: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -152,6 +160,15 @@ export function createApp({
     app.use(
       "/weighing-session",
       createWeighingSessionRouter(weighingSession, auth),
+    );
+  }
+
+  // The completion and the summaries sit beside the session's own routes, on the same path: they
+  // are the last moments of the same session, not a separate resource.
+  if (auth && weighingSessionCompletion) {
+    app.use(
+      "/weighing-session",
+      createWeighingSessionCompletionRouter(weighingSessionCompletion, auth),
     );
   }
 
