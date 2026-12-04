@@ -11,8 +11,11 @@ stories:
 created: 2026-12-01T13:08:48Z
 started: 2026-12-04T06:19:42Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-04T06:19:42Z
+    artifact: implementation-plan.md
 
 requires_bolts: [011-orgatex-integration]
 enables_bolts: [020-weighing-session, 026-weighing-session, 030-weighingms-weighing-station-ui, 031-weighingms-weighing-station-ui]
@@ -50,7 +53,7 @@ Deliver 3 stories of unit `005-orgatex-integration`: post consumption idempotent
 ## Stages
 
 - [x] **1. plan**: Written -> implementation-plan.md
-- [ ] **2. implement**: Pending -> source code + implementation-walkthrough.md
+- [x] **2. implement**: Done -> source code + implementation-walkthrough.md
 - [ ] **3. test**: Pending -> tests + test-walkthrough.md
 
 ## Expected Outcome

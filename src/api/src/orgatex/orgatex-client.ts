@@ -1,13 +1,19 @@
 import { quantityFromDecimal } from "@weighingms/shared";
 
 import { orgatexResponseInvalid, orgatexUnavailable } from "./orgatex-errors";
-import type { OrgatexPort } from "./orgatex-port";
 import type {
   OrgatexBatchStatus,
   OrgatexBatchSummary,
   OrgatexComponent,
+  OrgatexComponentKind,
   OrgatexRecipe,
 } from "./orgatex-types";
+import type { OrgatexWritePort } from "./orgatex-write-port";
+import type {
+  OrgatexBatchState,
+  OrgatexConsumption,
+  OrgatexConsumptionResult,
+} from "./orgatex-write-types";
 
 /**
  * The HTTP client that speaks the OrgaTEX wire format and translates the answers into the adapter's business
@@ -159,19 +165,63 @@ function translateRecipe(recipe: unknown): OrgatexRecipe {
   };
 }
 
+/**
+ * Writes a quantity the way the outside system expects it: exact decimal text plus a unit.
+ *
+ * The unit follows the kind of the component, because that is how the outside system states the
+ * same quantities in its recipes: dyes in grams, auxiliaries in kilograms. The text never carries
+ * more detail than a milligram.
+ */
+function toWireMeasure(
+  milligrams: number,
+  kind: OrgatexComponentKind,
+): { value: string; unit: "g" | "kg" } {
+  if (kind === "DYE") {
+    return { value: (milligrams / 1_000).toFixed(3), unit: "g" };
+  }
+  return { value: (milligrams / 1_000_000).toFixed(6), unit: "kg" };
+}
+
+/** A call to the outside system: the method, the path, and optionally a body and extra headers. */
+interface CallOptions {
+  method: string;
+  path: string;
+  /** The request body, sent as JSON. */
+  body?: unknown;
+  /** Headers the outside system needs besides the usual ones. */
+  headers?: Record<string, string>;
+}
+
+/** What the outside system answered: the body and the status it answered with. */
+interface CallAnswer {
+  body: unknown;
+  status: number;
+}
+
 export function createOrgatexClient({
   baseUrl,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
-}: OrgatexClientOptions): OrgatexPort {
+}: OrgatexClientOptions): OrgatexWritePort {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function call(path: string): Promise<unknown> {
+  async function call({
+    method,
+    path,
+    body,
+    headers = {},
+  }: CallOptions): Promise<CallAnswer> {
     let response: Response;
     try {
       response = await fetchImpl(`${root}${path}`, {
+        method,
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { accept: "application/json" },
+        headers: {
+          accept: "application/json",
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+          ...headers,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch (error) {
       throw orgatexUnavailable(
@@ -183,18 +233,22 @@ export function createOrgatexClient({
         `the outside system answered with status ${response.status.toString()}`,
       );
     }
-    let body: unknown;
+    let answer: unknown;
     try {
-      body = await response.json();
+      answer = await response.json();
     } catch {
       throw orgatexResponseInvalid("the answer was not JSON");
     }
-    return body;
+    return { body: answer, status: response.status };
+  }
+
+  async function get(path: string): Promise<unknown> {
+    return (await call({ method: "GET", path })).body;
   }
 
   return {
     async getAllBatches(): Promise<OrgatexBatchSummary[]> {
-      const body = await call("/api/batches");
+      const body = await get("/api/batches");
       if (!isRecord(body)) {
         throw orgatexResponseInvalid("the answer must be an object");
       }
@@ -208,7 +262,7 @@ export function createOrgatexClient({
     },
 
     async getReleasedBatches(): Promise<OrgatexBatchSummary[]> {
-      const body = await call("/api/batches");
+      const body = await get("/api/batches");
       if (!isRecord(body)) {
         throw orgatexResponseInvalid("the answer must be an object");
       }
@@ -229,10 +283,51 @@ export function createOrgatexClient({
     },
 
     async getRecipe(batchId: string): Promise<OrgatexRecipe> {
-      const body = await call(
+      const body = await get(
         `/api/batches/${encodeURIComponent(batchId)}/recipe`,
       );
       return translateRecipe(body);
+    },
+
+    async postConsumption(
+      consumption: OrgatexConsumption,
+    ): Promise<OrgatexConsumptionResult> {
+      const answer = await call({
+        method: "POST",
+        path: `/api/batches/${encodeURIComponent(consumption.batchId)}/consumption`,
+        // The key travels in the header, never in the body: the body describes the weighing, and
+        // the key describes the posting.
+        headers: { "idempotency-key": consumption.idempotencyKey },
+        body: {
+          components: consumption.components.map((component) => ({
+            code: component.code,
+            actual: toWireMeasure(component.actual, component.kind),
+          })),
+        },
+      });
+      if (!isRecord(answer.body)) {
+        throw orgatexResponseInvalid("the answer must be an object");
+      }
+      return {
+        consumptionId: requireString(
+          answer.body["consumptionId"],
+          "consumptionId",
+        ),
+        // A first posting is answered with 201 and a repeated one with 200, because the outside
+        // system replayed the record it already held. The status is the only place that fact shows.
+        isReplay: answer.status === 200,
+      };
+    },
+
+    async updateBatchStatus(
+      batchId: string,
+      status: OrgatexBatchState,
+    ): Promise<void> {
+      await call({
+        method: "PATCH",
+        path: `/api/batches/${encodeURIComponent(batchId)}/status`,
+        body: { status },
+      });
     },
   };
 }
