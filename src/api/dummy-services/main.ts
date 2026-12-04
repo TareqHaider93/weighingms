@@ -16,7 +16,8 @@ const logger = createLogger({
   nodeEnv: config.nodeEnv,
 });
 
-const app = createDummyApp({ logger, state: createDummyState() });
+const state = createDummyState();
+const app = createDummyApp({ logger, state });
 
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port }, "WeighingMS dummy services listening");
@@ -24,6 +25,7 @@ const server = app.listen(config.port, () => {
 
 function shutdown(signal: string): void {
   logger.info({ signal }, "shutting down");
+  state.scales.stopAll();
   server.close(() => {
     process.exit(0);
   });

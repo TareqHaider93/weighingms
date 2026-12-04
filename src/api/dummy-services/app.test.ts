@@ -76,6 +76,9 @@ describe("createDummyApp", () => {
     expect(events.body.events).toEqual([]);
     const jobs = await request(app).get("/api/tickets");
     expect(jobs.body.jobs).toEqual([]);
+    const weight = await request(app).get("/api/scales/precision/weight");
+    expect(weight.body.grossMg).toBe(0);
+    expect(weight.body.tareMg).toBe(0);
   });
 
   it("answers an unknown route with 404 in the dummy's own error format", async () => {
@@ -108,6 +111,7 @@ describe("createDummyApp", () => {
     const real = createDummyState();
     const { app } = build({
       orgatex: real.orgatex,
+      scales: real.scales,
       devices: real.devices,
       reset: () => {
         throw new Error("secret internal detail");

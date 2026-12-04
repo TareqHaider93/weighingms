@@ -5,6 +5,11 @@ import {
 } from "./orgatex/consumption-store";
 import { createPrintStore, type PrintStore } from "./printer/print-store";
 import { createScanStore, type ScanStore } from "./scanner/scan-store";
+import {
+  createScaleStore,
+  type ScaleStore,
+  type ScenarioTimer,
+} from "./scales/scale-store";
 
 /** Everything the dummy OrgaTEX remembers. */
 export interface OrgatexState {
@@ -20,6 +25,7 @@ export interface DevicesState {
 
 export interface DummyState {
   orgatex: OrgatexState;
+  scales: ScaleStore;
   devices: DevicesState;
   /** Returns all state to the seed, exactly as after a fresh start. */
   reset(): void;
@@ -28,6 +34,8 @@ export interface DummyState {
 export interface DummyStateOptions {
   /** The clock for record timestamps. Tests pass a fixed one. */
   now?: () => Date;
+  /** The timer the scale scenarios run on. Tests pass one they drive by hand. */
+  scaleTimer?: ScenarioTimer;
 }
 
 /** The in-memory state of the dummy services. A restart or a reset gives the same deterministic seed. */
@@ -37,6 +45,10 @@ export function createDummyState(options: DummyStateOptions = {}): DummyState {
     batches: createBatchStore(),
     consumptions: createConsumptionStore({ now }),
   };
+  const scales = createScaleStore({
+    now,
+    ...(options.scaleTimer === undefined ? {} : { timer: options.scaleTimer }),
+  });
   const devices: DevicesState = {
     scanner: createScanStore({ now }),
     printer: createPrintStore({ now }),
@@ -44,10 +56,12 @@ export function createDummyState(options: DummyStateOptions = {}): DummyState {
 
   return {
     orgatex,
+    scales,
     devices,
     reset() {
       orgatex.batches.reset();
       orgatex.consumptions.reset();
+      scales.resetAll();
       devices.scanner.reset();
       devices.printer.reset();
     },

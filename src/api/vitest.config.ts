@@ -3,7 +3,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     name: "api",
-    include: ["src/**/*.test.ts", "dummy-services/**/*.test.ts"],
+    include: [
+      "src/**/*.test.ts",
+      "dummy-services/**/*.test.ts",
+      "tests/**/*.test.ts",
+    ],
     environment: "node",
     coverage: {
       provider: "v8",
@@ -13,6 +17,7 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.ts",
         "dummy-services/**/*.test.ts",
+        "tests/**/*.test.ts",
         "src/**/testing/**",
         "src/main.ts",
         "dummy-services/main.ts",
