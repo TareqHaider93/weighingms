@@ -62,7 +62,12 @@ export function statusModel(
   };
 }
 
-/** The sentence for a situation. */
+/**
+ * The sentence for a situation.
+ *
+ * Every situation has a case, and the switch is exhaustive over the closed `StatusSituation`
+ * union — so a situation added later will not compile until it has a sentence of its own.
+ */
 function sentenceFor(
   situation: StatusSituation,
   input: StatusMessageInput,
@@ -85,7 +90,5 @@ function sentenceFor(
       return text.tf("status.messages.OVER", {
         surplus: input.surplusText ?? "",
       });
-    default:
-      return text.t("status.situations.SETTLING");
   }
 }

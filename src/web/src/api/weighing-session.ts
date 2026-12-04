@@ -46,9 +46,10 @@ export interface SessionComponent {
    * The weight that was actually weighed, in whole milligrams, when the session view carries one.
    *
    * The session aggregate does not carry it yet — the weighed record belongs to the confirmation
-   * unit — so the field is optional and the rail shows an actual only when there is one.
+   * unit — so the field is optional and the rail shows an actual only when there is one. A null
+   * means the same as an absent field: the component was not weighed.
    */
-  readonly actualMg?: number;
+  readonly actualMg?: number | null;
 }
 
 /** The session as it is stored and as the browser receives it. */

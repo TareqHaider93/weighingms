@@ -1,5 +1,4 @@
 import {
-  createScaleProfile,
   createWeighingTarget,
   formatKilograms,
   quantityFromMilligrams,
@@ -12,7 +11,6 @@ import {
 
 import type {
   ScaleReadingBody,
-  ScaleSummary,
   WeightHints,
   WeightResult,
 } from "../../api/live-weight";
@@ -32,20 +30,6 @@ import type {
  * The only arithmetic this module does on a weight is the subtraction that answers "how much is
  * still to weigh", which FR-17 defines as never negative.
  */
-
-/** The unit every weight on the screen is written in. D-1: always kilograms. */
-export const SCREEN_UNIT = "kg";
-
-/** The scale profile the shared kernel's formatter needs, taken from the API's scale summary. */
-export function profileOf(summary: ScaleSummary): ScaleProfile {
-  return createScaleProfile({
-    id: summary.scaleId,
-    name: summary.name,
-    capacityMg: summary.capacityMg,
-    resolutionMg: summary.resolutionMg,
-    displayDecimals: summary.displayDecimals,
-  });
-}
 
 /**
  * The scale profile of a scale the shared kernel chose.
@@ -147,7 +131,9 @@ export function railModel(
 ): RailModel {
   const rows = view.session.components.map((component): RailRow => {
     const profile = profileOfScale(scaleFor(component, rule));
-    const hasActual = component.actualMg !== undefined;
+    // The actual is there when the session view carries one, and it is a number when it is there:
+    // a component that was never weighed carries no actual at all.
+    const actualMg = component.actualMg ?? null;
 
     return {
       chemicalId: component.chemicalId,
@@ -161,11 +147,11 @@ export function railModel(
       ),
       scaleName: profile.name,
       state: component.state,
-      actualMg: hasActual ? (component.actualMg ?? null) : null,
+      actualMg,
       actualText:
-        hasActual && component.actualMg !== undefined
-          ? formatKilograms(quantityFromMilligrams(component.actualMg), profile)
-          : null,
+        actualMg === null
+          ? null
+          : formatKilograms(quantityFromMilligrams(actualMg), profile),
       isActive: view.active?.chemicalId === component.chemicalId,
       isSuggested: view.suggested?.chemicalId === component.chemicalId,
       isSelectable: !isFinishedState(component.state),

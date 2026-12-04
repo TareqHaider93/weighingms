@@ -21,6 +21,10 @@ export interface WeighingReadoutProps {
 export function WeighingReadout({ model }: WeighingReadoutProps) {
   const { t } = useText();
 
+  const now = splitWeight(model.nowText);
+  const remaining = splitWeight(model.remainingText);
+  const target = splitWeight(model.targetValueText);
+
   return (
     <div
       className="readout"
@@ -31,23 +35,21 @@ export function WeighingReadout({ model }: WeighingReadoutProps) {
       <div className="cell live" data-zone={zoneOf(model.classification)}>
         <span className="k">{t("readout.now")}</span>
         <span className="v">
-          {model.nowText} <span className="u">{unitOf(model.nowText)}</span>
+          {now.value} <span className="u">{now.unit}</span>
         </span>
       </div>
 
       <div className="cell">
         <span className="k">{t("readout.remaining")}</span>
         <span className="v">
-          {model.remainingText}{" "}
-          <span className="u">{unitOf(model.remainingText)}</span>
+          {remaining.value} <span className="u">{remaining.unit}</span>
         </span>
       </div>
 
       <div className="cell">
         <span className="k">{t("readout.target")}</span>
         <span className="v">
-          {model.targetValueText}{" "}
-          <span className="u">{unitOf(model.targetValueText)}</span>
+          {target.value} <span className="u">{target.unit}</span>
         </span>
       </div>
     </div>
@@ -77,13 +79,19 @@ export function zoneOf(
 }
 
 /**
- * The unit of a written weight.
+ * A written weight, split into its number and its unit.
  *
  * The kernel writes the unit into the text ("0.0940 kg"), so the unit is the part after the
  * space. A value that carries no unit — the "--" of a cell with nothing in it — carries no unit
  * either.
  */
-function unitOf(text: string): string {
+function splitWeight(text: string): {
+  readonly value: string;
+  readonly unit: string;
+} {
   const space = text.indexOf(" ");
-  return space < 0 ? "" : text.slice(space + 1);
+  if (space < 0) {
+    return { value: text, unit: "" };
+  }
+  return { value: text.slice(0, space), unit: text.slice(space + 1) };
 }

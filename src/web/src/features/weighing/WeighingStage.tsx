@@ -24,7 +24,7 @@ export interface WeighingStageProps {
    * The rail does not select: the selection is the station's rule, and the screen that owns the
    * session makes the call.
    */
-  readonly onSelect?: (chemicalId: string) => void;
+  readonly onSelect: ((chemicalId: string) => void) | undefined;
 }
 
 /**
