@@ -110,7 +110,6 @@ function toOverride(value: unknown): RecordOverride | null {
     supervisorName,
     reason,
     authorizedAt,
-    netMg: storedMg(value["netMg"]),
   };
 }
 
@@ -191,7 +190,6 @@ function toDocument(record: WeighingRecord) {
             supervisorName: record.override.supervisorName,
             reason: record.override.reason,
             authorizedAt: record.override.authorizedAt,
-            netMg: record.override.netMg,
           },
   };
 }

@@ -35,7 +35,12 @@ export function isWeighingResult(value: unknown): value is WeighingResult {
  *
  * The authorisation is **not** a fourth classification. `UNDER`, `ACCEPTABLE` and `OVER` say where
  * the weight fell; the authorisation says how the weighing was accepted. The record carries both,
- * one as its `result` and one as this field (ADR-1 of bolt 026).
+ * one as its `result` and one as this field (ADR-1 and ADR-2 of bolt 026).
+ *
+ * It carries only what the record does not already say: **who** authorised the weighing, **why**
+ * and **when**. The authorised reading is on the record already, as `actualMg`, and the reading's
+ * classification is its `result` — carrying either of them here as well would put the same fact in
+ * two places, and two places that could disagree.
  */
 export interface RecordOverride {
   /** The supervisor who authorised the weighing. */
@@ -46,8 +51,6 @@ export interface RecordOverride {
   readonly reason: string;
   /** When the supervisor authorised it, as an ISO timestamp. */
   readonly authorizedAt: string;
-  /** The reading that was authorised, in whole milligrams. */
-  readonly netMg: number;
 }
 
 /**
@@ -128,7 +131,7 @@ export interface WeighingRecordDraft {
    *
    * The presence of an authorisation is what makes the record an **overridden** record: the
    * summary reads it as the component's status `OVERRIDDEN`, and the ticket's status line names
-   * it. It is written once, with the record, and is never edited (ADR-1 of bolt 026).
+   * it. It is written once, with the record, and is never edited (ADR-1 and ADR-2 of bolt 026).
    */
   readonly override: RecordOverride | null;
 }
@@ -235,11 +238,6 @@ export function createWeighingRecord(
     if (override.authorizedAt.trim() === "") {
       throw weighingRecordInvalid(
         "the override needs the moment it was authorised",
-      );
-    }
-    if (!isWholeMg(override.netMg)) {
-      throw weighingRecordInvalid(
-        "the authorised reading is not a whole number of milligrams",
       );
     }
     // A weighing that was accepted on a supervisor's judgement was out of tolerance. A record

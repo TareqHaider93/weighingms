@@ -638,7 +638,7 @@ export function createWeighingSessionService({
    * The record carries the supervisor's authorisation when the weighing was accepted on a
    * judgement (FR-26). The authorisation is **not** a fourth classification: the record's `result`
    * stays the measurement of where the weight fell, and the authorisation says how the weighing was
-   * accepted (ADR-1 of bolt 026).
+   * accepted (ADR-1 and ADR-2 of bolt 026).
    */
   async function writeRecord(
     session: WeighingSession,
@@ -989,7 +989,6 @@ export function createWeighingSessionService({
           supervisorName: authorisation.supervisorName,
           reason: authorisation.reason,
           authorizedAt: authorisation.authorizedAt,
-          netMg: authorisation.netMg,
         },
       );
 
