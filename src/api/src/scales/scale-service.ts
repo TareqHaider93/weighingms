@@ -97,12 +97,17 @@ export const DEFAULT_APPROACHING_PERCENT = 10;
  *
  * The classification is unit 001's: the shared kernel's `classify` is called as it is, so the API and
  * the UI can never come to different conclusions about the same reading.
+ *
+ * A net weight below zero gets no verdict. The shared kernel's quantity is zero or more by
+ * definition, and a scale that weighs negative — after a tare, with less on it than the tare was
+ * taken from — is a real reading that the kernel cannot judge. The station shows the number and
+ * leaves the verdict empty rather than inventing one.
  */
 function classifyAgainst(
   reading: ScaleReading,
   context: WeighingContext | undefined,
 ): WeightResult | null {
-  if (context === undefined) {
+  if (context === undefined || reading.netMg < 0) {
     return null;
   }
   const target = createWeighingTarget({
@@ -118,13 +123,7 @@ function classifyAgainst(
 }
 
 /** Whether the held reading is newer than the one the device just answered with. */
-function isHeldNewer(
-  fresh: ScaleReading,
-  held: ScaleReading | undefined,
-): boolean {
-  if (held === undefined) {
-    return false;
-  }
+function isHeldNewer(fresh: ScaleReading, held: ScaleReading): boolean {
   const freshAt = Date.parse(fresh.readAt);
   const heldAt = Date.parse(held.readAt);
   if (Number.isNaN(freshAt) || Number.isNaN(heldAt)) {

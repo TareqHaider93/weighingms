@@ -80,7 +80,14 @@ service and the service's answers back into responses.
   station must not guess which one is real.
 - **The reading's own scale id is checked against the scale that was asked.** A reading that belongs
   to another scale never reaches a subscriber, so a stream for one scale can never carry another's
-  readings.
+  readings. The scale the reading belongs to is the one the request asked for; a device that also
+  names the scale in the body must name the same one.
+- **A net weight may be negative.** After a tare, a scale holding less than the tare weighs negative.
+  That is a real reading and not a broken one, so the adapter accepts it. The gross weight and the
+  tare may not be negative, because nothing is on the scale and a tare cannot be below zero.
+  A negative net gets no verdict: the shared kernel's quantity is zero or more by definition, so the
+  station shows the number and leaves the verdict empty rather than inventing one the kernel would
+  refuse.
 - **The GET routes carry their target in the query string; the POST route carries it in the body.**
   The browser's `EventSource` cannot send a body, and a GET with a body is not something every
   client sends. The scale in the path is the scale the reading came from: the query's own scale id
@@ -104,6 +111,25 @@ service and the service's answers back into responses.
 - **The plan said the port would carry two calls; it carries three.** `listScales` was added
   because a stream needs to know which scale it is streaming, and the unit brief lists "list scales"
   as part of the adapter's scope. It is a third method on a new port, so nothing was repurposed.
+
+### The Live Check Against the Running Dummy
+
+The adapter was run against the running Dummy OrgaTEX on port 4110, not only against the fake
+server, and the live check found two things the fake server could not have shown because the double
+had been built from the adapter's own idea of the wire format:
+
+1. **The device's reading carries no scale id.** The dummy answers `GET /api/scales/:scaleId/weight`
+   with the weight, the tare, the stable flag and the timestamp — the scale is named by the path, not
+   by the body. The adapter had been requiring a scale id in the body and would have refused every
+   reading the real device serves. The scale id now comes from the request, and a device that does
+   name the scale in the body must name the same one.
+2. **A net weight can be negative.** After a tare of 94 000 mg, the dummy's dispense scenario walks
+   the gross weight up from zero, so the net weight is negative for most of the pour. The adapter
+   had been refusing every negative weight; it now refuses a negative gross or tare and accepts a
+   negative net.
+
+Both are fixed, and both are covered by tests. The live check then confirmed the whole chain: the
+stream followed the pour from -11 700 mg up to zero, and the largest lag it reported was 6 ms.
 
 ### Dependencies Added
 

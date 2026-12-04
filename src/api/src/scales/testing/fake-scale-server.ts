@@ -34,9 +34,10 @@ export async function startFakeScaleServer(
 
   const server: Server = createServer((request, response) => {
     void (async () => {
+      // Node always sets the method and the url on an incoming request, so they are read directly.
       const recorded = {
-        method: request.method ?? "GET",
-        url: request.url ?? "/",
+        method: request.method as string,
+        url: request.url as string,
       };
       requests.push(recorded);
       const result = await current(recorded);
@@ -70,10 +71,15 @@ export async function startFakeScaleServer(
   };
 }
 
-/** A reading in the wire format, as the device serves it. */
+/**
+ * A reading in the wire format, as the device serves it.
+ *
+ * The scale the reading belongs to is not part of the body: the device serves the reading of the
+ * scale that was asked for, so the request's path is what names it. A device that names the scale
+ * in the body as well is allowed, and the adapter checks that the two agree.
+ */
 export function wireReading(overrides: Record<string, unknown> = {}) {
   return {
-    scaleId: "precision",
     grossMg: 94_000,
     netMg: 94_000,
     tareMg: 0,

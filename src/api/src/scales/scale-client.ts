@@ -38,14 +38,31 @@ function requireString(value: unknown, field: string): string {
 }
 
 /**
- * Reads a weight that must be a whole number of milligrams. The device reports milligrams, so a
- * fractional or non-numeric weight means the answer is not one this adapter can use.
+ * Reads a weight that must be a whole number of milligrams, zero or more. The device reports
+ * milligrams, so a fractional or non-numeric weight means the answer is not one this adapter can use.
+ *
+ * This is the rule for what is on the scale and for the tare. The net weight is different: see
+ * `requireNetMilligrams`.
  */
 function requireMilligrams(value: unknown, field: string): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw scaleResponseInvalid(
       `${field} must be a whole number of milligrams, zero or more`,
     );
+  }
+  return value;
+}
+
+/**
+ * Reads the net weight, which may be negative.
+ *
+ * A negative net is a real reading, not a broken one: after a tare, a scale that holds less than the
+ * tare weighs negative. Refusing it would blind the station exactly when the operator has removed
+ * material and needs to see the weight go down.
+ */
+function requireNetMilligrams(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    throw scaleResponseInvalid(`${field} must be a whole number of milligrams`);
   }
   return value;
 }
@@ -60,15 +77,25 @@ function requireBoolean(value: unknown, field: string): boolean {
 /**
  * Translates one reading from the wire format. The timestamp is kept as text: the station compares
  * readings by the instant they name, and it never re-derives that instant from its own clock.
+ *
+ * The scale the reading belongs to is the one the request asked for. A device may also name the
+ * scale in the body; when it does, that name must agree with the request, because a device that
+ * answers about a different scale than the one that was asked has not answered the question.
  */
-function translateReading(body: unknown): ScaleReading {
+function translateReading(body: unknown, scaleId: string): ScaleReading {
   if (!isRecord(body)) {
     throw scaleResponseInvalid("a reading must be an object");
   }
+  const named = body["scaleId"];
+  if (named !== undefined && named !== scaleId) {
+    throw scaleResponseInvalid(
+      `the answer names the scale ${String(named)}, not the one that was asked for`,
+    );
+  }
   return {
-    scaleId: requireString(body["scaleId"], "scaleId"),
+    scaleId,
     grossMg: requireMilligrams(body["grossMg"], "grossMg"),
-    netMg: requireMilligrams(body["netMg"], "netMg"),
+    netMg: requireNetMilligrams(body["netMg"], "netMg"),
     tareMg: requireMilligrams(body["tareMg"], "tareMg"),
     isStable: requireBoolean(body["isStable"], "isStable"),
     readAt: requireString(body["readAt"], "readAt"),
@@ -92,11 +119,10 @@ function translateSummary(body: unknown): ScaleSummary {
   };
 }
 
-/** A call to the device side: the method, the path, and optionally a body. */
+/** A call to the device side: the method and the path. */
 interface CallOptions {
   method: string;
   path: string;
-  body?: unknown;
 }
 
 /** What the device side answered: the body and the status it answered with. */
@@ -112,21 +138,13 @@ export function createScaleClient({
 }: ScaleClientOptions): ScalePort {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function call({
-    method,
-    path,
-    body,
-  }: CallOptions): Promise<CallAnswer> {
+  async function call({ method, path }: CallOptions): Promise<CallAnswer> {
     let response: Response;
     try {
       response = await fetchImpl(`${root}${path}`, {
         method,
         signal: AbortSignal.timeout(timeoutMs),
-        headers: {
-          accept: "application/json",
-          ...(body === undefined ? {} : { "content-type": "application/json" }),
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        headers: { accept: "application/json" },
       });
     } catch (error) {
       throw scaleUnavailable(
@@ -167,7 +185,7 @@ export function createScaleClient({
         method: "GET",
         path: `/api/scales/${encodeURIComponent(scaleId)}/weight`,
       });
-      return translateReading(answer.body);
+      return translateReading(answer.body, scaleId);
     },
 
     async tare(scaleId: string): Promise<ScaleTareResult> {
@@ -175,7 +193,8 @@ export function createScaleClient({
         method: "POST",
         path: `/api/scales/${encodeURIComponent(scaleId)}/tare`,
       });
-      const reading = translateReading(answer.body);
+
+      const reading = translateReading(answer.body, scaleId);
       return { reading, tareMg: reading.tareMg };
     },
   };

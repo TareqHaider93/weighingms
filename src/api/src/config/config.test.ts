@@ -29,6 +29,7 @@ describe("loadConfig", () => {
       sessionTtlMinutes: 480,
       databaseUrl: DATABASE_URL,
       orgatexBaseUrl: "http://localhost:4100",
+      scaleBaseUrl: "http://localhost:4100",
     });
   });
 
@@ -40,6 +41,7 @@ describe("loadConfig", () => {
       DUMMY_SERVICES_PORT: "5100",
       SESSION_TTL_MINUTES: "60",
       ORGTEX_BASE_URL: "https://orgatex.example.com",
+      SCALE_BASE_URL: "http://scale.local:9200",
       DATABASE_URL,
     });
 
@@ -51,6 +53,7 @@ describe("loadConfig", () => {
       sessionTtlMinutes: 60,
       databaseUrl: DATABASE_URL,
       orgatexBaseUrl: "https://orgatex.example.com",
+      scaleBaseUrl: "http://scale.local:9200",
     });
   });
 
@@ -62,6 +65,24 @@ describe("loadConfig", () => {
       }).orgatexBaseUrl,
     ).toBe("https://orgatex.example.com");
   });
+
+  it("removes a trailing slash from the scale base URL", () => {
+    expect(
+      loadConfig({
+        DATABASE_URL,
+        SCALE_BASE_URL: "http://scale.local:9200/",
+      }).scaleBaseUrl,
+    ).toBe("http://scale.local:9200");
+  });
+
+  it.each(["", "   ", "not a url", "ftp://scale.local"])(
+    "rejects the scale base URL %j",
+    (value) => {
+      expect(problemsOf({ DATABASE_URL, SCALE_BASE_URL: value })).toEqual([
+        expect.stringContaining("SCALE_BASE_URL"),
+      ]);
+    },
+  );
 
   it.each(["", "   ", "not a url", "ftp://orgatex.example.com"])(
     "rejects the OrgaTEX base URL %j",
