@@ -2,11 +2,11 @@
 id: 002-select-chemical
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 020-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 002-select-chemical
@@ -19,10 +19,10 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** pending components, **When** I select any of them, **Then** exactly one is ACTIVE
-- [ ] **Given** a WEIGHED component, **When** I select it, **Then** nothing changes
-- [ ] **Given** I switch components, **When** selection happens, **Then** the live measurement state resets for the new one
-- [ ] **Given** components remain, **When** the screen is shown, **Then** the next one in recipe order is marked as suggested
+- [x] **Given** pending components, **When** I select any of them, **Then** exactly one is ACTIVE
+- [x] **Given** a WEIGHED component, **When** I select it, **Then** nothing changes
+- [x] **Given** I switch components, **When** selection happens, **Then** the live measurement state resets for the new one
+- [x] **Given** components remain, **When** the screen is shown, **Then** the next one in recipe order is marked as suggested
 
 ## Requirements
 

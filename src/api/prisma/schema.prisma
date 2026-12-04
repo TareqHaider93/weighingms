@@ -112,3 +112,22 @@ model DefaultTolerance {
   percentageBasisPoints Int
   minimumMg             Int
 }
+
+// Unit 009 (weighing-session). One document per weighing session: the session and its recipe
+// snapshot live together, because a component has no life outside its session. Quantities are
+// whole milligrams. The session is working state, not an immutable record, so it is not a
+// protected model; only the confirmed weighing records (bolt 023) are.
+model WeighingSession {
+  id          String   @id @map("_id")
+  batchId     String
+  operatorId  String
+  operatorName String
+  startedAt   DateTime
+  status      String
+  components  Json
+  activeChemicalId String?
+  measurement Json?
+
+  @@index([batchId])
+  @@index([operatorId])
+}

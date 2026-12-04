@@ -38,6 +38,8 @@ import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
 import { createWritebackService } from "./writeback/writeback-service";
+import { PrismaWeighingSessionRepository } from "./weighing-session/prisma-weighing-session-repository";
+import { createWeighingSessionService } from "./weighing-session/weighing-session-service";
 
 // The repository keeps a single .env at its root.
 loadEnvFile({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
@@ -177,6 +179,17 @@ const writeback = createWritebackService({
   clock: { now: () => new Date() },
 });
 
+// The weighing session: the core domain. It reads the recipe through the same OrgaTEX adapter as
+// the queue, takes the queue's own start check for the eligibility rule, and asks the adapter's
+// write side to move the batch to WEIGHING once the session exists.
+const weighingSession = createWeighingSessionService({
+  sessions: new PrismaWeighingSessionRepository(prisma),
+  orgatex,
+  orgatexWrite: orgatex,
+  queue: batches,
+  clock: { now: () => Date.now() },
+});
+
 const app = createApp({
   logger,
   exposeStack: config.nodeEnv !== "production",
@@ -193,6 +206,7 @@ const app = createApp({
   scanner,
   devices,
   tickets,
+  weighingSession,
 });
 
 const server = app.listen(config.apiPort, () => {

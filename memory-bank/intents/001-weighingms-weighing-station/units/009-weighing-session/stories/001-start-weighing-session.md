@@ -2,11 +2,11 @@
 id: 001-start-weighing-session
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 020-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 001-start-weighing-session
@@ -19,9 +19,9 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** I am signed in and select an eligible batch, **When** I start it, **Then** a session exists for me and the batch status is requested as WEIGHING
-- [ ] **Given** a session is already open for the batch, **When** another start is attempted, **Then** the existing session is returned, not a second one
-- [ ] **Given** I am not signed in, **When** I start a batch, **Then** it is refused
+- [x] **Given** I am signed in and select an eligible batch, **When** I start it, **Then** a session exists for me and the batch status is requested as WEIGHING
+- [x] **Given** a session is already open for the batch, **When** another start is attempted, **Then** the existing session is returned, not a second one
+- [x] **Given** I am not signed in, **When** I start a batch, **Then** it is refused
 
 ## Requirements
 
