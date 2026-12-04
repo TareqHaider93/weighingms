@@ -2,11 +2,11 @@
 id: 007-record-confirmed-weighing
 unit: 009-weighing-session
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 023-weighing-session
-implemented: false
+implemented: true
 ---
 
 # Story: 007-record-confirmed-weighing
