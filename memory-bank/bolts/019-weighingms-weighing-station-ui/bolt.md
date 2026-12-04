@@ -3,14 +3,14 @@ id: 019-weighingms-weighing-station-ui
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 001-app-shell-and-status-strip
   - 002-operator-sign-in-screen
 created: 2026-12-01T13:08:48Z
-started: null
+started: 2026-12-04T08:09:44Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 requires_bolts: [003-operator-and-audit, 015-device-integration]
