@@ -54,6 +54,13 @@ export function BatchQueueScreen({
   const { setBatch } = useSession();
   const api = client ?? stationClient;
 
+  if (api === null) {
+    // A screen with no API cannot show a queue, and saying so is better than reading from
+    // nowhere. The app always publishes the client, so this is a wiring mistake, not a state the
+    // operator can reach.
+    throw new Error("The batch queue screen has no API client");
+  }
+
   /**
    * What happens when a batch has been chosen.
    *

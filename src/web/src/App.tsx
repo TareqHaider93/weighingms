@@ -263,15 +263,11 @@ export function useScreenSwitcher(): ScreenSwitcher {
 const StationApiContext = createContext<ApiClient | null>(null);
 
 /**
- * The API client the screens talk to.
+ * The API client the screens talk to, or null when there is none.
  *
- * A screen that is given as an element reads the client here rather than as a prop, so the route
- * table can stay a table of elements.
+ * It is null rather than a throw, because a screen may be given the client as a prop instead and
+ * must not fail merely for asking. A screen that needs the client and has neither says so itself.
  */
-export function useStationClient(): ApiClient {
-  const client = useContext(StationApiContext);
-  if (client === null) {
-    throw new Error("The station client is not available here");
-  }
-  return client;
+export function useStationClient(): ApiClient | null {
+  return useContext(StationApiContext);
 }
