@@ -25,6 +25,7 @@ import {
   overrideRequest,
   type OverrideDraft,
 } from "./override-model";
+import { confirmRefusal } from "./action-model";
 
 /**
  * The weighing screen's logic, kept out of the component.
@@ -158,12 +159,10 @@ export function useWeighingActions({
   const [workingAction, setWorkingAction] = useState<string | null>(null);
   const [isOverrideOpen, setIsOverrideOpen] = useState(false);
   const [draft, setDraft] = useState<OverrideDraft>(emptyOverrideDraft);
-  const [overrideOutcome, setOverrideOutcome] = useState<OverrideOutcome | null>(
-    null,
-  );
-  const [confirmOutcome, setConfirmOutcome] = useState<ConfirmationOutcome | null>(
-    null,
-  );
+  const [overrideOutcome, setOverrideOutcome] =
+    useState<OverrideOutcome | null>(null);
+  const [confirmOutcome, setConfirmOutcome] =
+    useState<ConfirmationOutcome | null>(null);
 
   /**
    * The in-flight guard.
@@ -234,10 +233,7 @@ export function useWeighingActions({
    * own failure.
    */
   const run = useCallback(
-    async (
-      action: string,
-      call: () => Promise<void>,
-    ): Promise<void> => {
+    async (action: string, call: () => Promise<void>): Promise<void> => {
       if (inFlight.current) {
         return;
       }
@@ -255,14 +251,24 @@ export function useWeighingActions({
     [],
   );
 
-  /** Turns a failure into the screen's own failure, and clears the refusal. */
-  const fail = useCallback((cause: unknown): void => {
-    if (cause instanceof ApiError && cause.isUnreachable) {
-      setFailure("unreachable");
-      return;
-    }
-    setFailure("failed");
-  }, []);
+  /**
+   * Turns a failure into the screen's own failure.
+   *
+   * **The case the caller named is kept**, because it is the more specific one: a tare that was
+   * refused and a tare that could not be sent are different things, and the operator's next
+   * action differs. The only thing that overrides it is the station being unreachable, which
+   * makes every call fail for the same reason and is worth saying on its own.
+   */
+  const fail = useCallback(
+    (cause: unknown, specific: WeighingFailure = "failed"): void => {
+      if (cause instanceof ApiError && cause.isUnreachable) {
+        setFailure("unreachable");
+        return;
+      }
+      setFailure(specific);
+    },
+    [],
+  );
 
   /** Verifies the identity of the active component. */
   const verify = useCallback(
@@ -282,10 +288,7 @@ export function useWeighingActions({
         } catch (cause) {
           // A wrong dyestuff is told apart by the station's own code, so it gets its own message
           // rather than the generic failure text.
-          if (
-            cause instanceof ApiError &&
-            cause.code === "IDENTITY_MISMATCH"
-          ) {
+          if (cause instanceof ApiError && cause.code === "IDENTITY_MISMATCH") {
             setFailure("identityMismatch");
             const scanned = cause.details["scannedCode"];
             setScannedCode(
@@ -311,7 +314,12 @@ export function useWeighingActions({
         setFailure(null);
         try {
           applyView(
-            await confirmLotRequest(client, sessionId, component.chemicalId, lot),
+            await confirmLotRequest(
+              client,
+              sessionId,
+              component.chemicalId,
+              lot,
+            ),
           );
           await readAll();
         } catch (cause) {
@@ -381,23 +389,13 @@ export function useWeighingActions({
           }
           await readAll();
         } catch (cause) {
-          const details =
-            cause instanceof ApiError
-              ? (cause.details["verdict"] as Record<string, unknown> | undefined)
-              : undefined;
-          const reasons = Array.isArray(details?.["reasons"])
-            ? details["reasons"].filter(
-                (reason): reason is string => typeof reason === "string",
-              )
-            : [];
-          const message =
-            typeof details?.["message"] === "string" && details["message"] !== ""
-              ? details["message"]
-              : null;
+          // The station refused the attempt. **Every reason it gave is kept**, and the refusal is
+          // read with the one reader that knows both of the station's shapes.
+          const refusal = confirmRefusal(cause);
 
           setFailure("confirmRefused");
-          setRefusalReasons(reasons);
-          setRefusalMessage(message);
+          setRefusalReasons(refusal.reasons);
+          setRefusalMessage(refusal.message);
           await readAll();
         }
       });
@@ -419,8 +417,7 @@ export function useWeighingActions({
         try {
           await tareScale(client, scaleId, context);
         } catch (cause) {
-          setFailure("tareFailed");
-          fail(cause);
+          fail(cause, "tareFailed");
         }
       });
     },
@@ -438,9 +435,7 @@ export function useWeighingActions({
       setRefusalReasons([]);
       setRefusalMessage(null);
       try {
-        applyView(
-          await quitComponent(client, sessionId, component.chemicalId),
-        );
+        applyView(await quitComponent(client, sessionId, component.chemicalId));
         await readAll();
       } catch (cause) {
         fail(cause);
@@ -482,10 +477,9 @@ export function useWeighingActions({
           setIsOverrideOpen(false);
           await readAll();
         } catch (cause) {
-          setFailure("overrideRefused");
           setDraft(emptyOverrideDraft());
           setIsOverrideOpen(false);
-          fail(cause);
+          fail(cause, "overrideRefused");
         }
       });
     },

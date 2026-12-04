@@ -492,6 +492,9 @@ export const en = deepFreeze({
     reasons: {
       NO_ACTIVE_COMPONENT: "No component is being weighed.",
       PRECONDITIONS_MISSING: "The preconditions are not all met.",
+      NO_READING: "There is no weight on the scale yet.",
+      GATE_UNKNOWN:
+        "The station has not said yet whether this weighing may be confirmed.",
       WEIGHT_OUT_OF_TOLERANCE:
         "The weight is not within the tolerance for this component.",
       WORKING: "The station is busy.",
@@ -501,7 +504,8 @@ export const en = deepFreeze({
         "The lot has not been confirmed. Confirm the lot for this dyestuff.",
       CONTAINER_UNCONFIRMED:
         "No container has been confirmed. Confirm or scan the container for this component.",
-      READING_NOT_STABLE: "The weight is still settling. Wait for the reading to settle.",
+      READING_NOT_STABLE:
+        "The weight is still settling. Wait for the reading to settle.",
       SCALE_UNAVAILABLE:
         "The scale is not available. The weight on the screen is not a live reading.",
       SCALE_OUT_OF_CALIBRATION:
@@ -519,8 +523,7 @@ export const en = deepFreeze({
     /** The confirmation's heading. */
     title: "Quit this component?",
     /** What quitting does. */
-    body:
-      "Quitting abandons this attempt. The preconditions are cleared and no record is written.",
+    body: "Quitting abandons this attempt. The preconditions are cleared and no record is written.",
     /** The key that confirms the quit. */
     confirm: "Quit",
     /** The key that goes back. */
@@ -681,12 +684,6 @@ export const en = deepFreeze({
     summaryUnavailable: "The summary is not available. Try again in a moment.",
     /** The completion summary could not be read, for some other reason. */
     summaryFailed: "The summary could not be read.",
-    /** A confirmation the station refused. */
-    confirmRefused: "This weighing cannot be confirmed yet.",
-    /** An override the station refused. */
-    overrideRefused: "The override was not accepted.",
-    /** A tare that did not take effect. */
-    tareFailed: "The scale did not apply the tare.",
   },
 });
 

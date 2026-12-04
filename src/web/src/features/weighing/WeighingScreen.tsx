@@ -138,9 +138,28 @@ export function WeighingScreen({
    * nothing.
    */
   const liveNetMg = live.reading?.netMg ?? null;
+  /**
+   * The effect depends on `readReport` itself and not on the hook's whole result.
+   *
+   * The hook returns a fresh object on every render, so depending on it would re-read the report
+   * on every render — and each read is a re-render, so the screen would ask the station for the
+   * surplus forever. `readReport` is a `useCallback`, so it changes only when the client or the
+   * session changes.
+   */
+  const readReport = actions.readReport;
   useEffect(() => {
-    void actions.readReport(liveNetMg);
-  }, [actions, liveNetMg]);
+    void readReport(liveNetMg);
+  }, [readReport, liveNetMg]);
+
+  /**
+   * The flow's own actions, taken one by one.
+   *
+   * The hook returns a fresh object on every render, so depending on the whole thing would
+   * re-create a handler on every render. Taking the callbacks themselves keeps the handlers
+   * stable, because each one is a `useCallback` inside the hook.
+   */
+  const confirmWeighing = actions.confirm;
+  const retareScale = actions.retare;
 
   /** The rail, as bolt 028's model builds it. */
   const rail: RailModel | null = useMemo(() => {
@@ -154,12 +173,7 @@ export function WeighingScreen({
     if (component === null || scale === null) {
       return null;
     }
-    return readoutModel(
-      targetOf(component),
-      scale,
-      live.reading,
-      live.result,
-    );
+    return readoutModel(targetOf(component), scale, live.reading, live.result);
   }, [component, live.reading, live.result, scale]);
 
   const bar: BarModel | null = useMemo(() => {
@@ -199,7 +213,15 @@ export function WeighingScreen({
       },
       text,
     );
-  }, [component, live.isAvailable, live.reading, live.result, readout, scale, text]);
+  }, [
+    component,
+    live.isAvailable,
+    live.reading,
+    live.result,
+    readout,
+    scale,
+    text,
+  ]);
 
   /** The preconditions, as the model builds them. */
   const preconditions = useMemo(
@@ -247,16 +269,16 @@ export function WeighingScreen({
     if (live.reading === null) {
       return;
     }
-    void actions.confirm(live.reading.netMg);
-  }, [actions, live.reading]);
+    void confirmWeighing(live.reading.netMg);
+  }, [confirmWeighing, live.reading]);
 
   /** Tares the scale the rule selected. */
   const retare = useCallback((): void => {
     if (scale === null || context === null) {
       return;
     }
-    void actions.retare(scale.id, context);
-  }, [actions, context, scale]);
+    void retareScale(scale.id, context);
+  }, [context, retareScale, scale]);
 
   if (rail === null || readout === null || bar === null || status === null) {
     return <div className="weigh-screen" />;

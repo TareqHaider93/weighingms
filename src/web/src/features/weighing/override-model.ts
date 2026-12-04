@@ -116,9 +116,7 @@ export const OVERRIDE_REASON_MISSING_CODE = "OVERRIDE_REASON_MISSING";
  * happened, and the table says what the operator reads.
  */
 export function isCredentialsRefused(error: unknown): boolean {
-  return (
-    error instanceof ApiError && error.code === INVALID_CREDENTIALS_CODE
-  );
+  return error instanceof ApiError && error.code === INVALID_CREDENTIALS_CODE;
 }
 
 /**

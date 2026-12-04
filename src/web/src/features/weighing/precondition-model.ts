@@ -40,7 +40,8 @@ export function isPreconditionKind(value: unknown): value is PreconditionKind {
  * The states are the station's own: the identity is `VERIFIED` or `UNVERIFIED`, the lot and the
  * container are `CONFIRMED` or `UNCONFIRMED`.
  */
-export type PreconditionState = "VERIFIED" | "UNVERIFIED" | "CONFIRMED" | "UNCONFIRMED";
+export type PreconditionState =
+  "VERIFIED" | "UNVERIFIED" | "CONFIRMED" | "UNCONFIRMED";
 
 /** One row of the precondition panel. */
 export interface PreconditionRow {
@@ -124,7 +125,9 @@ function identityRow(
     label: text.t("preconditions.identity"),
     state: preconditions.identity.state,
     isMet,
-    glyph: isMet ? text.t("preconditions.glyphs.met") : text.t("preconditions.glyphs.unmet"),
+    glyph: isMet
+      ? text.t("preconditions.glyphs.met")
+      : text.t("preconditions.glyphs.unmet"),
     missing: isMet ? "" : text.t("preconditions.missing.identity"),
     value: preconditions.identity.verifiedChemicalId,
   };
@@ -143,7 +146,9 @@ function lotRow(
     label: text.t("preconditions.lot"),
     state: preconditions.lot.state,
     isMet,
-    glyph: isMet ? text.t("preconditions.glyphs.met") : text.t("preconditions.glyphs.unmet"),
+    glyph: isMet
+      ? text.t("preconditions.glyphs.met")
+      : text.t("preconditions.glyphs.unmet"),
     missing: isMet
       ? ""
       : text.tf("preconditions.missing.lot", {
@@ -164,7 +169,9 @@ function containerRow(
     label: text.t("preconditions.container"),
     state: preconditions.container.state,
     isMet,
-    glyph: isMet ? text.t("preconditions.glyphs.met") : text.t("preconditions.glyphs.unmet"),
+    glyph: isMet
+      ? text.t("preconditions.glyphs.met")
+      : text.t("preconditions.glyphs.unmet"),
     missing: isMet ? "" : text.t("preconditions.missing.container"),
     value: preconditions.container.containerId ?? preconditions.container.tag,
   };
@@ -186,9 +193,7 @@ export const IDENTITY_MISMATCH_CODE = "IDENTITY_MISMATCH";
  * The check is on the code alone, so a mismatch is recognised however the station answered it.
  */
 export function isIdentityMismatch(error: unknown): boolean {
-  return (
-    error instanceof ApiError && error.code === IDENTITY_MISMATCH_CODE
-  );
+  return error instanceof ApiError && error.code === IDENTITY_MISMATCH_CODE;
 }
 
 /**

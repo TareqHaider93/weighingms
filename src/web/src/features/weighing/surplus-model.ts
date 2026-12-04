@@ -65,10 +65,17 @@ export function surplusModel(
 
   return {
     isVisible: true,
+    // The amount is labelled either way: the panel says what the number is, so an operator
+    // reading the screen knows the number is the surplus and not the weight on the scale.
     amountText:
       scale === null
         ? text.tf("surplus.amountRaw", { amount: String(surplus.amountMg) })
-        : formatKilograms(quantityFromMilligrams(surplus.amountMg), scale),
+        : text.tf("surplus.amount", {
+            amount: formatKilograms(
+              quantityFromMilligrams(surplus.amountMg),
+              scale,
+            ),
+          }),
     percentText: text.tf("surplus.percent", {
       percent: surplus.percentOfTarget.toFixed(2),
     }),

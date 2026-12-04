@@ -32,7 +32,8 @@ export type ActionKey = (typeof ACTION_KEYS)[number];
 /** Whether a value names one of the keys. */
 export function isActionKey(value: unknown): value is ActionKey {
   return (
-    typeof value === "string" && (ACTION_KEYS as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (ACTION_KEYS as readonly string[]).includes(value)
   );
 }
 
@@ -83,15 +84,17 @@ export function canConfirmNow(input: ActionModelInput): boolean {
   if (!input.isPreconditionReady) {
     return false;
   }
-  if (
-    input.classification !== null &&
-    input.classification !== WeightClassification.ACCEPTABLE
-  ) {
+  // A reading that has not arrived yet cannot enable the key. The reading is what the confirmation
+  // is judged against, so a confirmation with no reading is a confirmation of nothing.
+  if (input.classification === null) {
     return false;
   }
-  // A gate that has not answered yet cannot enable the key. The verdict is the server's own rule,
-  // and a missing verdict is not permission.
-  if (input.verdict !== null && !input.verdict.canConfirm) {
+  if (input.classification !== WeightClassification.ACCEPTABLE) {
+    return false;
+  }
+  // A gate that has not answered yet cannot enable the key either. The verdict is the server's own
+  // rule, and a missing verdict is not permission.
+  if (input.verdict === null || !input.verdict.canConfirm) {
     return false;
   }
   return true;
@@ -116,13 +119,16 @@ export function disabledReasons(
   if (!input.isPreconditionReady) {
     reasons.push(text.t("actions.reasons.PRECONDITIONS_MISSING"));
   }
-  if (
-    input.classification !== null &&
-    input.classification !== WeightClassification.ACCEPTABLE
-  ) {
+  if (input.classification === null) {
+    // No reading yet: the confirmation would be judged against nothing.
+    reasons.push(text.t("actions.reasons.NO_READING"));
+  } else if (input.classification !== WeightClassification.ACCEPTABLE) {
     reasons.push(text.t("actions.reasons.WEIGHT_OUT_OF_TOLERANCE"));
   }
-  if (input.verdict !== null && !input.verdict.canConfirm) {
+  if (input.verdict === null) {
+    // The gate has not answered. Its rule is the station's, and the UI does not stand in for it.
+    reasons.push(text.t("actions.reasons.GATE_UNKNOWN"));
+  } else if (!input.verdict.canConfirm) {
     for (const reason of input.verdict.reasons) {
       reasons.push(reasonText(reason, text));
     }
@@ -193,9 +199,14 @@ export interface ConfirmRefusal {
 /**
  * Reads a confirmation refusal.
  *
- * The refusal comes back as an `ApiError` whose `details` carry the gate's verdict, so the reasons
- * are read from there. **A refusal that carries no reasons is still a refusal**: it is reported as
- * one, with the station's message, rather than being mistaken for a success.
+ * **The reasons are read from the refusal's own `details`.** The station puts them there, flat:
+ * `details.reasons` is the list of conditions that are missing and `details.message` is the
+ * station's sentence about them. A refusal that carried its verdict nested under
+ * `details.verdict` is read too, because the accepted answer (`POST .../confirm`) carries it that
+ * way — the two shapes are the station's two answers, and both must be readable.
+ *
+ * **A refusal that carries no reasons is still a refusal**: it is reported as one, with the
+ * station's message, rather than being mistaken for a success.
  */
 export function confirmRefusal(error: unknown): ConfirmRefusal {
   if (!(error instanceof ApiError)) {
@@ -204,23 +215,18 @@ export function confirmRefusal(error: unknown): ConfirmRefusal {
 
   const details = error.details;
   const verdict = details["verdict"];
-  const record =
+  const nested =
     typeof verdict === "object" && verdict !== null
       ? (verdict as Record<string, unknown>)
       : {};
 
-  const rawReasons = Array.isArray(record["reasons"])
-    ? record["reasons"].filter(
-        (reason): reason is string => typeof reason === "string",
-      )
-    : [];
+  // The flat shape is the refusal's own shape; the nested one is the accepted answer's shape.
+  const reasons = readReasons(details["reasons"]);
+  const rawReasons =
+    reasons.length > 0 ? reasons : readReasons(nested["reasons"]);
 
   const message =
-    typeof record["message"] === "string" && record["message"] !== ""
-      ? record["message"]
-      : typeof details["message"] === "string" && details["message"] !== ""
-        ? details["message"]
-        : null;
+    readMessage(details["message"]) ?? readMessage(nested["message"]);
 
   return {
     isRefusal: true,
@@ -228,6 +234,19 @@ export function confirmRefusal(error: unknown): ConfirmRefusal {
     reasons: rawReasons,
     codes: rawReasons,
   };
+}
+
+/** The reasons of a refusal, as strings. A reason that is not a string is dropped. */
+function readReasons(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((reason): reason is string => typeof reason === "string");
+}
+
+/** A message, or null when there is none. */
+function readMessage(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
 }
 
 /**

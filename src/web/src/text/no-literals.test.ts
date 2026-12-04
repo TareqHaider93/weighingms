@@ -731,6 +731,13 @@ const ALLOWED_STRINGS = new Set<string>([
   " · ",
   // The separator the override form joins its missing fields with. A separator, not a word.
   ", ",
+  // The override form's own field ids. They bind a label to its field so that the field's
+  // accessible name is the label alone and the hint is advice beside it; an id is a hook, not a
+  // word the operator reads.
+  "override-badge",
+  "override-pin",
+  "override-reason",
+  "override-reason-hint",
 ]);
 
 /** Every source file under a folder. */

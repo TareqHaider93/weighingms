@@ -2,11 +2,11 @@
 id: 009-overshoot-panel-and-override-form
 unit: 011-weighingms-weighing-station-ui
 intent: 001-weighingms-weighing-station
-status: ready
+status: complete
 priority: must
 created: 2026-12-01T12:56:46Z
 assigned_bolt: 029-weighingms-weighing-station-ui
-implemented: false
+implemented: true
 ---
 
 # Story: 009-overshoot-panel-and-override-form

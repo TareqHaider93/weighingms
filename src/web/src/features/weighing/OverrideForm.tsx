@@ -43,6 +43,15 @@ export function OverrideForm({
 }: OverrideFormProps) {
   const { t, tf } = useText();
 
+  /**
+   * The field ids, so each label names one field and nothing else.
+   *
+   * **The labels are bound by `htmlFor` rather than by wrapping.** A label that wraps its field
+   * takes *everything* inside it as the field's accessible name — so the reason field, whose label
+   * is followed by a hint, would be announced as "Reason, the reason is recorded with the
+   * weighing". The hint is advice about the field, not part of its name, so it is bound to the
+   * field by `aria-describedby` instead.
+   */
   return (
     <form
       className="override-form"
@@ -54,9 +63,12 @@ export function OverrideForm({
     >
       <h2 className="override-title">{t("override.title")}</h2>
 
-      <label className="field">
-        <span className="field-label">{t("override.badgeLabel")}</span>
+      <div className="field">
+        <label className="field-label" htmlFor="override-badge">
+          {t("override.badgeLabel")}
+        </label>
         <input
+          id="override-badge"
           className="field-input"
           type="text"
           autoComplete="off"
@@ -65,11 +77,14 @@ export function OverrideForm({
             onChange({ ...draft, badgeId: event.target.value });
           }}
         />
-      </label>
+      </div>
 
-      <label className="field">
-        <span className="field-label">{t("override.pinLabel")}</span>
+      <div className="field">
+        <label className="field-label" htmlFor="override-pin">
+          {t("override.pinLabel")}
+        </label>
         <input
+          id="override-pin"
           className="field-input"
           type="password"
           autoComplete="off"
@@ -78,21 +93,27 @@ export function OverrideForm({
             onChange({ ...draft, pin: event.target.value });
           }}
         />
-      </label>
+      </div>
 
-      <label className="field">
-        <span className="field-label">{t("override.reasonLabel")}</span>
+      <div className="field">
+        <label className="field-label" htmlFor="override-reason">
+          {t("override.reasonLabel")}
+        </label>
         <input
+          id="override-reason"
           className="field-input"
           type="text"
           autoComplete="off"
           value={draft.reason}
+          aria-describedby="override-reason-hint"
           onChange={(event) => {
             onChange({ ...draft, reason: event.target.value });
           }}
         />
-        <span className="field-hint">{t("override.reasonHint")}</span>
-      </label>
+        <span className="field-hint" id="override-reason-hint">
+          {t("override.reasonHint")}
+        </span>
+      </div>
 
       {model.missingLabels.length === 0 ? null : (
         <p className="override-missing" role="status">

@@ -21,13 +21,13 @@ export interface ActionKeysProps {
   /** Which action is in flight, so only that key shows as working. */
   readonly workingAction?: string | null;
   /** Called when the operator presses OK. */
-  readonly onConfirm?: () => void;
+  readonly onConfirm?: (() => void) | undefined;
   /** Called when the operator presses Re-tare. */
-  readonly onRetare?: () => void;
+  readonly onRetare?: (() => void) | undefined;
   /** Called when the operator presses Quit. */
-  readonly onQuit?: () => void;
+  readonly onQuit?: (() => void) | undefined;
   /** Called when the operator presses Supervisor override. */
-  readonly onOverride?: () => void;
+  readonly onOverride?: (() => void) | undefined;
 }
 
 /** The keys, as the screen shows them. */

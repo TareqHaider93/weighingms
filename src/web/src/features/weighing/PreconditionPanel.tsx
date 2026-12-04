@@ -1,8 +1,5 @@
 import { useText } from "../../text/use-text";
-import type {
-  PreconditionKind,
-  PreconditionModel,
-} from "./precondition-model";
+import type { PreconditionKind, PreconditionModel } from "./precondition-model";
 
 /**
  * The precondition panel: the three checks a weighing cannot start without.
@@ -25,11 +22,11 @@ export interface PreconditionPanelProps {
   /** The code that was scanned, when the station refused the identity. */
   readonly scannedCode?: string | null;
   /** Called when the operator asks to verify the identity. */
-  readonly onVerifyIdentity?: () => void;
+  readonly onVerifyIdentity?: (() => void) | undefined;
   /** Called when the operator asks to confirm the lot. */
-  readonly onConfirmLot?: () => void;
+  readonly onConfirmLot?: (() => void) | undefined;
   /** Called when the operator asks to confirm the container. */
-  readonly onConfirmContainer?: () => void;
+  readonly onConfirmContainer?: (() => void) | undefined;
 }
 
 /** The panel, as the screen shows it. */
@@ -83,7 +80,8 @@ export function PreconditionPanel({
             <span className="precondition-missing">
               {row.missing === "" ? null : row.missing}
             </span>
-            {row.kind === "identity" && onVerifyIdentity === undefined ? null : (
+            {row.kind === "identity" &&
+            onVerifyIdentity === undefined ? null : (
               <button
                 type="button"
                 className="key key-ghost precondition-action"
@@ -113,7 +111,10 @@ export function PreconditionPanel({
  *
  * The word comes from the table, so a language changes it without touching this module.
  */
-function actionLabel(kind: PreconditionKind, t: (path: string) => string): string {
+function actionLabel(
+  kind: PreconditionKind,
+  t: (path: string) => string,
+): string {
   switch (kind) {
     case "identity":
       return t("preconditions.action.verify");
