@@ -5,17 +5,21 @@ import {
 } from "@weighingms/shared";
 import { Router } from "express";
 
-import { requireSession } from "../auth/auth-middleware";
+import { principalOf, requireSession } from "../auth/auth-middleware";
 import type { AuthService } from "../auth/auth-service";
+import type { ConfirmationGate } from "./confirmation-gate";
 import type { ScaleService, WeighingContext } from "./scale-service";
 import type { ScaleReading } from "./scale-types";
 
 /**
- * `GET /scales`, `GET /scales/:scaleId/weight`, `GET /scales/:scaleId/stream` and
- * `POST /scales/:scaleId/tare`. Mounted under `/scales`.
+ * `GET /scales`, `GET /scales/:scaleId/weight`, `GET /scales/:scaleId/stream`,
+ * `POST /scales/:scaleId/tare`, `GET /scales/:scaleId/status`,
+ * `GET /scales/:scaleId/confirmation-gate` and `POST /scales/:scaleId/confirmation-attempt`.
+ * Mounted under `/scales`.
  *
  * These are the routes the operator's UI drives (unit 011): it lists the scales, it watches the live
- * weight of the selected one, and it presses Re-tare. Every route needs a signed-in operator.
+ * weight of the selected one, it presses Re-tare, and it asks whether the weighing may be
+ * confirmed. Every route needs a signed-in operator.
  *
  * The live weight travels as server-sent events. The stream is one-way — the scale pushes readings
  * and the browser never sends anything back on it — so the connection stays open and each reading
@@ -191,6 +195,21 @@ function readingBody(
   };
 }
 
+/**
+ * The gate as the browser receives it.
+ *
+ * The reasons are the machine-readable part and the message is what the operator reads. The message
+ * is empty when the confirmation may go ahead.
+ */
+function gateBody(gate: ConfirmationGate): Record<string, unknown> {
+  return {
+    scaleId: gate.scaleId,
+    canConfirm: gate.canConfirm,
+    reasons: gate.reasons,
+    message: gate.message,
+  };
+}
+
 export function createScaleRouter(
   service: ScaleService,
   auth: Pick<AuthService, "authenticate">,
@@ -224,6 +243,9 @@ export function createScaleRouter(
     const unsubscribe = service.stream.subscribe(
       scaleId,
       (streamed) => {
+        // The service is told what the stream saw, so the two-second availability rule can judge
+        // the scale from the same stream the browser is watching.
+        service.observeReading(scaleId, streamed.reading);
         // The classifier is the service's, so a streamed reading and a fetched reading are judged by
         // the same code against the same target.
         const result = service.classifyReading(streamed.reading, context);
@@ -232,6 +254,9 @@ export function createScaleRouter(
         );
       },
       (error) => {
+        // The silence clock keeps running from the last good reading, so the scale becomes
+        // unavailable two seconds after it stopped answering.
+        service.observeFailure(scaleId);
         // The device's failure is reported as an event rather than a broken connection, so the
         // browser can show "scale unavailable" and keep the stream open.
         const code =
@@ -266,6 +291,39 @@ export function createScaleRouter(
           }),
     });
   });
+
+  router.get("/:scaleId/status", requireSession(auth), async (req, res) => {
+    const scaleId = readScaleId(req.params["scaleId"]);
+    const status = await service.getStatus(scaleId);
+    res.json({ ...status });
+  });
+
+  router.get(
+    "/:scaleId/confirmation-gate",
+    requireSession(auth),
+    async (req, res) => {
+      const scaleId = readScaleId(req.params["scaleId"]);
+      const context = readQueryContext(req.query, scaleId);
+      const gate = await service.getConfirmationGate(scaleId, context);
+      res.json(gateBody(gate));
+    },
+  );
+
+  router.post(
+    "/:scaleId/confirmation-attempt",
+    requireSession(auth),
+    async (req, res) => {
+      const principal = principalOf(res);
+      const scaleId = readScaleId(req.params["scaleId"]);
+      const context = readContext(req.body);
+      const gate = await service.attemptConfirmation(
+        scaleId,
+        { actorId: principal.operatorId, sessionId: principal.sessionId },
+        context,
+      );
+      res.json(gateBody(gate));
+    },
+  );
 
   return router;
 }

@@ -90,7 +90,14 @@ const weightStream = createWeightStream({
   timer: createRealStreamTimer(),
 });
 
-const scales = createScaleService({ scale, stream: weightStream });
+const scales = createScaleService({
+  scale,
+  stream: weightStream,
+  // The calibration block is written through the audit service, so a refusal on an uncalibrated
+  // scale leaves a record (FR-13).
+  audit,
+  clock: { now: () => new Date() },
+});
 
 // The adapter to the scanner device side. The scan stream polls it and hands the scans on in the
 // device's own order, so two scans in quick succession arrive in order.

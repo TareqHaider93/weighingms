@@ -1,6 +1,7 @@
 import type { OrgatexStatusPort } from "../orgatex/orgatex-status-port";
 import type { PrinterPort } from "../printer/printer-port";
 import type { ScalePort } from "../scales/scale-port";
+import type { ScaleStatus } from "../scales/scale-types";
 import type { ScannerPort } from "../scanner/scanner-port";
 
 import {
@@ -90,9 +91,18 @@ interface HeldState {
   readonly checkedAt: string;
 }
 
+/**
+ * What the strip needs from a scale: the scale's own word about whether it is plugged in.
+ *
+ * The read has two names in the station — `getStatus` and `getScaleStatus` — because two parts of
+ * the station grew the call independently. The strip asks for whichever the adapter offers, so
+ * neither part has to be renamed for the other.
+ */
+export type ScaleStatusPort = ScalePort;
+
 export interface DeviceStatusServiceOptions {
   /** The scale device side. */
-  readonly scale: ScalePort;
+  readonly scale: ScaleStatusPort;
   /** The scanner device side. */
   readonly scanner: ScannerPort;
   /** The printer device side. */
@@ -227,6 +237,21 @@ export function createDeviceStatusService({
   }
 
   /**
+   * Asks one scale how it is, under whichever name the adapter offers.
+   *
+   * The two names are the same read, so the strip asks for the one the adapter has and never
+   * needs both. An adapter that offers neither cannot say, and that is a failure like any other:
+   * the scale is unknown.
+   */
+  async function readScaleStatus(scaleId: string): Promise<ScaleStatus> {
+    const read = scale.getStatus ?? scale.getScaleStatus;
+    if (read === undefined) {
+      throw new Error("the scale adapter has no status to report");
+    }
+    return await read.call(scale, scaleId);
+  }
+
+  /**
    * Asks one scale how it is.
    *
    * A scale that answers says whether it is plugged in, and that is the scale's own word about
@@ -235,7 +260,7 @@ export function createDeviceStatusService({
    */
   async function refreshScale(scaleId: string): Promise<void> {
     try {
-      const status = await scale.getStatus(scaleId);
+      const status = await readScaleStatus(scaleId);
       if (status.isConnected) {
         remember(scaleId as DeviceId, "READY");
       } else {

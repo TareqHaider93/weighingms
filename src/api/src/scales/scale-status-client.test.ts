@@ -61,7 +61,10 @@ describe("the scale adapter's status call", () => {
     expect(status).toEqual({
       scaleId: "precision",
       isConnected: true,
+      // The due date is read once and answered under both of the names the station uses for it,
+      // so neither caller can drift from the other.
       calibrationDueAt: "2027-03-31T00:00:00.000Z",
+      calibrationDueDate: "2027-03-31T00:00:00.000Z",
       isCalibrationDue: false,
     });
   });
