@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-04T10:25:00Z
-total_decisions: 3
+last_updated: 2026-12-04T11:50:00Z
+total_decisions: 4
 ---
 
 # Decision Index
@@ -30,6 +30,14 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: {Agent guidance - domain keywords and scenarios when this ADR is relevant}
 
 -->
+
+### ADR-4: The record is written before the session says WEIGHED
+- **Status**: accepted
+- **Date**: 2026-12-04
+- **Bolt**: 023-weighing-session (weighing-session)
+- **Path**: `bolts/023-weighing-session/adr-4-the-record-is-written-before-the-session-says-weighed.md`
+- **Summary**: A confirmation writes the immutable weighing record first and the session's `WEIGHED` state second, in two writes rather than one transaction, so a `WEIGHED` component always has a record behind it and a failed write leaves nothing that looks successful. A crash between the two writes leaves an orphan record, which the duplicate check turns into a clear refusal on the next confirmation.
+- **Read when**: Working on the weighing record, the confirmation path, the persist-before-report order, the component's `WEIGHED` state, the record's immutability or the protected-model guard; any bolt that writes a record and then updates the session (024 override, 026 completion) or that reads a component's weighed state
 
 ### ADR-3: The preconditions belong to the attempt, not to the component
 - **Status**: accepted
