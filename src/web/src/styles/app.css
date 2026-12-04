@@ -708,7 +708,8 @@ body {
 /* The retry key, inside a banner. */
 .banner-retry {
   flex: none;
-  min-width: 120px;
+  min-width: max(var(--touch-target-min), var(--touch-target-px));
+  min-height: max(var(--touch-target-min), var(--touch-target-px));
 }
 
 /* A blocking failure: the work stops. */

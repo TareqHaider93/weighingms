@@ -1,6 +1,7 @@
 import { useText } from "../../text/use-text";
 import {
   BANNER_ORDER,
+  composeBanners,
   type BannerKind,
   type BannerSeverity,
   type FailureBanner,
@@ -49,9 +50,14 @@ export function FailureBanners({
     return null;
   }
 
+  // **The stack puts the blocking failures first, whoever built it.** The order is the component's
+  // own rule rather than the caller's, so a screen that composes its banners in its own order still
+  // shows the operator the thing that stops the work at the top.
+  const ordered = composeBanners(banners);
+
   return (
     <ul className="banners" aria-label={t("errors.degraded.title")}>
-      {banners.map((banner) => (
+      {ordered.map((banner) => (
         <Banner
           key={banner.kind}
           banner={banner}
