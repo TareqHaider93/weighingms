@@ -38,6 +38,7 @@ import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
 import { createWritebackService } from "./writeback/writeback-service";
+import { PrismaWeighingRecordRepository } from "./weighing-session/prisma-weighing-record-repository";
 import { PrismaWeighingSessionRepository } from "./weighing-session/prisma-weighing-session-repository";
 import { createWeighingSessionService } from "./weighing-session/weighing-session-service";
 
@@ -184,8 +185,14 @@ const writeback = createWritebackService({
 // write side to move the batch to WEIGHING once the session exists. The container master supplies
 // the container and its tare, the station configuration supplies the scale threshold and the
 // scale profiles, and the scale unit supplies the scale-side facts of the confirmation gate.
+//
+// The confirmed weighings go into their own store, which is append-only: a confirmed weighing can
+// never be changed, and a correction is a new record that names the original. The audit service
+// writes the ABANDON event of a quit.
 const weighingSession = createWeighingSessionService({
   sessions: new PrismaWeighingSessionRepository(prisma),
+  records: new PrismaWeighingRecordRepository(prisma),
+  audit,
   orgatex,
   orgatexWrite: orgatex,
   queue: batches,

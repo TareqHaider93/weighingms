@@ -13,8 +13,9 @@ import type {
 /**
  * `POST /weighing-session/sessions`, `GET /weighing-session/sessions/:sessionId`,
  * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/select`, the three
- * precondition routes, `GET /weighing-session/sessions/:sessionId/gate` and
- * `POST /weighing-session/sessions/:sessionId/confirm`.
+ * precondition routes, `GET /weighing-session/sessions/:sessionId/gate`,
+ * `POST /weighing-session/sessions/:sessionId/confirm` and
+ * `POST /weighing-session/sessions/:sessionId/components/:chemicalId/quit`.
  *
  * Every route is behind the session guard, so a request without a valid token is refused before
  * any rule runs. The routes translate between HTTP and the domain and hold no rules of their own.
@@ -298,11 +299,14 @@ export function createWeighingSessionRouter(
   );
 
   /**
-   * Attempts a confirmation (FR-24).
+   * Attempts a confirmation (FR-24, FR-25).
    *
    * The submitted reading is the one judged. The attempt is refused with every condition that is
    * missing, named one by one, and a reading that is outside the tolerance alone is refused with
    * `WEIGHT_OUT_OF_TOLERANCE`.
+   *
+   * An accepted confirmation writes the immutable weighing record **before** this answer is sent,
+   * so the record in the answer is a record that already exists.
    */
   router.post(
     "/sessions/:sessionId/confirm",
@@ -316,6 +320,28 @@ export function createWeighingSessionRouter(
         actorOf(res),
       );
       res.json(outcome);
+    },
+  );
+
+  /**
+   * Abandons the current attempt on the active component (FR-27).
+   *
+   * The component goes back to `PENDING`, the measurement and the preconditions are cleared, **no**
+   * weighing record is written and an `ABANDON` audit event is. The session stays open and the
+   * batch is not left.
+   */
+  router.post(
+    "/sessions/:sessionId/components/:chemicalId/quit",
+    requireSession(auth),
+    async (req, res) => {
+      const sessionId = readId(req.params["sessionId"], "session");
+      const chemicalId = readId(req.params["chemicalId"], "component");
+      const view = await service.quitComponent(
+        sessionId,
+        chemicalId,
+        actorOf(res),
+      );
+      res.json(sessionBody(view));
     },
   );
 
