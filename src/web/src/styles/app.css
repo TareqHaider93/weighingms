@@ -1654,6 +1654,401 @@ input:focus-visible {
   text-transform: uppercase;
 }
 
+/* ── Weighing screen: the header (mockup element E6) ─────────────── */
+
+/*
+ * The header names the chemical being weighed and the scale the rule chose.
+ *
+ * The scale badge is a `<span>`, not a button: FR-14 says the operator may not choose the scale,
+ * so there is nothing for a control to do. It says so in words as well as in shape, so an operator
+ * is never left wondering whether they picked it.
+ */
+.weigh-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.weigh-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.weigh-header-name {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.weigh-header-meta {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: var(--hmi-muted);
+}
+
+/*
+ * The badge is a shape of its own as well as a colour, so the "automatic" reading does not depend
+ * on seeing colour.
+ */
+.weigh-header-scale {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 7px 13px;
+  border: 1px solid var(--hmi-line);
+  border-left: 3px solid var(--steel);
+  border-radius: 3px;
+  background: var(--hmi-panel-2);
+}
+
+.weigh-header-scale-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.weigh-header-scale-mode {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hmi-muted);
+}
+
+.weigh-header-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--hmi-muted);
+}
+
+/* ── Preconditions ────────────────────────────────────────────────── */
+
+/*
+ * The three checks a weighing cannot start without.
+ *
+ * Each row carries the state's **word** and a **glyph** whose shape differs between met and unmet,
+ * so the panel is readable in greyscale and by a screen reader (FR-23).
+ */
+.preconditions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.preconditions-title {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-dim);
+  font-weight: 650;
+}
+
+.preconditions-mismatch {
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--over);
+  border-left-width: 3px;
+  border-radius: 3px;
+  background: rgba(232, 80, 58, 0.08);
+  color: var(--over);
+  font-size: 13px;
+}
+
+.preconditions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.precondition {
+  display: grid;
+  grid-template-columns: 18px minmax(90px, 1fr) auto minmax(0, 2fr) auto;
+  gap: 11px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel-2);
+}
+
+/* A met row is a flat line; an unmet row is a drawn box. The shape differs as well as the colour. */
+.precondition[data-met="false"] {
+  border-style: dashed;
+}
+
+.precondition-glyph {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  color: var(--hmi-dim);
+}
+
+.precondition-glyph[data-met="true"] {
+  color: var(--ok);
+}
+
+.precondition-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.precondition-state {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hmi-muted);
+  white-space: nowrap;
+}
+
+.precondition-missing {
+  font-size: 12.5px;
+  color: var(--hmi-muted);
+  min-width: 0;
+}
+
+/*
+ * The key that acts on a check.
+ *
+ * It is a full-size key rather than a small link, because it is pressed on a touch screen with a
+ * gloved hand: the touch-target rule applies to it as it does to every other key.
+ */
+.precondition-action {
+  min-height: max(var(--touch-target-min), var(--touch-target-px));
+  min-width: 0;
+  padding: 0 18px;
+  font-size: 13.5px;
+}
+
+/* ── The action keys (mockup element E11) ─────────────────────────── */
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.action-keys {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.action-key {
+  min-width: 132px;
+}
+
+/*
+ * The key's own label.
+ *
+ * The function-key label (`.key-fn`) is **not** restyled here: the station's own rule already
+ * styles it, and a second rule for the same selector would quietly change the label of every key
+ * on the screen — the completion screen's keys included.
+ */
+.key-label {
+  font-size: 15px;
+}
+
+/*
+ * Why the OK key is greyed out.
+ *
+ * The reasons are the station's own words, listed one per line so the operator can work down the
+ * list rather than press OK repeatedly to find the next missing condition.
+ */
+.actions-disabled {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--hmi-muted);
+}
+
+.actions-reason::before {
+  content: "— ";
+  color: var(--hmi-dim);
+}
+
+/* ── The surplus panel ────────────────────────────────────────────── */
+
+.surplus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  border: 1px solid var(--over);
+  border-left-width: 3px;
+  border-radius: 3px;
+  background: rgba(232, 80, 58, 0.08);
+}
+
+.surplus-title {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--hmi-muted);
+  font-weight: 650;
+}
+
+.surplus-amount {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--over);
+}
+
+.surplus-percent {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--hmi-muted);
+}
+
+/* ── The quit confirmation ────────────────────────────────────────── */
+
+.quit-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.quit-confirm-body {
+  margin: 0;
+  font-size: 14px;
+}
+
+.quit-confirm-actions,
+.override-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── The override form ────────────────────────────────────────────── */
+
+.override-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--hmi-line);
+  border-left: 3px solid var(--warn);
+  border-radius: 3px;
+  background: var(--hmi-panel);
+}
+
+.override-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/*
+ * The reason the supervisor typed is a paragraph, not a single line, and the PIN is a password
+ * field so it is never shown on the screen.
+ */
+.override-form .field-input {
+  min-height: 62px;
+  font-family: var(--sans);
+  font-size: 15px;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--hmi-muted);
+}
+
+.override-missing {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--warn);
+}
+
+/* ── The confirmation refusal ─────────────────────────────────────── */
+
+/*
+ * The refusal is the operator-safety-critical surface: a refused confirmation must never look
+ * like a confirmed one. It is a drawn box with a heavy left rule, so it is distinct from the
+ * panels around it without relying on colour.
+ */
+.confirm-refusal {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 15px 17px;
+  border: 1px solid var(--over);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: rgba(232, 80, 58, 0.08);
+}
+
+.confirm-refusal-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--over);
+}
+
+.confirm-refusal-message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--hmi-ink);
+}
+
+/*
+ * Every reason, one per line.
+ *
+ * The station names every missing condition rather than only the first, so an operator who fixes
+ * one and presses OK again finds the next one already on screen.
+ */
+.confirm-refusal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.confirm-refusal-reason {
+  font-size: 13px;
+  color: var(--hmi-ink);
+}
+
+.confirm-refusal-reason::before {
+  content: "— ";
+  color: var(--over);
+}
+
 /* The screen-reader-only text: read out, never shown. */
 .sr-only {
   position: absolute;

@@ -58,6 +58,7 @@ const EXCLUDED_FOLDERS = ["locales"];
  */
 const ALLOWED_STRINGS = new Set<string>([
   // The API's routes. A path is not a word.
+
   "/auth/sign-in",
   "/auth/sign-out",
   "/auth/me",
@@ -73,8 +74,10 @@ const ALLOWED_STRINGS = new Set<string>([
   "/tickets/B-24187/reprint",
   "/writeback/batches/B-24187/retry",
   // The session's storage key.
+
   "weighingms.session.token",
   // The API's own error codes, and the station's own states.
+
   "INVALID_CREDENTIALS",
   "UNEXPECTED_ERROR",
   "STATION_UNREACHABLE",
@@ -86,36 +89,49 @@ const ALLOWED_STRINGS = new Set<string>([
   "DYESTUFF_BARCODE",
   "CONTAINER_TAG",
   // The outside system's own batch statuses. They are the API's vocabulary, not words the
+
   // operator reads: the station shows the text table's word for each of them.
+
   "QUEUED",
   "RELEASED",
   "WEIGHING",
   "WEIGHED",
   // The completion screen's own states: the write-back's two and the print's two. They are the
+
   // station's own vocabulary, and the table carries the word the operator reads for each of them.
+
   "CONFIRMED",
   "PENDING",
   "PRINTED",
   "FAILED",
   // The kinds of component the station knows. They name a case in the code; the unit the weight
+
   // is written in follows from them, and the word the operator reads is looked up in the table.
+
   "DYE",
   "AUXILIARY",
   // The status of one component of a finished batch.
+
   "OVERRIDDEN",
   // The units a weight is written in. A unit is a symbol, not a word.
+
   "g",
   "kg",
   // The screen's own name in the route table.
+
   "completion",
   // The formats the clock and the date are written in. They are shapes, not words: the operator
+
   // reads the numbers they carry.
+
   "${String(minutes)} min ${String(seconds)} s",
   "${String(minutes)} min",
   "${String(seconds)} s",
   "${year}-${month}-${day}",
   // The outcomes the API reports for a scan. They name a case in the code; the word the operator
+
   // reads is looked up in the table by the case's own key.
+
   "selected",
   "refused",
   "ignored",
@@ -130,6 +146,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "${root}${path}",
   "application/json",
   // The CSS classes the components carry.
+
   "screen",
   "stage",
   "stage-signin",
@@ -177,6 +194,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "signin-actions",
   "badge-line",
   // The weighing screen's classes (bolt 028): the rail, the readout, the bar and the status line.
+
   "rail",
   "rail-head",
   "comps",
@@ -214,13 +232,17 @@ const ALLOWED_STRINGS = new Set<string>([
   "weigh-stage",
   "weigh-panel",
   // The zones of the weighing screen. A zone is a CSS hook, not a word the operator reads: the
+
   // word is in the text table and the glyph beside it.
+
   "under",
   "ok",
   "over",
   "none",
   // The four component states and the three weighing verdicts, as the API and the shared kernel
+
   // name them. They are identifiers, and the words the operator reads are looked up by them.
+
   "PENDING",
   "ACTIVE",
   "WEIGHED",
@@ -229,28 +251,36 @@ const ALLOWED_STRINGS = new Set<string>([
   "ACCEPTABLE",
   "COMPLETED",
   // The status line's own situations and the hint names.
+
   "SCALE_UNAVAILABLE",
   "NO_COMPONENT",
   "SETTLING",
   "APPROACHING",
   "TARGET_ACHIEVED",
   // The ARIA roles and values the weighing screen uses.
+
   "progressbar",
   "polite",
   "group",
   // The unit the screen writes every weight in. D-1: always kilograms.
+
   "kg",
   // The placeholder a cell with nothing in it shows.
+
   "--",
   // The weighting screen's own paths and separators, and the shared package it imports.
+
   "${sessionPath(sessionId)}/components/${encodeURIComponent(chemicalId)}/select",
   "&",
   "@weighingms/shared",
   // The rail head's own two class names.
+
   "m",
   "t",
   // The "over" weighing verdict, as the shared kernel names it. The other two are already
+
   // listed above.
+
   "OVER",
   "status",
   "alert",
@@ -262,6 +292,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "false",
   "en",
   // The batch queue screen's CSS classes.
+
   "queue",
   "queue-title",
   "queue-table-scroll",
@@ -280,6 +311,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "col",
   "mono",
   // The completion screen's CSS classes.
+
   "completion",
   "completion-main",
   "completion-side",
@@ -310,8 +342,10 @@ const ALLOWED_STRINGS = new Set<string>([
   "ticket-barcode",
   "ticket-barcode-value",
   // The queue's own word on a row that can be reviewed.
+
   "queue-review",
   // The keypad's key identifiers. They name the keys; the words on the keys come from the table.
+
   "0",
   "1",
   "2",
@@ -325,12 +359,16 @@ const ALLOWED_STRINGS = new Set<string>([
   "clear",
   "delete",
   // The clock's own shape.
+
   "--:--:--",
   "${hours}:${minutes}:${seconds}",
   // The name of the library the components are built with.
+
   "react",
   // The identifiers the flow and the screen use for their own steps and failures. They name a
+
   // case in the code; the word the operator reads is looked up in the table by that name.
+
   "badge",
   "pin",
   "invalidCredentials",
@@ -340,7 +378,9 @@ const ALLOWED_STRINGS = new Set<string>([
   "key key-wide key-primary",
   "${current}${digit}",
   // The identifiers the queue flow uses for its own failures and its screens. They name a case in
+
   // the code; the word the operator reads is looked up in the table by that name.
+
   "unavailable",
   "refused",
   "queue",
@@ -348,17 +388,24 @@ const ALLOWED_STRINGS = new Set<string>([
   "weigh",
   "key key-ghost",
   // The text table's own failures. They are thrown at a developer who asked for a key that is not
+
   // there, and they stop the app rather than showing anything to an operator.
+
   ".",
   'The text table has no key "${path}"',
   'The text table has no text at "${path}"',
   // The queue screen's own wiring failure. It is thrown when the screen is given neither a client
+
   // of its own nor one from the app, which is a mistake in the route table and not a state the
+
   // operator can reach.
+
   "The batch queue screen has no API client",
   // The completion screen's own wiring failure, for the same reason and in the same way.
+
   "The completion screen has no API client",
   // The roles and the fields the API sends and the UI reads.
+
   "OPERATOR",
   "SUPERVISOR",
   "operatorId",
@@ -387,6 +434,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "message",
   "details",
   // The routes bolt 031's failure calls use. A path is not a word.
+
   "/writeback/pending",
   "/writeback/batches/${encodeURIComponent(batchId)}/retry",
   "/tickets/print",
@@ -395,7 +443,9 @@ const ALLOWED_STRINGS = new Set<string>([
   "/scales/${encodeURIComponent(scaleId)}/confirmation-gate",
   "/scales/${encodeURIComponent(scaleId)}/confirmation-attempt",
   // The API's own failure codes. They name a case in the code; the word the operator reads is looked
+
   // up in the table by that case's own key.
+
   "SCALE_UNAVAILABLE",
   "SCALE_RESPONSE_INVALID",
   "PRINTER_UNAVAILABLE",
@@ -409,17 +459,22 @@ const ALLOWED_STRINGS = new Set<string>([
   "PRINT_JOB_NOT_FOUND",
   "INTERNAL_ERROR",
   // The confirmation gate's own reasons. The API's vocabulary, not words the operator reads: the
+
   // station shows the text table's word for each of them.
+
   "READING_NOT_STABLE",
   "SCALE_OUT_OF_CALIBRATION",
   "READING_NOT_ACCEPTABLE",
   // The write-back's and the print's own states. The API's vocabulary.
+
   "PENDING",
   "CONFIRMED",
   "PRINTED",
   "FAILED",
   // The banner kinds and their severities. They name a case in the code; the word the operator reads
+
   // is looked up in the table by that name.
+
   "scaleUnavailable",
   "calibrationBlocked",
   "orgatexUnavailable",
@@ -431,6 +486,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "blocking",
   "advisory",
   // The CSS classes the failure and accessibility components carry.
+
   "banners",
   "banner",
   "banner-blocking",
@@ -477,6 +533,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "chemical-actual",
   "queue queue-title",
   // The mockup's own zone names, which the readout carries as a data attribute.
+
   "under",
   "near",
   "ok",
@@ -484,6 +541,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "done",
   "active",
   // The reduced-motion query and the parts of the station the degraded panel names.
+
   "(prefers-reduced-motion: reduce)",
   "weighing",
   "queue",
@@ -491,7 +549,9 @@ const ALLOWED_STRINGS = new Set<string>([
   "printer",
   "orgatex",
   // The CSS classes the failure and the readout components carry, including the ones that are built
+
   // from the severity's name so that a blocking banner and an advisory one cannot share a shape.
+
   "banner banner-${severity}",
   "banner-mark banner-mark-${severity}",
   "banner-severity banner-severity-${severity}",
@@ -500,19 +560,25 @@ const ALLOWED_STRINGS = new Set<string>([
   "cell cell-live",
   "degraded-list degraded-list-blocked",
   // The id of the development screen's own heading, and the one-character field names the readout's
+
   // own cells are written with.
+
   "demo-heading",
   "k",
   "u",
   "v",
   // The touch target's own CSS length, which is built from the millimetre rule rather than typed.
+
   "${TOUCH_TARGET_MM}mm",
   // The kinds of chemical a ticket's component may be, and the print job's own state.
+
   "DYE",
   "AUXILIARY",
   "pending",
   // The development screen's sample answers. They are answers shaped like the API's, and they stand
+
   // in for the API's own words: the screen shows the text table's word for every failure it puts up.
+
   "B-24187",
   "SO-7781",
   "MV-01",
@@ -526,21 +592,25 @@ const ALLOWED_STRINGS = new Set<string>([
   "The OrgaTEX system did not answer.",
   "The printer is not available.",
   // The names of the browser's own events and of the code the media query is read through.
+
   "change",
   "function",
   // The kinds of the value the code checks for.
+
   "string",
   "object",
   "number",
   "boolean",
   "undefined",
   // The kinds of value the code checks for.
+
   "string",
   "object",
   "number",
   "boolean",
   "undefined",
   // The names of the things the code touches.
+
   "ApiError",
   "fetch",
   "isUnreachable",
@@ -556,14 +626,21 @@ const ALLOWED_STRINGS = new Set<string>([
   "off",
   "en",
   // The supervisor screens' own technical strings (bolt 033). None of them is a word the
+
   // supervisor reads: they are the API's own vocabulary, the CSS classes the screens carry, the
+
   // identifiers the flows use for their own cases, and the formats the pure helpers write. The
+
   // words themselves are all in the table.
+
   // The API's routes for the two supervisor views. A path is not a word.
+
   "/supervisor/progress",
   "/supervisor/report",
   // The API's own vocabulary: the batch's state, the write-back's state and the result of an
+
   // exception. The station shows the text table's word for each of them.
+
   "SUPERVISOR",
   "WEIGHING",
   "WEIGHED",
@@ -572,21 +649,27 @@ const ALLOWED_STRINGS = new Set<string>([
   "UNDER",
   "OVER",
   // The API's own failure codes. The range's refusal is a case in the code; the word the
+
   // supervisor reads is looked up in the table by that case's own key.
+
   "SUPERVISOR_DATE_RANGE_INVALID",
   "VALIDATION_ERROR",
   // The identifiers the supervisor flows use for their own failures and their own state. They
+
   // name a case in the code; the word the supervisor reads is looked up in the table by that name.
+
   "forbidden",
   "invalidRange",
   "unavailable",
   "failed",
   "range",
   // The screen's own two views, and the name it is known by in the route table.
+
   "progress",
   "report",
   "supervisor",
   // The supervisor screens' CSS classes.
+
   "supervisor",
   "supervisor-head",
   "supervisor-title",
@@ -600,25 +683,218 @@ const ALLOWED_STRINGS = new Set<string>([
   "notice supervisor-unaudited",
   "error supervisor-range-error",
   // The write-back's two tags and the exception's two results. The words are in the table.
+
   "tag tag-ok",
   "tag tag-warn",
   "tag tag-under",
   "tag tag-over",
   // The ids the screens' own headings and fields carry.
+
   "supervisor-heading",
   "supervisor-report-heading",
   "supervisor-from",
   "supervisor-to",
   // The HTML attributes the range's fields carry.
+
   "date",
   "submit",
   // The supervisor screen's own wiring failure. It is thrown when the screen is given neither a
+
   // client of its own nor one from the app, which is a mistake in the route table and not a state
+
   // the supervisor can reach.
+
   "The supervisor screen has no API client",
   // The formats the pure helpers write: the tolerance band and the date and time of a moment.
+
   "${kilogramsText(minimumMg)} – ${kilogramsText(maximumMg)}",
   "${dateText(isoTimestamp)} ${hours}:${minutes}:${seconds}",
+  // The weighing screen's own CSS classes (bolt 029): the header, the precondition panel, the
+
+  // surplus panel, the action keys, the quit confirmation, the override form and the panel that
+
+  // shows a refused confirmation. A class name is a CSS hook, not a word the operator reads: the
+
+  // word is in the text table.
+
+  "weigh-screen",
+  "weigh-header",
+  "weigh-header-empty",
+  "weigh-header-main",
+  "weigh-header-meta",
+  "weigh-header-name",
+  "weigh-header-scale",
+  "weigh-header-scale-mode",
+  "weigh-header-scale-name",
+  "preconditions",
+  "preconditions-title",
+  "preconditions-list",
+  "preconditions-mismatch",
+  "precondition",
+  "precondition-glyph",
+  "precondition-label",
+  "precondition-state",
+  "precondition-missing",
+  "precondition-action",
+  "actions",
+  "action-keys",
+  "action-key",
+  "action-ok",
+  "action-retare",
+  "action-quit",
+  "action-override",
+  "key-label",
+  "actions-disabled",
+  "actions-reason",
+  "surplus",
+  "surplus-title",
+  "surplus-amount",
+  "surplus-percent",
+  "quit-confirm",
+  "quit-confirm-body",
+  "quit-confirm-actions",
+  "override-form",
+  "override-title",
+  "override-missing",
+  "override-actions",
+  "confirm-refusal",
+  "confirm-refusal-title",
+  "confirm-refusal-message",
+  "confirm-refusal-list",
+  "confirm-refusal-reason",
+  "field-hint",
+  // The ARIA roles and values the weighing screen's own parts use.
+
+  "dialog",
+  "list",
+  "listitem",
+  // The HTML input types and attributes the override form's fields use. A type is a shape, not a
+
+  // word; the label beside the field is the word the operator reads.
+
+  "password",
+  "autoComplete",
+  // The scale's mode, as the header's badge carries it. The word the operator reads is in the table.
+
+  "automatic",
+  // The weighing screen's own failure identifiers. They name a case in the code; the word the
+
+  // operator reads is looked up in the table by that case's own key.
+
+  "identityMismatch",
+  "confirmRefused",
+  "overrideRefused",
+  "tareFailed",
+  // The three checks the precondition panel shows, as the panel's own kinds.
+
+  "identity",
+  "lot",
+  "container",
+  "override",
+  "confirm",
+  // The four states the three checks can be in, as the station names them. They are identifiers, and
+
+  // the words the operator reads are looked up by them.
+
+  "VERIFIED",
+  "UNVERIFIED",
+  "UNCONFIRMED",
+  // The API's own error codes and refusal codes. They name a case in the code; the word the
+
+  // operator reads is looked up in the table by that case's own key.
+
+  "IDENTITY_MISMATCH",
+  "WEIGHING_RECORD_EXISTS",
+  "OVERRIDE_REASON_MISSING",
+  // The confirmation gate's and the override gate's own reasons. The API's vocabulary, not words
+
+  // the operator reads: the station shows the text table's word for each of them.
+
+  "NO_ACTIVE_COMPONENT",
+  "IDENTITY_UNVERIFIED",
+  "LOT_UNCONFIRMED",
+  "CONTAINER_UNCONFIRMED",
+  "WEIGHT_OUT_OF_TOLERANCE",
+  "WRONG_SCALE",
+  "OVERRIDE_NOT_ALLOWED",
+  // The fields the API sends and the UI reads for the session's own answers.
+
+  "accepted",
+  "canConfirm",
+  "canOverride",
+  "classification",
+  "hints",
+  "isOvershooting",
+  "isStable",
+  "isTargetAchieved",
+  "isApproaching",
+  "amountMg",
+  "percentOfTarget",
+  "netMg",
+  "grossMg",
+  "tareMg",
+  "lagMs",
+  "targetMg",
+  "toleranceMg",
+  "minMg",
+  "maxMg",
+  "scaleId",
+  "scaleName",
+  "supervisorId",
+  "supervisorName",
+  "authorizedAt",
+  "scannedCode",
+  "verdict",
+  "reasons",
+  "result",
+  "override",
+  "identity",
+  "containerId",
+  "lot",
+  "proposedLot",
+  "preconditions",
+  "retare",
+  "quit",
+  // The API's routes the weighing screen calls. A path is not a word.
+
+  "${sessionPath(sessionId)}/components/${encodeURIComponent(chemicalId)}",
+  "${componentPath(sessionId, chemicalId)}/identity",
+  "${componentPath(sessionId, chemicalId)}/lot",
+  "${componentPath(sessionId, chemicalId)}/container",
+  "${componentPath(sessionId, chemicalId)}/quit",
+  "${componentPath(sessionId, chemicalId)}/override",
+  "${sessionPath(sessionId)}/gate",
+  "${sessionPath(sessionId)}/overshoot",
+  "${sessionPath(sessionId)}/overshoot?netMg=${String(netMg)}",
+  "${sessionPath(sessionId)}/confirm",
+  // The CSS classes the weighing screen's own parts carry, including the ones built from more than
+
+  // one name so that two keys cannot share a shape.
+
+  "key key-primary action-key action-ok",
+  "key key-ghost action-key action-retare",
+  "key key-ghost action-key action-quit",
+  "key key-ghost action-key action-override",
+  "key key-ghost precondition-action",
+  // The React keys the lists are built with. They name an element, not a word.
+
+  "${index}-${reason}",
+  // The separator the header's meta line joins its parts with. A separator, not a word.
+
+  " · ",
+  // The separator the override form joins its missing fields with. A separator, not a word.
+
+  ", ",
+  // The override form's own field ids. They bind a label to its field so that the field's
+
+  // accessible name is the label alone and the hint is advice beside it; an id is a hook, not a
+
+  // word the operator reads.
+
+  "override-badge",
+  "override-pin",
+  "override-reason",
+  "override-reason-hint",
 ]);
 
 /** Every source file under a folder. */

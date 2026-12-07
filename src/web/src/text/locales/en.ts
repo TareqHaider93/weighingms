@@ -618,6 +618,185 @@ export const en = deepFreeze({
     /** The completion summary could not be read, for some other reason. */
     summaryFailed: "The summary could not be read.",
   },
+
+  /* ── The weighing screen's own groups (bolt 029) ─────────────────── */
+
+  weigh: {
+    header: {
+      /** The header's own accessible name. */
+      title: "Weighing header",
+      /** Shown when there is no component to weigh. */
+      noChemical: "No chemical is being weighed",
+      /** The word that says the scale was chosen by the rule, not by the operator. */
+      scaleMode: "automatic",
+      /** Shown when the rule selected no scale. */
+      noScale: "No scale selected",
+      /** The lot in the meta line. */
+      lot: "Lot {lot}",
+      /** The container in the meta line. */
+      container: "Container {container}",
+      /** The tare in the meta line. */
+      tare: "Tare {tare} mg",
+    },
+  },
+
+  preconditions: {
+    /** The panel's heading. */
+    title: "Preconditions",
+    /** The three checks, by name. */
+    identity: "Dyestuff identity",
+    lot: "Lot",
+    container: "Container",
+    /**
+     * The states, as the station names them.
+     *
+     * They are the station's own vocabulary, so the operator reads the same word the station
+     * recorded.
+     */
+    states: {
+      VERIFIED: "Verified",
+      UNVERIFIED: "Not verified",
+      CONFIRMED: "Confirmed",
+      UNCONFIRMED: "Not confirmed",
+    },
+    /**
+     * The glyphs that tell a met check from an unmet one without colour.
+     *
+     * A tick for a check that is met and a hollow ring for one that is not: two shapes that stay
+     * apart in greyscale and on a monochrome terminal.
+     */
+    glyphs: {
+      met: "✓",
+      unmet: "○",
+    },
+    /** What each check is missing. */
+    missing: {
+      /** The dyestuff has not been scanned. */
+      identity: "The dyestuff barcode has not been scanned.",
+      /** The lot has not been confirmed; the proposed lot is named. */
+      lot: "The lot has not been confirmed. Confirm the lot {lot}.",
+      /** No container has been confirmed. */
+      container: "No container has been confirmed.",
+    },
+    /** The keys that act on the three checks. */
+    action: {
+      verify: "Verify identity",
+      confirmLot: "Confirm lot",
+      confirmContainer: "Confirm container",
+    },
+    /** The wrong-dyestuff message. */
+    mismatch:
+      "This is not the dyestuff for the active component. Check the label and scan again.",
+    /** The wrong-dyestuff message, with the code that was scanned. */
+    mismatchWithCode:
+      "This is not the dyestuff for the active component. Scanned {code}. Check the label and scan again.",
+    /** Shown when the scanner cannot be read. */
+    scanUnavailable: "The scanner is not working. Type the code instead.",
+    /** The label of the dyestuff code field. */
+    codeLabel: "Dyestuff code",
+    /** The label of the container field. */
+    containerLabel: "Container id or tag",
+    /** Shown while a check is running. */
+    working: "Checking...",
+  },
+
+  actions: {
+    /** The keys' group, for a screen reader. */
+    title: "Weighing actions",
+    /** The four keys. */
+    ok: "OK",
+    retare: "Re-tare",
+    quit: "Quit",
+    override: "Supervisor override",
+    /** The mockup's function-key labels. */
+    fnF1: "F1",
+    fnF2: "F2",
+    fnF4: "F4",
+    /**
+     * Why the OK key is disabled, one for each reason.
+     *
+     * The reasons that come from the station keep the station's own codes as their keys, so the
+     * word the operator reads is the station's own reason rather than the UI's guess at it.
+     */
+    reasons: {
+      NO_ACTIVE_COMPONENT: "No component is being weighed.",
+      PRECONDITIONS_MISSING: "The preconditions are not all met.",
+      NO_READING: "There is no weight on the scale yet.",
+      GATE_UNKNOWN:
+        "The station has not said yet whether this weighing may be confirmed.",
+      WEIGHT_OUT_OF_TOLERANCE:
+        "The weight is not within the tolerance for this component.",
+      WORKING: "The station is busy.",
+      IDENTITY_UNVERIFIED:
+        "The dyestuff has not been verified. Scan the dyestuff barcode of this component.",
+      LOT_UNCONFIRMED:
+        "The lot has not been confirmed. Confirm the lot for this dyestuff.",
+      CONTAINER_UNCONFIRMED:
+        "No container has been confirmed. Confirm or scan the container for this component.",
+      READING_NOT_STABLE:
+        "The weight is still settling. Wait for the reading to settle.",
+      SCALE_UNAVAILABLE:
+        "The scale is not available. The weight on the screen is not a live reading.",
+      SCALE_OUT_OF_CALIBRATION:
+        "The scale is past its calibration date. Weigh on another scale.",
+      WRONG_SCALE:
+        "The confirmation names a scale that the rule did not select for this component.",
+      OVERRIDE_NOT_ALLOWED:
+        "This weight is within the tolerance, so it does not need an override.",
+    },
+    /** Shown while a key's call is in flight. */
+    working: "Working...",
+  },
+
+  quit: {
+    /** The confirmation's heading. */
+    title: "Quit this component?",
+    /** What quitting does. */
+    body: "Quitting abandons this attempt. The preconditions are cleared and no record is written.",
+    /** The key that confirms the quit. */
+    confirm: "Quit",
+    /** The key that goes back. */
+    cancel: "Keep weighing",
+  },
+
+  surplus: {
+    /** The panel's heading. */
+    title: "Over target",
+    /** The surplus, as it is written on screen. */
+    amount: "Surplus {amount}",
+    /** The surplus, when there is no scale to format it with. */
+    amountRaw: "Surplus {amount} mg",
+    /** The surplus as a percentage of the target. */
+    percent: "+{percent}% of target",
+    /** Shown when there is no surplus. */
+    none: "No surplus",
+  },
+
+  override: {
+    /** The form's heading. */
+    title: "Supervisor override",
+    /** The badge field's label. */
+    badgeLabel: "Supervisor badge",
+    /** The PIN field's label. */
+    pinLabel: "Supervisor PIN",
+    /** The reason field's label. */
+    reasonLabel: "Reason",
+    /** The hint under the reason field. */
+    reasonHint: "The reason is recorded with the weighing.",
+    /** The key that sends the form. */
+    submit: "Authorise",
+    /** The key that goes back. */
+    cancel: "Cancel",
+    /** What the form is still missing. */
+    missing: "The form needs: {fields}",
+    /** Shown while the form is being sent. */
+    working: "Authorising...",
+    /** The refusal of the supervisor's credentials. */
+    refused:
+      "That badge or PIN is not right, or it is not a supervisor's. The weighing was not overridden.",
+    /** The success message. */
+    succeeded: "The override was authorised by {supervisor}.",
+  },
 });
 
 /** The English table's type. A later language's table is checked against it. */
