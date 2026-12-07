@@ -85,6 +85,15 @@ export function CompletionScreen({
         ? t("errors.summaryUnavailable")
         : t("errors.summaryFailed");
 
+  // A write that failed is told apart from a read that failed. The summary is still on the screen
+  // when a write fails, so saying the summary could not be read would be a lie.
+  const writeErrorText =
+    completion.writeError === null
+      ? null
+      : completion.writeError === "unavailable"
+        ? t("errors.writeUnavailable")
+        : t("errors.writeFailed");
+
   /** The operator asks for the next batch, so the queue is shown again. */
   const goToQueue = (): void => {
     onNextBatch?.();
@@ -158,6 +167,12 @@ export function CompletionScreen({
             <span className="key-fn">{t("completion.fnF3")}</span>
           </button>
         </div>
+
+        {writeErrorText === null ? null : (
+          <p className="error" role="alert">
+            {writeErrorText}
+          </p>
+        )}
 
         {completion.printState === null ? null : (
           <p className="completion-print-status" role="status">

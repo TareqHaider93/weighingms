@@ -1,8 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import type { CompletionSummary, PrintResult } from "../../api/completion";
+import type {
+  BatchPrintJobs,
+  CompletionSummary,
+  PrintResult,
+} from "../../api/completion";
 import { createFakeApiClient } from "../../test/fakes";
 import { TextContext, createTextReader } from "../../text/use-text";
 import { CompletionScreen } from "./CompletionScreen";
@@ -87,12 +91,50 @@ const TICKET: PrintResult["ticket"] = {
   fullNames: ["Remazol Brill. Blue RSPL"],
 };
 
+/** The print jobs of the batch, as the API keeps them. */
+const PRINT_JOBS: BatchPrintJobs = {
+  batchId: "B-24187",
+  printJobs: [
+    {
+      idempotencyKey: "key-1",
+      batchId: "B-24187",
+      state: "PRINTED",
+      isReprint: false,
+      printedAt: "2026-12-04T07:48:25.000Z",
+      summary: {
+        batchId: "B-24187",
+        orderNumber: "SO-9931",
+        machine: "JET-04",
+        shade: "Teal 4C",
+        date: "2026-12-04T07:48:22.000Z",
+        operator: "R. Karim",
+        batchStatus: "WEIGHED",
+        components: [
+          {
+            name: "Remazol Brill. Blue RSPL",
+            kind: "DYE",
+            targetMg: 1_240_000,
+            actualMg: 1_241_500,
+          },
+          {
+            name: "Sodium Sulphate",
+            kind: "AUXILIARY",
+            targetMg: 24_000_000,
+            actualMg: 23_980_000,
+          },
+        ],
+      },
+    },
+  ],
+};
+
 /** A client that answers the summary and the writes. */
 function clientAnswering(
   options: {
     summary?: CompletionSummary;
     summaryFails?: boolean;
     printResult?: PrintResult;
+    printJobs?: BatchPrintJobs;
   } = {},
 ) {
   return createFakeApiClient([
@@ -109,6 +151,11 @@ function clientAnswering(
             status: 0,
           }
         : { body: options.summary ?? SUMMARY }),
+    },
+    {
+      path: "/tickets/B-24187",
+      method: "GET",
+      body: options.printJobs ?? PRINT_JOBS,
     },
     {
       path: "/tickets/B-24187/retry",
@@ -243,7 +290,12 @@ describe("the completion screen", () => {
     await waitFor(() => {
       expect(screen.getByText("Operator")).toBeInTheDocument();
     });
-    expect(screen.getByText("R. Karim")).toBeInTheDocument();
+    // The operator's name is on the summary row and on the ticket beside it, so the row is asked
+    // for by the key that names it.
+    const row = screen.getByText("Operator").closest(".summary-row");
+    expect(
+      within(row as HTMLElement).getByText("R. Karim"),
+    ).toBeInTheDocument();
   });
 
   it("shows a confirmed write-back with its time", async () => {
@@ -284,6 +336,54 @@ describe("the completion screen", () => {
     expect(
       screen.queryByRole("button", { name: "Retry" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps the summary and says the request failed when a write is refused", async () => {
+    // The summary was read fine and is on the screen. Saying it could not be read would be a lie.
+    const pending: CompletionSummary = {
+      ...SUMMARY,
+      writeback: {
+        state: "PENDING",
+        confirmedAt: null,
+        failureReason: "ORGATEX_UNREACHABLE",
+      },
+    };
+    const client = createFakeApiClient([
+      {
+        path: "/weighing-session/batches/B-24187/summary",
+        method: "GET",
+        body: pending,
+      },
+      {
+        path: "/tickets/B-24187",
+        method: "GET",
+        body: PRINT_JOBS,
+      },
+      {
+        path: "/writeback/batches/B-24187/retry",
+        method: "POST",
+        error: {
+          code: "WRITEBACK_NOT_PENDING",
+          message: "This batch has no pending write-back",
+        },
+        status: 404,
+      },
+    ]);
+    renderScreen({ client });
+
+    await waitFor(() => {
+      expect(screen.getByText("Written to OrgaTEX")).toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("The request did not go through. Try again."),
+      ).toBeInTheDocument();
+    });
+    // The summary is still there: a refused write did not take the weighing away.
+    expect(screen.getByText("Components weighed")).toBeInTheDocument();
+    expect(screen.queryByText(/The summary could not be read/)).toBeNull();
   });
 
   it("retries the pending write-back when the retry is pressed", async () => {
@@ -332,6 +432,34 @@ describe("the completion screen", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Ticket preview")).toBeInTheDocument();
+    });
+  });
+
+  it("shows the ticket the batch already printed, without printing it again", async () => {
+    // The summary said the ticket was printed and the preview said "TICKET NOT PRINTED YET",
+    // because the screen never asked what jobs the batch had. The preview is now the label that
+    // was actually printed.
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("ALL WITHIN TOLERANCE")).toBeInTheDocument();
+    });
+    expect(screen.getByText("SO-9931")).toBeInTheDocument();
+    expect(screen.getByText("JET-04")).toBeInTheDocument();
+    expect(
+      screen.queryByText("TICKET NOT PRINTED YET"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says the ticket is not printed for a batch that never printed one", async () => {
+    renderScreen({
+      client: clientAnswering({
+        printJobs: { batchId: "B-24187", printJobs: [] },
+      }),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("TICKET NOT PRINTED YET")).toBeInTheDocument();
     });
   });
 
@@ -461,7 +589,10 @@ describe("the completion screen", () => {
       ).toBeInTheDocument();
     });
     expect(screen.queryByText("Components weighed")).not.toBeInTheDocument();
-    expect(screen.queryByText("R. Karim")).not.toBeInTheDocument();
+    // The summary is gone. The ticket beside it is not: it is read from the batch's print jobs,
+    // which is a different read, and a printed label is still a printed label.
+    expect(screen.queryByText("Operator")).not.toBeInTheDocument();
+    expect(screen.getByText("ALL WITHIN TOLERANCE")).toBeInTheDocument();
   });
 
   it("shows the error as an alert, so a screen reader says it", async () => {

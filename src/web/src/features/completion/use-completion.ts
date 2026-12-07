@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   printTicket,
+  readBatchPrintJobs,
   readBatchSummary,
   reprintTicket,
   retryWriteback as requestWritebackRetry,
@@ -9,6 +10,8 @@ import {
   type PrintResult,
 } from "../../api/completion";
 import { ApiError, type ApiClient } from "../../api/api-client";
+import { useText } from "../../text/use-text";
+import { ticketOfBatch } from "./ticket-from-job";
 
 /**
  * The completion screen's logic, kept out of the component.
@@ -29,6 +32,15 @@ import { ApiError, type ApiClient } from "../../api/api-client";
 /** The failure the screen is showing, if any. */
 export type CompletionError = "unavailable" | "failed";
 
+/**
+ * The failure of a **write** the screen offered, if any.
+ *
+ * It is separate from the read's failure on purpose. A read that fails means the summary is not
+ * available; a write that fails means the summary is on the screen and the write did not happen.
+ * One error for both would tell the operator that a summary he is looking at could not be read.
+ */
+export type CompletionWriteError = "unavailable" | "failed";
+
 /** What the completion screen shows and what it can do. */
 export interface CompletionState {
   /** The summary, as the API last answered it. Null before the answer arrives. */
@@ -40,10 +52,21 @@ export interface CompletionState {
   /** The failure on screen, or null. */
   readonly error: CompletionError | null;
   /**
+   * The failure of the last write the screen offered, or null.
+   *
+   * It is a separate thing from `error`, because a failed write does not take the summary away:
+   * the batch is still weighed and still shown, and only the act that failed is reported.
+   */
+  readonly writeError: CompletionWriteError | null;
+  /**
    * The ticket the printer was last sent, or null.
    *
    * It is the API's own ticket — the one the printer received — so the preview shows what was
    * printed rather than a second copy the screen made up.
+   *
+   * It is read from the batch's print jobs when the screen opens, so a ticket that was printed
+   * before the operator arrived is still shown. Before the read lands it is null, and the preview
+   * says the ticket is not printed yet.
    */
   readonly ticket: PrintResult["ticket"] | null;
   /** The state of the last print, or null. */
@@ -94,10 +117,15 @@ export function useCompletion({
   client,
   batchId,
 }: UseCompletionOptions): CompletionState {
+  // The ticket's status line is the label's own words, so the reader is needed to build it.
+  const text = useText();
   const [summary, setSummary] = useState<CompletionSummary | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<CompletionError | null>(null);
+  const [writeError, setWriteError] = useState<CompletionWriteError | null>(
+    null,
+  );
   const [ticket, setTicket] = useState<PrintResult["ticket"] | null>(null);
   const [printState, setPrintState] = useState<"PRINTED" | "FAILED" | null>(
     null,
@@ -117,18 +145,30 @@ export function useCompletion({
     setError(read === null ? "failed" : null);
   }, []);
 
-  /** Reads the summary now, showing that a read is in flight while it is. */
+  /**
+   * Reads the summary now, showing that a read is in flight while it is.
+   *
+   * The ticket is read again with it, so a refresh picks up a ticket that was printed in the
+   * meantime. A failure to read the jobs leaves the preview as it was: the refresh is about the
+   * summary, and the preview is not worth failing it for.
+   */
   const refresh = useCallback(async (): Promise<void> => {
     setIsWorking(true);
     try {
       applyRead(await readBatchSummary(client, batchId));
+      try {
+        const jobs = await readBatchPrintJobs(client, batchId);
+        setTicket(ticketOfBatch(jobs.printJobs, text));
+      } catch {
+        // The preview stays as it was.
+      }
     } catch (cause) {
       applyRead(null);
       setError(failureOf(cause));
     } finally {
       setIsWorking(false);
     }
-  }, [applyRead, batchId, client]);
+  }, [applyRead, batchId, client, text]);
 
   /**
    * The first read.
@@ -136,6 +176,12 @@ export function useCompletion({
    * It happens when the screen opens, so the operator does not have to ask for the summary to see
    * it. The answer is written only once it has arrived, and the running flag keeps an answer that
    * lands after the screen has gone from setting state on a screen that is no longer there.
+   *
+   * **The ticket is read separately, and a failure to read it does not fail the screen.** The
+   * summary is the fact the operator needs; the ticket is a preview beside it. A station that
+   * cannot answer "what jobs did this batch have" can still answer "what was weighed", and a
+   * summary that vanished because a preview could not be read would be a worse answer than no
+   * preview at all.
    */
   useEffect(() => {
     let isRunning = true;
@@ -155,25 +201,43 @@ export function useCompletion({
       setError(failure);
     };
 
+    const readTicket = async (): Promise<void> => {
+      try {
+        const jobs = await readBatchPrintJobs(client, batchId);
+        if (!isRunning) {
+          return;
+        }
+        setTicket(ticketOfBatch(jobs.printJobs, text));
+      } catch {
+        // The preview stays empty. The summary is what the operator acts on, and a missing preview
+        // must not take the summary down with it.
+      }
+    };
+
     void read();
+    void readTicket();
 
     return () => {
       isRunning = false;
     };
-  }, [client, batchId, applyRead]);
+  }, [client, batchId, applyRead, text]);
 
   /**
    * Runs a write that the screen offers.
    *
    * A failure is a state the screen has to show, not a fault to propagate: a printer that is down
    * leaves the batch weighed, and the operator has to be told that.
+   *
+   * **The failure is a write failure, not a read failure.** The summary is on the screen and stays
+   * there: a printer that could not print did not take the weighing away. Reporting it as a failed
+   * read would tell the operator that a summary he is looking at could not be read.
    */
   const run = useCallback(async (act: () => Promise<void>): Promise<void> => {
     setIsWorking(true);
     try {
       await act();
     } catch (cause) {
-      setError(failureOf(cause));
+      setWriteError(failureOf(cause));
     } finally {
       setIsWorking(false);
     }
@@ -192,7 +256,7 @@ export function useCompletion({
       setPrintState(result.state);
       setPrintFailure(result.failureReason ?? null);
       setPrintedAt(result.printedAt ?? null);
-      setError(null);
+      setWriteError(null);
     });
   }, [batchId, client, run]);
 
@@ -209,7 +273,7 @@ export function useCompletion({
       setPrintState(result.state);
       setPrintFailure(result.failureReason ?? null);
       setPrintedAt(result.printedAt ?? null);
-      setError(null);
+      setWriteError(null);
     });
   }, [batchId, client, run]);
 
@@ -234,7 +298,7 @@ export function useCompletion({
               },
             },
       );
-      setError(null);
+      setWriteError(null);
     });
   }, [batchId, client, run]);
 
@@ -243,6 +307,7 @@ export function useCompletion({
     isLoaded,
     isWorking,
     error,
+    writeError,
     ticket,
     printState,
     printFailure,

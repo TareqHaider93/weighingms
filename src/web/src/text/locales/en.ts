@@ -59,8 +59,8 @@ export const en = deepFreeze({
   strip: {
     /** The label of each of the five things the strip carries. */
     devices: {
-      precision: "Scale 3 kg",
-      "heavy-duty": "Scale 32 kg",
+      precision: "Precision Scale",
+      "heavy-duty": "Heavy-Duty Scale",
       scanner: "Scanner",
       printer: "Printer",
       orgatex: "OrgaTEX",
@@ -149,7 +149,7 @@ export const en = deepFreeze({
     /** The label of the accessible description of the whole rail. */
     label: "Recipe components",
     /** The accessible description of one row. */
-    rowLabel: "{name}, {code}, target {target}, {state}",
+    rowLabel: "{name}, {code}, target {target}, {scale}, {state}",
     /** The words of the four component states. */
     states: {
       PENDING: "Pending",
@@ -179,8 +179,15 @@ export const en = deepFreeze({
     },
     /** The mark that shows the component the station suggests next. */
     suggested: "Next",
-    /** The label of the scale a component is weighed on. */
-    scaleLabel: "Scale {scale}",
+    /**
+     * The label of the scale a component is weighed on.
+     *
+     * **The scale's own name, and nothing else.** The mockup's rail reads "DYE-1180 · Precision
+     * Scale" — the name says which scale it is, and a "Scale:" in front of it says it twice. The
+     * name is also what the row's accessible description carries, so the fact is not lost when the
+     * visible line is short.
+     */
+    scaleLabel: "{scale}",
     /** The label of the row's actual weight. */
     actualLabel: "Actual",
   },
@@ -234,6 +241,8 @@ export const en = deepFreeze({
     situations: {
       SCALE_UNAVAILABLE:
         "The scale is not answering. The weight on the screen is not a live reading.",
+      COMPONENT_WEIGHED:
+        "The component is weighed and confirmed. Choose the next one from the recipe.",
       NO_COMPONENT: "Choose a component from the recipe to start weighing.",
       SETTLING: "The weight is still settling.",
     },
@@ -365,6 +374,24 @@ export const en = deepFreeze({
     ticketActual: "ACT",
     /** What is shown on the ticket before the printer has answered. */
     ticketPending: "TICKET NOT PRINTED YET",
+    /**
+     * The status line of the ticket.
+     *
+     * **It is the label's own line, so it is in the table like every other word on the ticket.**
+     * The line says how the batch was accepted, and it must never lie: "ALL WITHIN TOLERANCE" is
+     * true only when every component was within tolerance. A batch accepted on a supervisor's
+     * judgement names the override instead.
+     */
+    statusLine: {
+      /** The line of a batch whose components were all weighed within their tolerance. */
+      allWithinTolerance: "ALL WITHIN TOLERANCE",
+      /** The line of a batch that was accepted on a supervisor's judgement. */
+      override: "OVERRIDE",
+      /** The line of a batch that was accepted on a supervisor's judgement, with the reason. */
+      overrideWithReason: "OVERRIDE: {reason}",
+      /** The marker a reprint carries, so a replacement is never mistaken for the original. */
+      reprint: "REPRINT - {line}",
+    },
     /**
      * The states the write-back and the print can be in.
      *
@@ -516,6 +543,8 @@ export const en = deepFreeze({
       "The batch queue is not available. Try again in a moment.",
     /** A batch could not be selected. */
     selectionFailed: "That batch could not be selected.",
+    /** The weighing session could not be opened. */
+    weighingFailed: "The weighing session could not be opened.",
 
     /**
      * The banner titles.
@@ -617,6 +646,16 @@ export const en = deepFreeze({
     summaryUnavailable: "The summary is not available. Try again in a moment.",
     /** The completion summary could not be read, for some other reason. */
     summaryFailed: "The summary could not be read.",
+    /**
+     * A write the screen offered did not happen.
+     *
+     * It is a different message from the summary's, because the summary is still on the screen: a
+     * printer that could not print did not take the weighing away.
+     */
+    writeFailed: "The request did not go through. Try again.",
+    /** The write could not be made because the station could not be reached. */
+    writeUnavailable:
+      "The station could not be reached. Try again in a moment.",
   },
 
   /* ── The weighing screen's own groups (bolt 029) ─────────────────── */
@@ -629,6 +668,8 @@ export const en = deepFreeze({
       noChemical: "No chemical is being weighed",
       /** The word that says the scale was chosen by the rule, not by the operator. */
       scaleMode: "automatic",
+      /** The badge's label — what the badge is about. */
+      scaleSelected: "Scale selected",
       /** Shown when the rule selected no scale. */
       noScale: "No scale selected",
       /** The lot in the meta line. */
@@ -637,6 +678,44 @@ export const en = deepFreeze({
       container: "Container {container}",
       /** The tare in the meta line. */
       tare: "Tare {tare} mg",
+    },
+  },
+
+  /**
+   * The weighing route's own states.
+   *
+   * The route is the container that opens the session and hands the weighing screen its rule and
+   * its scales, so it has two states of its own: it is opening something, and it could not.
+   */
+  weighing: {
+    /** Shown while the session and the configuration are being read. */
+    loading: "Opening the weighing session…",
+    /** Shown when there is no batch open to weigh. */
+    noBatch: "No batch is open. Choose one from the queue.",
+
+    /**
+     * Why the session could not be opened.
+     *
+     * Each one says what happened **and what the operator can do about it**, because a refusal an
+     * operator cannot act on is a refusal the station should not have made. The owner's name is
+     * filled in, because "somebody else" is not something an operator can act on either.
+     */
+    failures: {
+      /** The batch is open with another operator. */
+      ownedByAnother:
+        "This batch is already being weighed by {operator}. Ask them to finish it, or choose another batch.",
+      /** The station does not know the batch. */
+      batchNotFound:
+        "The station does not know this batch. Choose it from the queue again.",
+      /** The recipe has nothing to weigh. */
+      recipeEmpty:
+        "This batch has no recipe to weigh. The recipe could not be read from OrgaTEX.",
+      /** There is no signed-in operator to own the session. */
+      noOperator: "Sign in before opening a weighing session.",
+      /** The station could not be reached at all. */
+      unreachable: "The station cannot be reached. Try again in a moment.",
+      /** The station refused for a reason it did not name. */
+      unknown: "The weighing session could not be opened. Try again.",
     },
   },
 

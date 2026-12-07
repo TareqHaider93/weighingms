@@ -1,7 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { CompletionSummary, PrintResult } from "../../api/completion";
+import type {
+  BatchPrintJobs,
+  CompletionSummary,
+  PrintResult,
+} from "../../api/completion";
 import { createFakeApiClient } from "../../test/fakes";
 import { useCompletion } from "./use-completion";
 
@@ -73,12 +77,45 @@ const TICKET: PrintResult["ticket"] = {
   fullNames: ["Remazol Brill. Blue RSPL"],
 };
 
+/** The print jobs of the batch, as the API keeps them. */
+const PRINT_JOBS: BatchPrintJobs = {
+  batchId: "B-24187",
+  printJobs: [
+    {
+      idempotencyKey: "key-1",
+      batchId: "B-24187",
+      state: "PRINTED",
+      isReprint: false,
+      printedAt: "2026-12-04T07:48:25.000Z",
+      summary: {
+        batchId: "B-24187",
+        orderNumber: "SO-9931",
+        machine: "JET-04",
+        shade: "Teal 4C",
+        date: "2026-12-04T07:48:22.000Z",
+        operator: "R. Karim",
+        batchStatus: "WEIGHED",
+        components: [
+          {
+            name: "Remazol Brill. Blue RSPL",
+            kind: "DYE",
+            targetMg: 1_240_000,
+            actualMg: 1_241_500,
+          },
+        ],
+      },
+    },
+  ],
+};
+
 /** A client that answers the summary and the three writes. */
 function clientAnswering(
   options: {
     summary?: CompletionSummary;
     summaryFails?: boolean;
     printResult?: PrintResult;
+    printJobs?: BatchPrintJobs;
+    printJobsFail?: boolean;
   } = {},
 ) {
   return createFakeApiClient([
@@ -95,6 +132,19 @@ function clientAnswering(
             status: 0,
           }
         : { body: options.summary ?? SUMMARY }),
+    },
+    {
+      path: "/tickets/B-24187",
+      method: "GET",
+      ...(options.printJobsFail === true
+        ? {
+            error: {
+              code: "PRINT_JOBS_UNREADABLE",
+              message: "The print jobs could not be read",
+            },
+            status: 500,
+          }
+        : { body: options.printJobs ?? PRINT_JOBS }),
     },
     {
       path: "/tickets/B-24187/retry",
@@ -377,9 +427,40 @@ describe("the completion flow", () => {
       await result.current.retryWriteback();
     });
 
-    expect(result.current.error).toBe("failed");
+    // It is a **write** failure, not a read failure: the summary is on the screen, and saying it
+    // could not be read would be a lie.
+    expect(result.current.writeError).toBe("failed");
+    expect(result.current.error).toBeNull();
     // The summary is left as it was: a refused retry does not change what was weighed.
     expect(result.current.summary).toEqual(SUMMARY);
+  });
+
+  it("shows no write failure before a write has been tried", async () => {
+    const client = clientAnswering();
+    const { result } = renderHook(() =>
+      useCompletion({ client, batchId: "B-24187" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.summary).not.toBeNull();
+    });
+    expect(result.current.writeError).toBeNull();
+  });
+
+  it("clears the write failure when the next write succeeds", async () => {
+    const client = clientAnswering();
+    const { result } = renderHook(() =>
+      useCompletion({ client, batchId: "B-24187" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.summary).not.toBeNull();
+    });
+    await act(async () => {
+      await result.current.print();
+    });
+
+    expect(result.current.writeError).toBeNull();
   });
 
   it("reads the summary again when the operator asks for a refresh", async () => {
@@ -415,6 +496,55 @@ describe("the completion flow", () => {
     expect(client.countOf("/weighing-session/batches/B-24187/summary")).toBe(1);
   });
 
+  it("shows the ticket the batch already has, without printing it again", async () => {
+    // The summary says the ticket was printed. The preview beside it said "not printed yet",
+    // because the screen never asked what jobs the batch had. The ticket is read from the job the
+    // printer was sent, so the preview is the label that was actually printed.
+    const client = clientAnswering();
+    const { result } = renderHook(() =>
+      useCompletion({ client, batchId: "B-24187" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.ticket).not.toBeNull();
+    });
+    expect(result.current.ticket?.batchId).toBe("B-24187");
+    expect(result.current.ticket?.barcode).toBe("B-24187");
+    expect(result.current.ticket?.statusLine).toBe("ALL WITHIN TOLERANCE");
+    // Reading the jobs is not printing: the print route is not called.
+    expect(client.countOf("/tickets/B-24187/retry")).toBe(0);
+  });
+
+  it("shows no ticket for a batch that never printed one", async () => {
+    const client = clientAnswering({
+      printJobs: { batchId: "B-24187", printJobs: [] },
+    });
+    const { result } = renderHook(() =>
+      useCompletion({ client, batchId: "B-24187" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.summary).not.toBeNull();
+    });
+    expect(result.current.ticket).toBeNull();
+  });
+
+  it("keeps the summary when the print jobs cannot be read", async () => {
+    // The summary is the fact the operator acts on; the preview is beside it. A station that
+    // cannot answer "what jobs did this batch have" can still answer "what was weighed".
+    const client = clientAnswering({ printJobsFail: true });
+    const { result } = renderHook(() =>
+      useCompletion({ client, batchId: "B-24187" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.summary).not.toBeNull();
+    });
+    expect(result.current.summary).toEqual(SUMMARY);
+    expect(result.current.ticket).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it("weighs nothing: the flow calls no route that records a weight", async () => {
     const client = clientAnswering();
     const { result } = renderHook(() =>
@@ -428,11 +558,12 @@ describe("the completion flow", () => {
       await result.current.print();
     });
 
-    // The only calls the screen makes are the read, the print and the retry. There is no route
+    // The only calls the screen makes are the reads, the print and the retry. There is no route
     // here that could weigh anything.
     const paths = client.calls.map((call) => call.path);
     expect(paths).toEqual([
       "/weighing-session/batches/B-24187/summary",
+      "/tickets/B-24187",
       "/tickets/B-24187/retry",
     ]);
   });
