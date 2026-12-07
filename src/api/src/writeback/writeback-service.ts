@@ -5,6 +5,7 @@ import type { OrgatexWritePort } from "../orgatex/orgatex-write-port";
 import type { OrgatexBatchState } from "../orgatex/orgatex-write-types";
 import { idempotencyKeyFor } from "./idempotency-key";
 import type { PendingWritebackRepository } from "./pending-writeback-repository";
+import type { WritebackConfirmationRepository } from "./writeback-confirmation-repository";
 import type {
   ConsumptionPosting,
   PendingWriteback,
@@ -45,7 +46,13 @@ export interface WritebackService {
    * caller knows the local state must not change.
    */
   updateBatchStatus(batchId: string, status: OrgatexBatchState): Promise<void>;
-  /** The write-back state of a batch, or null when the batch has no pending write-back. */
+  /**
+   * The write-back state of a batch, or null when the batch has no write-back at all.
+   *
+   * It is CONFIRMED for a batch the outside system took and PENDING for a batch it did not. A
+   * confirmed write-back stays confirmed: the fact is remembered, so the summary can show it long
+   * after the posting (FR-31, FR-33).
+   */
   getWritebackState(batchId: string): Promise<WritebackResult | null>;
   /** Every batch with a pending write-back, oldest first. */
   listPending(): Promise<WritebackResult[]>;
@@ -54,6 +61,15 @@ export interface WritebackService {
 export interface WritebackServiceDependencies {
   orgatex: OrgatexWritePort;
   pending: PendingWritebackRepository;
+  /**
+   * Where a confirmed write-back is remembered.
+   *
+   * It is a separate store from the pending one, because the pending store is emptied the moment
+   * the outside system confirms. Without a place to remember the confirmation, the summary of a
+   * confirmed batch would fall back to "no write-back" and report PENDING for a posting the outside
+   * system accepted.
+   */
+  confirmations: WritebackConfirmationRepository;
   logger: Logger;
   clock: { now(): Date };
 }
@@ -74,6 +90,7 @@ function describeFailure(error: unknown): string {
 export function createWritebackService({
   orgatex,
   pending,
+  confirmations,
   logger,
   clock,
 }: WritebackServiceDependencies): WritebackService {
@@ -99,7 +116,13 @@ export function createWritebackService({
         })),
         idempotencyKey,
       });
+      const confirmedAt = clock.now();
+      // The pending item goes, and the confirmation takes its place. The two are not the same fact:
+      // the pending item is what a retry needs, and there is nothing to retry once the outside
+      // system has taken the posting. The confirmation is what the summary reads, so a confirmed
+      // batch still says CONFIRMED when the summary is read again later (FR-31, FR-33).
       await pending.remove(batchId);
+      await confirmations.save({ batchId, idempotencyKey, confirmedAt });
       logger.info(
         {
           batchId,
@@ -112,13 +135,17 @@ export function createWritebackService({
       return {
         batchId,
         state: "CONFIRMED",
-        confirmedAt: clock.now(),
+        confirmedAt,
         idempotencyKey,
       };
     } catch (error) {
       const reason = describeFailure(error);
       const failedAt = clock.now();
       const existing = await pending.findByBatchId(batchId);
+      // A batch that was confirmed and is now failing again is pending again, and the old
+      // confirmation is no longer true. The summary must not keep showing CONFIRMED for a posting
+      // the outside system has just refused.
+      await confirmations.remove(batchId);
       await pending.save({
         batchId,
         sessionId,
@@ -203,16 +230,29 @@ export function createWritebackService({
     },
 
     async getWritebackState(batchId) {
+      // The pending item comes first: a batch that is pending is pending, whatever an earlier
+      // confirmation said. The confirmation is only consulted when there is nothing pending, and
+      // it is what keeps a confirmed batch from being reported as "no write-back" — which the
+      // summary would show as PENDING for a posting the outside system accepted (FR-33).
       const stored = await pending.findByBatchId(batchId);
-      if (!stored) {
+      if (stored) {
+        return {
+          batchId: stored.batchId,
+          state: "PENDING",
+          confirmedAt: null,
+          idempotencyKey: stored.idempotencyKey,
+          failureReason: stored.failureReason,
+        };
+      }
+      const confirmed = await confirmations.findByBatchId(batchId);
+      if (!confirmed) {
         return null;
       }
       return {
-        batchId: stored.batchId,
-        state: "PENDING",
-        confirmedAt: null,
-        idempotencyKey: stored.idempotencyKey,
-        failureReason: stored.failureReason,
+        batchId: confirmed.batchId,
+        state: "CONFIRMED",
+        confirmedAt: confirmed.confirmedAt,
+        idempotencyKey: confirmed.idempotencyKey,
       };
     },
 

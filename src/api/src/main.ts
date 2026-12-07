@@ -39,6 +39,7 @@ import { createSupervisorService } from "./supervision/supervisor-service";
 import { createPrintJobService } from "./tickets/print-job-service";
 import { InMemoryPrintJobRepository } from "./tickets/testing/in-memory-print-job-repository";
 import { InMemoryPendingWritebackRepository } from "./writeback/testing/in-memory-pending-writeback-repository";
+import { InMemoryWritebackConfirmationRepository } from "./writeback/testing/in-memory-writeback-confirmation-repository";
 import { createWritebackService } from "./writeback/writeback-service";
 import { PrismaWeighingRecordRepository } from "./weighing-session/prisma-weighing-record-repository";
 import { PrismaWeighingSessionRepository } from "./weighing-session/prisma-weighing-session-repository";
@@ -191,10 +192,12 @@ const tickets = createPrintJobService({
 });
 
 // The write-back side of the OrgaTEX adapter: the consumption posting, the status updates and the
-// pending item that survives an outage. The pending store is in memory until the durable one lands.
+// pending item that survives an outage. The pending store is in memory until the durable one lands,
+// and so is the confirmation store that remembers a posting the outside system took.
 const writeback = createWritebackService({
   orgatex,
   pending: new InMemoryPendingWritebackRepository(),
+  confirmations: new InMemoryWritebackConfirmationRepository(),
   logger,
   clock: { now: () => new Date() },
 });

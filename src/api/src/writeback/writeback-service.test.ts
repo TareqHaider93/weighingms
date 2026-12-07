@@ -8,6 +8,7 @@ import type {
   OrgatexConsumptionResult,
 } from "../orgatex/orgatex-write-types";
 import { InMemoryPendingWritebackRepository } from "./testing/in-memory-pending-writeback-repository";
+import { InMemoryWritebackConfirmationRepository } from "./testing/in-memory-writeback-confirmation-repository";
 import { createWritebackService } from "./writeback-service";
 
 const FIVE_COMPONENTS = [
@@ -95,9 +96,11 @@ function fakeAdapter(options: FakeAdapterOptions = {}): {
 function build(options: FakeAdapterOptions = {}) {
   const { port, recorded } = fakeAdapter(options);
   const pending = new InMemoryPendingWritebackRepository();
+  const confirmations = new InMemoryWritebackConfirmationRepository();
   const service = createWritebackService({
     orgatex: port,
     pending,
+    confirmations,
     logger: {
       info: () => undefined,
       warn: () => undefined,
@@ -106,7 +109,7 @@ function build(options: FakeAdapterOptions = {}) {
     } as never,
     clock: { now: () => NOW },
   });
-  return { service, recorded, pending };
+  return { service, recorded, pending, confirmations };
 }
 
 const UNAVAILABLE = new AppError(
@@ -275,6 +278,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: port,
         pending: new InMemoryPendingWritebackRepository(),
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -308,6 +312,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: brokenPort,
         pending: new InMemoryPendingWritebackRepository(),
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -337,6 +342,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: brokenPort,
         pending: new InMemoryPendingWritebackRepository(),
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -375,6 +381,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: flakyPort,
         pending,
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -414,6 +421,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: flakyPort,
         pending,
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -453,6 +461,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: flakyPort,
         pending,
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -548,6 +557,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: port,
         pending: new InMemoryPendingWritebackRepository(),
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -569,6 +579,7 @@ describe("the write-back service", () => {
       const service = createWritebackService({
         orgatex: port,
         pending: new InMemoryPendingWritebackRepository(),
+        confirmations: new InMemoryWritebackConfirmationRepository(),
         logger: {
           info: () => undefined,
           warn: () => undefined,
@@ -592,12 +603,40 @@ describe("the write-back service", () => {
 
   describe("reading the write-back state", () => {
     it("reports a confirmed write-back for a batch that has one", async () => {
+      // The posting was accepted by the outside system, so the batch's write-back is CONFIRMED.
+      // Reporting anything else here is what made the summary show PENDING beside a write-back
+      // that had succeeded (FR-33).
       const { service } = build();
 
       await service.postConsumption("session-1", {
         batchId: "B-24187",
         components: FIVE_COMPONENTS,
       });
+
+      const state = await service.getWritebackState("B-24187");
+      expect(state?.state).toBe("CONFIRMED");
+      expect(state?.batchId).toBe("B-24187");
+      expect(state?.confirmedAt).toEqual(NOW);
+    });
+
+    it("keeps reporting the confirmation after the pending item is gone", async () => {
+      // The pending store is emptied by the confirmation, so the confirmation is the only place
+      // left that knows the posting was accepted. The summary reads the state long afterwards.
+      const { service, pending } = build();
+
+      await service.postConsumption("session-1", {
+        batchId: "B-24187",
+        components: FIVE_COMPONENTS,
+      });
+
+      expect(await pending.list()).toEqual([]);
+      expect((await service.getWritebackState("B-24187"))?.state).toBe(
+        "CONFIRMED",
+      );
+    });
+
+    it("has no write-back state for a batch that was never written back", async () => {
+      const { service } = build();
 
       expect(await service.getWritebackState("B-24187")).toBeNull();
     });
@@ -613,6 +652,51 @@ describe("the write-back service", () => {
       const state = await service.getWritebackState("B-24187");
       expect(state?.state).toBe("PENDING");
       expect(state?.batchId).toBe("B-24187");
+    });
+
+    it("reports pending again when a confirmed batch fails once more", async () => {
+      // A batch that was confirmed and is now failing again is pending again. The summary must not
+      // keep showing CONFIRMED for a posting the outside system has just refused.
+      const { port, recorded } = fakeAdapter();
+      const pending = new InMemoryPendingWritebackRepository();
+      const confirmations = new InMemoryWritebackConfirmationRepository();
+      let failing = false;
+      const flakyPort: OrgatexWritePort = {
+        ...port,
+        async postConsumption(consumption) {
+          recorded.consumptions.push(consumption);
+          if (failing) {
+            throw UNAVAILABLE;
+          }
+          return { consumptionId: "CONS-0001", isReplay: false };
+        },
+      };
+      const service = createWritebackService({
+        orgatex: flakyPort,
+        pending,
+        confirmations,
+        logger: {
+          info: () => undefined,
+          warn: () => undefined,
+          error: () => undefined,
+          debug: () => undefined,
+        } as never,
+        clock: { now: () => NOW },
+      });
+
+      await service.postConsumption("session-1", {
+        batchId: "B-24187",
+        components: FIVE_COMPONENTS,
+      });
+      failing = true;
+      await service.postConsumption("session-1", {
+        batchId: "B-24187",
+        components: FIVE_COMPONENTS,
+      });
+
+      const state = await service.getWritebackState("B-24187");
+      expect(state?.state).toBe("PENDING");
+      expect(state?.confirmedAt).toBeNull();
     });
   });
 });

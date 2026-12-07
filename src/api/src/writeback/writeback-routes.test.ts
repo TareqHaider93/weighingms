@@ -17,6 +17,7 @@ import type {
   OrgatexConsumption,
 } from "../orgatex/orgatex-write-types";
 import { InMemoryPendingWritebackRepository } from "./testing/in-memory-pending-writeback-repository";
+import { InMemoryWritebackConfirmationRepository } from "./testing/in-memory-writeback-confirmation-repository";
 import { createWritebackService } from "./writeback-service";
 
 const FIVE_COMPONENTS = [
@@ -116,6 +117,7 @@ async function build(options: FakeOptions = {}) {
     writeback: createWritebackService({
       orgatex: port,
       pending,
+      confirmations: new InMemoryWritebackConfirmationRepository(),
       logger: createLogger({ level: "silent", nodeEnv: "test" }),
       clock: { now: () => new Date("2026-12-04T08:30:00.000Z") },
     }),

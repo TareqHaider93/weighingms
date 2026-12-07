@@ -5,6 +5,7 @@ import { createOrgatexClient } from "../../src/api/src/orgatex/orgatex-client";
 import { createLogger } from "../../src/api/src/logging/logger";
 import { createWritebackService } from "../../src/api/src/writeback/writeback-service";
 import { InMemoryPendingWritebackRepository } from "../../src/api/src/writeback/testing/in-memory-pending-writeback-repository";
+import { InMemoryWritebackConfirmationRepository } from "../../src/api/src/writeback/testing/in-memory-writeback-confirmation-repository";
 
 /**
  * A manual check of the write-back against a running Dummy OrgaTEX.
@@ -36,6 +37,7 @@ const pending = new InMemoryPendingWritebackRepository();
 const service = createWritebackService({
   orgatex,
   pending,
+  confirmations: new InMemoryWritebackConfirmationRepository(),
   logger: createLogger({ level: "error", nodeEnv: "test" }),
   clock: { now: () => new Date() },
 });
