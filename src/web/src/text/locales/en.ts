@@ -390,6 +390,235 @@ export const en = deepFreeze({
     actualLabel: "Weighed quantity",
   },
 
+  supervisor: {
+    /** The heading of the supervisor screen. */
+    title: "Supervisor",
+    /** The heading of the progress view. */
+    progressTitle: "Batch progress",
+    /** The heading of the period report. */
+    reportTitle: "Exception report",
+    /** The key that shows the progress view. */
+    viewProgress: "Progress",
+    /** The key that shows the period report. */
+    viewReport: "Report",
+    /** What is shown while a read is in flight. */
+    loading: "Reading...",
+    /** Shown when no batch is being weighed and none has been weighed. */
+    emptyProgress: "No batches are in progress.",
+    /**
+     * Shown when the period held no exceptions.
+     *
+     * It says the **period** held nothing, so that it cannot be read as a refusal: a refused
+     * range is a failure and is shown as one.
+     */
+    emptyReport: "There are no exceptions in this period.",
+    /** The key that reads the view again. */
+    refresh: "Refresh",
+    /** The label of the range's first day. */
+    fromLabel: "From",
+    /** The label of the range's last day. */
+    toLabel: "To",
+    /** The key that asks for the report of the range. */
+    showReport: "Show report",
+    /** The "n of N" of a batch. */
+    progressCount: "{weighed} of {total}",
+    /** The count of the tolerance failures in the period. */
+    failures: "Tolerance failures",
+    /** The count of the overrides in the period. */
+    overrides: "Overrides",
+    /**
+     * The notice about an override that left no audit event.
+     *
+     * It is a count and not a word, because the number is the fact.
+     */
+    unaudited: "{count} override(s) with no audit event",
+    /**
+     * The notice shown to an operator who is not offered the screens.
+     *
+     * It is a **notice** and not an error: nothing went wrong. The screens are for supervisors and
+     * this session is not one.
+     */
+    notPermitted: "These screens are for supervisors.",
+    /** The progress table's caption, for a screen reader. */
+    progressTableCaption: "Batches being weighed and batches weighed",
+    /** The report table's caption, for a screen reader. */
+    reportTableCaption: "Exceptions of the period",
+    /** The columns of the two tables. */
+    columns: {
+      batch: "Batch",
+      order: "Order",
+      machine: "Machine",
+      shade: "Shade",
+      progress: "Progress",
+      writeback: "Write-back",
+      when: "When",
+      chemical: "Chemical",
+      operator: "Operator",
+      result: "Result",
+      /** The weight that was read. The unit is in the column's own name. */
+      actualKg: "Actual (kg)",
+      /** The band the weight had to fall in. The unit is in the column's own name. */
+      toleranceKg: "Tolerance (kg)",
+      supervisor: "Supervisor",
+      reason: "Reason",
+    },
+    /** The write-back's own state. */
+    writebackState: {
+      CONFIRMED: "CONFIRMED",
+      PENDING: "PENDING",
+    },
+    /** The batch's own state. */
+    batchStatus: {
+      WEIGHING: "Weighing",
+      WEIGHED: "Weighed",
+    },
+    /** Where the weight fell. */
+    result: {
+      UNDER: "UNDER",
+      OVER: "OVER",
+    },
+    /** The failures the screen can show. */
+    errors: {
+      /** The progress could not be read because the station could not be reached. */
+      progressUnavailable:
+        "The batch progress is not available. Try again in a moment.",
+      /** The progress could not be read for some other reason. */
+      progressFailed: "The batch progress could not be read.",
+      /** The report could not be read because the station could not be reached. */
+      reportUnavailable:
+        "The exception report is not available. Try again in a moment.",
+      /** The report could not be read for some other reason. */
+      reportFailed: "The exception report could not be read.",
+      /**
+       * The range was refused.
+       *
+       * It is a **different** failure from every other one, and it says so: the request was
+       * understood and turned down. The station's own reason is shown beside it.
+       */
+      rangeInvalid:
+        "The date range cannot be answered. Both dates must be calendar days, and the range must not end before it starts.",
+      /** The session was refused for its role. The person is still signed in. */
+      forbidden: "These screens are for supervisors.",
+    },
+  },
+
+  errors: {
+    /** A wrong badge or a wrong PIN. */
+    invalidCredentials: "That badge or PIN is not right. Try again.",
+    /** The station could not be reached. */
+    unreachable: "The station cannot be reached. Try again in a moment.",
+    /** The sign-in request itself failed for some other reason. */
+    signInFailed: "The sign-in could not be completed. Try again.",
+    /** The status strip could not be read. */
+    statusUnavailable: "Device status is not available.",
+    /** The batch queue could not be read. */
+    queueUnavailable:
+      "The batch queue is not available. Try again in a moment.",
+    /** A batch could not be selected. */
+    selectionFailed: "That batch could not be selected.",
+
+    /**
+     * The banner titles.
+     *
+     * Each one names the failure in the fewest words that still say what it is. A banner an operator
+     * has to read twice is a banner that was worded badly.
+     */
+    banner: {
+      scaleUnavailable: "Scale unavailable",
+      calibrationBlocked: "Calibration overdue",
+      orgatexUnavailable: "OrgaTEX unavailable",
+      writebackPending: "OrgaTEX write-back pending",
+      printerUnavailable: "Printer unavailable",
+      scannerUnavailable: "Scanner unavailable",
+      recipeUnavailable: "Recipe could not be loaded",
+      stationUnavailable: "The station cannot be reached",
+    },
+
+    /**
+     * The banner bodies.
+     *
+     * Each says **what happened and what the operator can still do**, because a banner that only says
+     * what went wrong leaves the operator guessing what to do next.
+     */
+    bannerBody: {
+      scaleUnavailable:
+        "The scale is not answering, so the weight on the screen is not a live reading. Weighing is blocked.",
+      calibrationBlocked:
+        "This scale is past its calibration date. The confirmation is blocked until it is calibrated.",
+      orgatexUnavailable:
+        "The OrgaTEX system cannot be reached. The weighing goes on and the write-back waits.",
+      writebackPending:
+        "The batch is weighed, but the write-back to OrgaTEX is waiting. It can be sent again.",
+      printerUnavailable:
+        "The ticket did not print. The batch stays weighed and the ticket can be printed again.",
+      scannerUnavailable:
+        "The badge reader is not working. Type the badge number instead.",
+      recipeUnavailable:
+        "The recipe could not be loaded, so there is nothing to weigh. Try again.",
+      stationUnavailable:
+        "The station could not complete this. Try again in a moment.",
+    },
+
+    /**
+     * The severity words.
+     *
+     * They are what makes the state readable **without** the colour: a banner that is only red is a
+     * banner an operator who cannot tell red from amber cannot read.
+     */
+    severity: {
+      blocking: "Blocked",
+      advisory: "Degraded",
+      pending: "Pending",
+    },
+
+    /**
+     * The degraded panel: the "what you can still do" half of every degraded state.
+     */
+    degraded: {
+      /** The panel's heading. */
+      title: "What still works",
+      /** The line that introduces what is still possible. */
+      working: "You can still:",
+      /** The line that introduces what is not possible. */
+      notWorking: "You cannot:",
+      /** The words for the parts of the station the panel names. */
+      parts: {
+        weighing: "weigh",
+        queue: "work through the batch queue",
+        scanner: "scan labels",
+        printer: "print tickets",
+        orgatex: "write back to OrgaTEX",
+      },
+    },
+
+    /** The key that tries the failed thing again. */
+    retry: "Retry",
+    /** What is shown while the retry is in flight. */
+    retrying: "Retrying...",
+    /** The heading of the panel that blocks a confirmation. */
+    confirmationBlocked: "This weighing cannot be confirmed yet",
+    /**
+     * The fallback for a failure the station has no specific message for.
+     *
+     * A `500` and an unrecognised code land here, because the UI does not know what went wrong: the
+     * API's error handler deliberately keeps the internal detail in the log.
+     */
+    stationFailed: "The station could not complete this.",
+    /**
+     * The message a failed call carries.
+     *
+     * The operator never reads this: the screen shows the operator's message above. It is here so
+     * that a developer reading a log sees a word from the same table as everything else.
+     */
+    stationUnreachable: "The station could not be reached",
+    /** The message a failed call carries when the station's answer could not be used. */
+    unexpected: "The station answered {status}",
+    /** The completion summary could not be read. */
+    summaryUnavailable: "The summary is not available. Try again in a moment.",
+    /** The completion summary could not be read, for some other reason. */
+    summaryFailed: "The summary could not be read.",
+  },
+
   /* ── The weighing screen's own groups (bolt 029) ─────────────────── */
 
   weigh: {
@@ -567,123 +796,6 @@ export const en = deepFreeze({
       "That badge or PIN is not right, or it is not a supervisor's. The weighing was not overridden.",
     /** The success message. */
     succeeded: "The override was authorised by {supervisor}.",
-  },
-
-  errors: {
-    /** A wrong badge or a wrong PIN. */
-    invalidCredentials: "That badge or PIN is not right. Try again.",
-    /** The station could not be reached. */
-    unreachable: "The station cannot be reached. Try again in a moment.",
-    /** The sign-in request itself failed for some other reason. */
-    signInFailed: "The sign-in could not be completed. Try again.",
-    /** The status strip could not be read. */
-    statusUnavailable: "Device status is not available.",
-    /** The batch queue could not be read. */
-    queueUnavailable:
-      "The batch queue is not available. Try again in a moment.",
-    /** A batch could not be selected. */
-    selectionFailed: "That batch could not be selected.",
-
-    /**
-     * The banner titles.
-     *
-     * Each one names the failure in the fewest words that still say what it is. A banner an operator
-     * has to read twice is a banner that was worded badly.
-     */
-    banner: {
-      scaleUnavailable: "Scale unavailable",
-      calibrationBlocked: "Calibration overdue",
-      orgatexUnavailable: "OrgaTEX unavailable",
-      writebackPending: "OrgaTEX write-back pending",
-      printerUnavailable: "Printer unavailable",
-      scannerUnavailable: "Scanner unavailable",
-      recipeUnavailable: "Recipe could not be loaded",
-      stationUnavailable: "The station cannot be reached",
-    },
-
-    /**
-     * The banner bodies.
-     *
-     * Each says **what happened and what the operator can still do**, because a banner that only says
-     * what went wrong leaves the operator guessing what to do next.
-     */
-    bannerBody: {
-      scaleUnavailable:
-        "The scale is not answering, so the weight on the screen is not a live reading. Weighing is blocked.",
-      calibrationBlocked:
-        "This scale is past its calibration date. The confirmation is blocked until it is calibrated.",
-      orgatexUnavailable:
-        "The OrgaTEX system cannot be reached. The weighing goes on and the write-back waits.",
-      writebackPending:
-        "The batch is weighed, but the write-back to OrgaTEX is waiting. It can be sent again.",
-      printerUnavailable:
-        "The ticket did not print. The batch stays weighed and the ticket can be printed again.",
-      scannerUnavailable:
-        "The badge reader is not working. Type the badge number instead.",
-      recipeUnavailable:
-        "The recipe could not be loaded, so there is nothing to weigh. Try again.",
-      stationUnavailable:
-        "The station could not complete this. Try again in a moment.",
-    },
-
-    /**
-     * The severity words.
-     *
-     * They are what makes the state readable **without** the colour: a banner that is only red is a
-     * banner an operator who cannot tell red from amber cannot read.
-     */
-    severity: {
-      blocking: "Blocked",
-      advisory: "Degraded",
-      pending: "Pending",
-    },
-
-    /**
-     * The degraded panel: the "what you can still do" half of every degraded state.
-     */
-    degraded: {
-      /** The panel's heading. */
-      title: "What still works",
-      /** The line that introduces what is still possible. */
-      working: "You can still:",
-      /** The line that introduces what is not possible. */
-      notWorking: "You cannot:",
-      /** The words for the parts of the station the panel names. */
-      parts: {
-        weighing: "weigh",
-        queue: "work through the batch queue",
-        scanner: "scan labels",
-        printer: "print tickets",
-        orgatex: "write back to OrgaTEX",
-      },
-    },
-
-    /** The key that tries the failed thing again. */
-    retry: "Retry",
-    /** What is shown while the retry is in flight. */
-    retrying: "Retrying...",
-    /** The heading of the panel that blocks a confirmation. */
-    confirmationBlocked: "This weighing cannot be confirmed yet",
-    /**
-     * The fallback for a failure the station has no specific message for.
-     *
-     * A `500` and an unrecognised code land here, because the UI does not know what went wrong: the
-     * API's error handler deliberately keeps the internal detail in the log.
-     */
-    stationFailed: "The station could not complete this.",
-    /**
-     * The message a failed call carries.
-     *
-     * The operator never reads this: the screen shows the operator's message above. It is here so
-     * that a developer reading a log sees a word from the same table as everything else.
-     */
-    stationUnreachable: "The station could not be reached",
-    /** The message a failed call carries when the station's answer could not be used. */
-    unexpected: "The station answered {status}",
-    /** The completion summary could not be read. */
-    summaryUnavailable: "The summary is not available. Try again in a moment.",
-    /** The completion summary could not be read, for some other reason. */
-    summaryFailed: "The summary could not be read.",
   },
 });
 

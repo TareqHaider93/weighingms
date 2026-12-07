@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { BatchQueueScreen } from "./features/batch-queue/BatchQueueScreen";
 import { CompletionScreen } from "./features/completion/CompletionScreen";
+import { SupervisorScreen } from "./features/supervisor/SupervisorScreen";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -24,6 +25,10 @@ if (!root) {
  *
  * The weighing screen is another bolt's work, so its entry is here and the screen itself lands with
  * that bolt — the routing does not change when it does.
+ *
+ * The supervisor screen is a **route like any other**: it is offered by name, and the screen
+ * itself decides who may be shown it — by reading the role the session already holds. The route
+ * table carries no roles and the app holds no second auth mechanism.
  */
 createRoot(root).render(
   <StrictMode>
@@ -33,6 +38,7 @@ createRoot(root).render(
         queue: <BatchQueueScreen />,
         weigh: <div className="stage" />,
         completion: <CompletionScreen />,
+        supervisor: <SupervisorScreen />,
       }}
     />
   </StrictMode>,
