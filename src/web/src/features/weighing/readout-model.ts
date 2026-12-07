@@ -61,6 +61,14 @@ export interface RailRow {
   readonly code: string;
   /** Where the component sits in the recipe, from 1. */
   readonly sequence: number;
+  /**
+   * What kind of component this is: a dye or an auxiliary.
+   *
+   * The rail's leading marker is drawn from this, as a **shape** — a solid bar for a dye, an
+   * outlined bar for an auxiliary. It is never drawn in a dyestuff's own colour: the colour of a
+   * dyestuff belongs to the recipe, not to the interface.
+   */
+  readonly kind: string;
   /** The target, in whole milligrams. */
   readonly targetMg: number;
   /** The target as it is written on screen. */
@@ -140,6 +148,7 @@ export function railModel(
       name: component.name,
       code: component.chemicalId,
       sequence: component.sequence,
+      kind: component.kind,
       targetMg: component.targetMg,
       targetText: formatKilograms(
         quantityFromMilligrams(component.targetMg),
@@ -357,12 +366,14 @@ export function barModel(
  *
  * The situations are ordered by how much they matter to the operator, and the order is the
  * order they are decided in: a scale that is not answering makes every other statement about the
- * weight untrue, and a weight that is still moving makes the verdict premature. So "the scale is
- * unavailable" comes first, "there is nothing to weigh" second, "the weight is settling" third,
- * and the three-state message last.
+ * weight untrue, a component that has just been weighed makes the weight itself irrelevant, and a
+ * weight that is still moving makes the verdict premature. So "the scale is unavailable" comes
+ * first, "the component is weighed" second, "there is nothing to weigh" third, "the weight is
+ * settling" fourth, and the three-state message last.
  */
 export type StatusSituation =
   | "SCALE_UNAVAILABLE"
+  | "COMPONENT_WEIGHED"
   | "NO_COMPONENT"
   | "SETTLING"
   | "UNDER"
@@ -396,9 +407,13 @@ export function statusSituation(
   isStable: boolean,
   hasComponent: boolean,
   isScaleAvailable: boolean,
+  hasJustWeighed: boolean,
 ): StatusSituation {
   if (!isScaleAvailable) {
     return "SCALE_UNAVAILABLE";
+  }
+  if (hasJustWeighed) {
+    return "COMPONENT_WEIGHED";
   }
   if (!hasComponent) {
     return "NO_COMPONENT";

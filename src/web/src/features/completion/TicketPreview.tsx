@@ -1,4 +1,5 @@
 import { useText } from "../../text/use-text";
+import { barcodeBars } from "./barcode-bars";
 import { dateText, ticketWeight } from "./completion-format";
 
 /** The ticket, as the mockup draws it. */
@@ -69,6 +70,8 @@ export function TicketPreview({ ticket, components = [] }: TicketPreviewProps) {
         }));
 
   const shownDate = ticket === null ? null : dateText(ticket.date);
+  const barcode = ticket?.barcode ?? "";
+  const bars = barcodeBars(barcode);
 
   return (
     <figure className="ticket">
@@ -125,8 +128,15 @@ export function TicketPreview({ ticket, components = [] }: TicketPreviewProps) {
       <div className="ticket-status">
         {ticket === null ? t("completion.ticketPending") : ticket.statusLine}
       </div>
-      <div className="ticket-barcode" aria-hidden="true" />
-      <div className="ticket-barcode-value">{ticket?.barcode ?? ""}</div>
+      <div className="ticket-barcode" aria-hidden="true">
+        {bars.map((width, index) => (
+          <i
+            key={`${String(index)}-${String(width)}`}
+            style={{ width: `${String(width)}px` }}
+          />
+        ))}
+      </div>
+      <div className="ticket-barcode-value">{barcode}</div>
     </figure>
   );
 }

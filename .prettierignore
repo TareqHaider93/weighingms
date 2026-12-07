@@ -10,3 +10,6 @@ docs
 memory-bank
 evidence
 Workbook for claude.md
+
+# The Bruno collection's own format — prettier has no parser for .bru
+bruno

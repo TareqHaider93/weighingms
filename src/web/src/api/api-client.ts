@@ -75,6 +75,14 @@ export interface ApiClientOptions {
   readonly fetch?: typeof globalThis.fetch;
 }
 
+/** One event of a server-sent-event stream. */
+export interface StreamEvent {
+  /** The event's name, when the stream gave one. */
+  readonly event: string;
+  /** The event's data, as the server wrote it. */
+  readonly data: string;
+}
+
 /** The client the app uses. */
 export interface ApiClient {
   /** The base URL the client calls. */
@@ -83,6 +91,21 @@ export interface ApiClient {
   get<T>(path: string): Promise<T>;
   /** `POST` a path with a JSON body and read the answer as JSON. */
   post<T>(path: string, body?: unknown): Promise<T>;
+  /**
+   * Opens a server-sent-event stream and hands each event to the callback.
+   *
+   * The token travels in the request's own header, because the browser's `EventSource` cannot carry
+   * one — and the stream route is behind the session guard, so a stream opened without the token
+   * would be refused with a 401 on every connection.
+   *
+   * It is optional because a test fake has no stream to offer, and such a client falls back to
+   * polling. The returned function closes the stream.
+   */
+  readonly stream?: (
+    path: string,
+    onEvent: (event: StreamEvent) => void,
+    onError: (error: unknown) => void,
+  ) => () => void;
 }
 
 /** How the client is built. */
@@ -136,11 +159,137 @@ export function createApiClient({
     return (await response.json()) as T;
   }
 
+  /**
+   * Opens a server-sent-event stream.
+   *
+   * The stream is read off the response's own body, because `EventSource` cannot send the bearer
+   * token and the stream route is behind the session guard. The frames are split on the blank line
+   * that ends an event, and each frame's `data:` lines are handed over as one event.
+   */
+  function openStream(
+    path: string,
+    onEvent: (event: StreamEvent) => void,
+    onError: (error: unknown) => void,
+  ): () => void {
+    const token = getToken();
+    const headers: Record<string, string> = { accept: "text/event-stream" };
+    if (token !== null) {
+      headers["authorization"] = `Bearer ${token}`;
+    }
+
+    const controller = new AbortController();
+    let isClosed = false;
+
+    const fail = (cause: unknown): void => {
+      if (isClosed) {
+        return;
+      }
+      isClosed = true;
+      onError(
+        new ApiError(
+          "STATION_UNREACHABLE",
+          readText(en, "errors.stationUnreachable"),
+          { isUnreachable: true, cause },
+        ),
+      );
+    };
+
+    void (async (): Promise<void> => {
+      try {
+        const response = await doFetch(`${root}${path}`, {
+          method: "GET",
+          headers,
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          fail(await toApiError(response));
+          return;
+        }
+
+        const body = response.body;
+        if (body === null) {
+          fail(new Error("The stream carried no body"));
+          return;
+        }
+
+        const reader = body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) {
+            break;
+          }
+          buffer += decoder.decode(chunk.value, { stream: true });
+
+          let boundary = buffer.indexOf("\n\n");
+          while (boundary !== -1) {
+            const frame = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const event = readFrame(frame);
+            if (event !== null) {
+              onEvent(event);
+            }
+            boundary = buffer.indexOf("\n\n");
+          }
+        }
+      } catch (cause) {
+        // A stream that is closed on purpose is not a failure: the reader asked for it to stop.
+        if (!isClosed && !controller.signal.aborted) {
+          fail(cause);
+        }
+      }
+    })();
+
+    return () => {
+      isClosed = true;
+      controller.abort();
+    };
+  }
+
   return {
     baseUrl: root,
     get: <T>(path: string) => send<T>("GET", path),
     post: <T>(path: string, body?: unknown) => send<T>("POST", path, body),
+    stream: openStream,
   };
+}
+
+/**
+ * Reads one server-sent-event frame.
+ *
+ * A frame is a set of `field: value` lines. `event` names the frame and `data` carries it; a
+ * comment line (a line starting with `:`) is ignored, as the format says it should be. A frame with
+ * no data is not an event, so it is skipped.
+ */
+function readFrame(frame: string): StreamEvent | null {
+  let event = "message";
+  const data: string[] = [];
+
+  for (const line of frame.split("\n")) {
+    if (line === "" || line.startsWith(":")) {
+      continue;
+    }
+    const separator = line.indexOf(":");
+    const field = separator === -1 ? line : line.slice(0, separator);
+    let value = separator === -1 ? "" : line.slice(separator + 1);
+    if (value.startsWith(" ")) {
+      value = value.slice(1);
+    }
+
+    if (field === "event") {
+      event = value;
+    } else if (field === "data") {
+      data.push(value);
+    }
+  }
+
+  if (data.length === 0) {
+    return null;
+  }
+  return { event, data: data.join("\n") };
 }
 
 /**

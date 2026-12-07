@@ -117,6 +117,30 @@ describe("error handler", () => {
     expect(server.records().some((record) => record.level === 50)).toBe(true);
   });
 
+  it("answers a refusal whose details carry a message, even though the details are frozen", async () => {
+    // The details are frozen, and they carry a `message` string — the shape the station's own
+    // refusals use. A logger that cannot serialise that must not take the answer down with it:
+    // the operator is waiting for a refusal, not for a crash.
+    const { app } = buildApp(false, () => {
+      throw new AppError("WEIGHT_OUT_OF_TOLERANCE", "Out of tolerance", {
+        status: 422,
+        details: {
+          sessionId: "session-1",
+          reasons: ["WEIGHT_OUT_OF_TOLERANCE"],
+          message: "The weight is not within the tolerance for this component",
+        },
+      });
+    });
+
+    const response = await request(app).get("/boom");
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("WEIGHT_OUT_OF_TOLERANCE");
+    expect(response.body.error.details["message"]).toBe(
+      "The weight is not within the tolerance for this component",
+    );
+  });
+
   it("answers an unknown route with the standard NOT_FOUND error", async () => {
     const { app } = buildApp(false, () => {
       throw new Error("not used");

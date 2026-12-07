@@ -67,9 +67,7 @@ describe("the recipe rail", () => {
     const yellow = rowOf("Remazol Yellow RGB");
     expect(within(yellow).getByText(/DYE-4471/)).toBeInTheDocument();
     expect(within(yellow).getByText("0.0940 kg")).toBeInTheDocument();
-    expect(
-      within(yellow).getByText(/Scale Precision Scale/),
-    ).toBeInTheDocument();
+    expect(within(yellow).getByText(/Precision Scale/)).toBeInTheDocument();
     expect(within(yellow).getByText(/WEIGHING/)).toBeInTheDocument();
   });
 
@@ -109,12 +107,34 @@ describe("the recipe rail", () => {
   it("gives each state a different glyph, so they are apart without colour", () => {
     renderRail();
 
+    // The glyph lives in the state's own cell, beside the state word. The row's leading column
+    // carries the kind marker — a shape, not a glyph — so it is not read here.
     const glyphOf = (name: string): string =>
-      within(rowOf(name)).getAllByText(/[○▸✓≠]/)[0]?.textContent ?? "";
+      within(rowOf(name))
+        .getAllByText(/[○▸✓≠]\s*$/)
+        .map((node) => node.textContent?.trim() ?? "")
+        .find((text) => text.length > 0) ?? "";
 
     expect(glyphOf("Sodium Sulphate")).toBe("○");
     expect(glyphOf("Remazol Yellow RGB")).toBe("▸");
     expect(glyphOf("Remazol Brill. Blue RSPL")).toBe("✓");
+  });
+
+  it("marks a dye and an auxiliary apart by the shape of their marker, not by colour", () => {
+    renderRail();
+
+    const markerOf = (name: string): HTMLElement | null => {
+      const marker = rowOf(name).querySelector(".comp-kind");
+      return marker instanceof HTMLElement ? marker : null;
+    };
+
+    // The marker is a shape: a dye is a solid bar and an auxiliary an outlined one, so the two are
+    // told apart on a monochrome terminal as well as on a colour one.
+    expect(markerOf("Remazol Yellow RGB")).toHaveAttribute("data-kind", "dye");
+    expect(markerOf("Sodium Sulphate")).toHaveAttribute(
+      "data-kind",
+      "auxiliary",
+    );
   });
 
   it("marks the active component and the suggestion", () => {
@@ -203,7 +223,7 @@ describe("the recipe rail", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Remazol Yellow RGB, DYE-4471, target 0.0940 kg, Weighing",
+        name: "Remazol Yellow RGB, DYE-4471, target 0.0940 kg, Precision Scale, Weighing",
       }),
     ).toBeInTheDocument();
   });

@@ -1,10 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import "./styles/app.css";
 import { App } from "./App";
 import { BatchQueueScreen } from "./features/batch-queue/BatchQueueScreen";
 import { CompletionScreen } from "./features/completion/CompletionScreen";
 import { SupervisorScreen } from "./features/supervisor/SupervisorScreen";
+import { WeighingRoute } from "./features/weighing/WeighingRoute";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -36,7 +38,7 @@ createRoot(root).render(
       initialScreen="queue"
       routes={{
         queue: <BatchQueueScreen />,
-        weigh: <div className="stage" />,
+        weigh: <WeighingRoute />,
         completion: <CompletionScreen />,
         supervisor: <SupervisorScreen />,
       }}

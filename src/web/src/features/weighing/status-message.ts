@@ -27,6 +27,14 @@ export interface StatusMessageInput {
   readonly isStable: boolean;
   /** Whether there is a component to weigh. */
   readonly hasComponent: boolean;
+  /**
+   * Whether the component that was just weighed has been confirmed.
+   *
+   * **The finished component and the next one are different facts.** The line says the component
+   * is weighed, so the operator knows the confirmation landed, and the panel moves on to the next
+   * one.
+   */
+  readonly hasJustWeighed: boolean;
   /** Whether the scale is still answering. */
   readonly isScaleAvailable: boolean;
   /** How much is still to weigh, as it is written on screen. */
@@ -51,6 +59,7 @@ export function statusModel(
     input.isStable,
     input.hasComponent,
     input.isScaleAvailable,
+    input.hasJustWeighed,
   );
 
   return {
@@ -76,6 +85,8 @@ function sentenceFor(
   switch (situation) {
     case "SCALE_UNAVAILABLE":
       return text.t("status.situations.SCALE_UNAVAILABLE");
+    case "COMPONENT_WEIGHED":
+      return text.t("status.situations.COMPONENT_WEIGHED");
     case "NO_COMPONENT":
       return text.t("status.situations.NO_COMPONENT");
     case "SETTLING":

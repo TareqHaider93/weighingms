@@ -21,6 +21,7 @@ const ACCEPTABLE: StatusMessageInput = {
   hints: { isTargetAchieved: false, isApproaching: false },
   isStable: true,
   hasComponent: true,
+  hasJustWeighed: false,
   isScaleAvailable: true,
   remainingText: "0.0000 kg",
   surplusText: null,
@@ -87,6 +88,16 @@ describe("the status line's wording", () => {
 
     expect(model.situation).toBe("NO_COMPONENT");
     expect(model.text).toBe(TEXT.t("status.situations.NO_COMPONENT"));
+  });
+
+  it("says the component is weighed when the confirmation has landed", () => {
+    const model = statusModel(
+      { ...ACCEPTABLE, hasComponent: false, hasJustWeighed: true },
+      TEXT,
+    );
+
+    expect(model.situation).toBe("COMPONENT_WEIGHED");
+    expect(model.text).toBe(TEXT.t("status.situations.COMPONENT_WEIGHED"));
   });
 
   it("says the weight is still settling before it gives a verdict", () => {

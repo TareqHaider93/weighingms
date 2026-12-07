@@ -16,6 +16,14 @@ export interface BatchQueueTableProps {
   readonly onReview?: (batchId: string) => void;
   /** Whether a choice is in flight. The rows are held while it is. */
   readonly isWorking?: boolean;
+  /**
+   * The batch the station has open, when there is one.
+   *
+   * The row of the open batch is marked, so the operator coming back to the queue can see where
+   * they were. The mark is a raised ground **and** `aria-current`, so the row is named as the
+   * current one and not only tinted.
+   */
+  readonly selectedBatchId?: string | null;
 }
 
 /**
@@ -38,6 +46,7 @@ export function BatchQueueTable({
   onChoose,
   onReview,
   isWorking = false,
+  selectedBatchId = null,
 }: BatchQueueTableProps) {
   const { t } = useText();
 
@@ -64,6 +73,7 @@ export function BatchQueueTable({
               onChoose={onChoose}
               {...(onReview === undefined ? {} : { onReview })}
               isWorking={isWorking}
+              isSelected={row.batchId === selectedBatchId}
             />
           ))}
         </tbody>
@@ -77,6 +87,8 @@ interface QueueRowProps {
   readonly onChoose: (batchId: string) => void;
   readonly onReview?: (batchId: string) => void;
   readonly isWorking: boolean;
+  /** Whether this row is the batch the station has open. */
+  readonly isSelected: boolean;
 }
 
 /**
@@ -90,16 +102,31 @@ interface QueueRowProps {
  * The row's button therefore stays live for a weighed batch and opens the review, which is a read
  * of the stored records and weighs nothing.
  */
-function QueueRow({ row, onChoose, onReview, isWorking }: QueueRowProps) {
+function QueueRow({
+  row,
+  onChoose,
+  onReview,
+  isWorking,
+  isSelected,
+}: QueueRowProps) {
   const { t } = useText();
   const statusKey = statusTextKey(row.status);
   const statusWord = statusKey === null ? row.status : t(statusKey);
   const reason = row.selectable ? null : (row.reason ?? null);
   const isReviewable = row.status === "WEIGHED";
 
+  const classes = ["queue-row"];
+  if (!row.selectable) {
+    classes.push("queue-row-blocked");
+  }
+  if (isSelected) {
+    classes.push("queue-row-selected");
+  }
+
   return (
     <tr
-      className={row.selectable ? "queue-row" : "queue-row queue-row-blocked"}
+      className={classes.join(" ")}
+      {...(isSelected ? { "aria-current": "true" } : {})}
     >
       <td className="mono">
         <button

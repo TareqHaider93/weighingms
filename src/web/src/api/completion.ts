@@ -202,6 +202,85 @@ export async function readBatchSummary(
 }
 
 /**
+ * One print job of a batch, as the API keeps it.
+ *
+ * The job carries the **summary the ticket was built from**, so a reader can rebuild the very
+ * ticket that was printed — the same quantities, the same status line, the same barcode — without
+ * the API having to keep a second copy of it.
+ */
+export interface PrintJob {
+  /** The key that made the print idempotent. */
+  readonly idempotencyKey: string;
+  /** The batch the job belongs to. */
+  readonly batchId: string;
+  /** Whether the job printed. */
+  readonly state: "PRINTED" | "FAILED";
+  /** Whether the job is a reprint of a ticket that was already printed. */
+  readonly isReprint: boolean;
+  /** When the printer printed the ticket. */
+  readonly printedAt?: string;
+  /** Why the print failed, when it did. */
+  readonly failureReason?: string;
+  /** The summary the ticket was built from. */
+  readonly summary: TicketSummary;
+}
+
+/** The plain summary a ticket is built from, as the API keeps it. */
+export interface TicketSummary {
+  /** The batch the ticket is about. */
+  readonly batchId: string;
+  /** The production order the batch belongs to. */
+  readonly orderNumber: string;
+  /** The machine the batch is for. */
+  readonly machine: string;
+  /** The shade the batch is for. */
+  readonly shade: string;
+  /** The date the batch was weighed. */
+  readonly date: string;
+  /** The operator who weighed the batch. */
+  readonly operator: string;
+  /** The batch's own status, when the station knew one. */
+  readonly batchStatus?: string;
+  /** The components of the batch, with their target and their actual in milligrams. */
+  readonly components: readonly {
+    readonly name: string;
+    readonly kind: "DYE" | "AUXILIARY";
+    readonly targetMg: number;
+    readonly actualMg: number;
+  }[];
+  /** The override on the batch, when there was one. */
+  readonly override?: {
+    readonly reason: string;
+    readonly authorizedBy: string;
+  };
+}
+
+/** The print jobs of a batch, as the API reports them. */
+export interface BatchPrintJobs {
+  /** The batch the jobs belong to. */
+  readonly batchId: string;
+  /** The jobs, oldest first. */
+  readonly printJobs: readonly PrintJob[];
+}
+
+/**
+ * Reads the print jobs of a batch.
+ *
+ * **The ticket preview needs this.** The summary says whether the ticket was printed, but it does
+ * not carry the ticket itself: the preview is built from the job the printer was sent, and the job
+ * is what holds it. Without this read the preview would say "not printed yet" beside a summary that
+ * says it was.
+ */
+export async function readBatchPrintJobs(
+  client: ApiClient,
+  batchId: string,
+): Promise<BatchPrintJobs> {
+  return await client.get<BatchPrintJobs>(
+    `/tickets/${encodeURIComponent(batchId)}`,
+  );
+}
+
+/**
  * Prints the ticket of a batch.
  *
  * The route is idempotent under the session's own key, so a double press is one print job: a job

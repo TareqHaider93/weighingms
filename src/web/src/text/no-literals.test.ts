@@ -81,6 +81,13 @@ const ALLOWED_STRINGS = new Set<string>([
   "INVALID_CREDENTIALS",
   "UNEXPECTED_ERROR",
   "STATION_UNREACHABLE",
+  // The codes the station refuses a weighing session with. They are the station's vocabulary; the
+  // text table carries the sentence the operator reads for each of them.
+
+  "SESSION_OWNED_BY_ANOTHER_OPERATOR",
+  "BATCH_NOT_FOUND",
+  "SESSION_RECIPE_EMPTY",
+  "SESSION_OWNER_MISSING",
   "READY",
   "UNAVAILABLE",
   "UNKNOWN",
@@ -253,6 +260,7 @@ const ALLOWED_STRINGS = new Set<string>([
   // The status line's own situations and the hint names.
 
   "SCALE_UNAVAILABLE",
+  "COMPONENT_WEIGHED",
   "NO_COMPONENT",
   "SETTLING",
   "APPROACHING",
@@ -299,6 +307,11 @@ const ALLOWED_STRINGS = new Set<string>([
   "queue-table",
   "queue-row",
   "queue-row queue-row-blocked",
+  "queue-row-blocked",
+  "queue-row-selected",
+  "queue-row queue-row-selected",
+  "queue-row queue-row-blocked queue-row-selected",
+  "aria-current",
   "queue-pick",
   "queue-status",
   "queue-reason",
@@ -409,6 +422,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "OPERATOR",
   "SUPERVISOR",
   "operatorId",
+  "operatorName",
   "name",
   "role",
   "token",
@@ -724,8 +738,39 @@ const ALLOWED_STRINGS = new Set<string>([
   "weigh-header-meta",
   "weigh-header-name",
   "weigh-header-scale",
+  "weigh-header-scale-label",
   "weigh-header-scale-mode",
   "weigh-header-scale-name",
+  "comp-kind",
+  "auxiliary",
+  "dye",
+  "weighing-route",
+  "weighing-route-loading",
+  "weighing-route-error",
+  "weighing-route weighing-route-loading",
+  "weighing-route weighing-route-error",
+  // The container's own states and the parts of the event-stream format that name a field.
+  // They are names, not words an operator reads.
+
+  "loading",
+  "ready",
+  "failed",
+  // The names of the reasons a weighing session could not be opened. They are keys into the text
+  // table, not words an operator reads.
+
+  "ownedByAnother",
+  "batchNotFound",
+  "recipeEmpty",
+  "noOperator",
+  "unknown",
+  "text/event-stream",
+  "The stream carried no body",
+  ":",
+  "event",
+  "data",
+  "message",
+  "?",
+  "The scale is not answering",
   "preconditions",
   "preconditions-title",
   "preconditions-list",
@@ -792,6 +837,7 @@ const ALLOWED_STRINGS = new Set<string>([
   "container",
   "override",
   "confirm",
+  "select",
   // The four states the three checks can be in, as the station names them. They are identifiers, and
 
   // the words the operator reads are looked up by them.
@@ -879,6 +925,13 @@ const ALLOWED_STRINGS = new Set<string>([
   // The React keys the lists are built with. They name an element, not a word.
 
   "${index}-${reason}",
+  // The React keys the ticket's barcode bars are built with, and the width each bar is drawn at.
+  // They name a bar, not a word.
+
+  "${index}-${width}",
+  "${width}px",
+  "${String(index)}-${String(width)}",
+  "${String(width)}px",
   // The separator the header's meta line joins its parts with. A separator, not a word.
 
   " · ",

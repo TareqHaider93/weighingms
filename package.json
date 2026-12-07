@@ -16,11 +16,18 @@
     "test:coverage": "vitest run --coverage --project shared --project api --project web",
     "test:db": "vitest run --project db",
     "db:up": "docker compose up -d --wait",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:start": "node scripts/stack.mjs start",
+    "stack:down": "node scripts/stack.mjs down",
+    "stack:stop": "node scripts/stack.mjs stop",
+    "stack:status": "node scripts/stack.mjs status",
+    "bruno:format": "node scripts/bruno-to-postman.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
+    "@usebruno/cli": "^4.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

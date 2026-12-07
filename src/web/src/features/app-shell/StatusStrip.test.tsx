@@ -46,8 +46,8 @@ describe("the status strip", () => {
   it("carries both scales, the scanner, the printer and the OrgaTEX link", () => {
     renderStrip();
 
-    expect(screen.getByText(/Scale 3 kg/)).toBeInTheDocument();
-    expect(screen.getByText(/Scale 32 kg/)).toBeInTheDocument();
+    expect(screen.getByText(/Precision Scale/)).toBeInTheDocument();
+    expect(screen.getByText(/Heavy-Duty Scale/)).toBeInTheDocument();
     expect(screen.getByText(/Scanner/)).toBeInTheDocument();
     expect(screen.getByText(/Printer/)).toBeInTheDocument();
     expect(screen.getByText(/OrgaTEX/)).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("the status strip", () => {
   it("shows nothing about the devices before the first answer arrives", () => {
     renderStrip({ strip: null });
 
-    expect(screen.queryByText(/Scale 3 kg/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Precision Scale/)).not.toBeInTheDocument();
     expect(screen.getByText(/Language/)).toBeInTheDocument();
   });
 

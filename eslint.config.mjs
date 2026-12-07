@@ -80,6 +80,22 @@ export default defineConfig(
     plugins: { "react-hooks": reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
   },
+  // The scripts are Node programs, not application code: they run from the command line and
+  // report to the terminal. They get the Node globals and may write to the console.
+  {
+    files: ["scripts/**/*.{mjs,js}"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        fetch: "readonly",
+        process: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+        URL: "readonly",
+      },
+    },
+    rules: { "no-console": "off" },
+  },
   // The simulator control page is a plain static asset, not part of the application. It runs in the
   // browser, so the browser globals are defined; there is no bundler to tell ESLint about them.
   {

@@ -14,6 +14,7 @@ import type {
   ScaleSummary,
   WeighingContext,
 } from "../../api/live-weight";
+import type { SessionComponent } from "../../api/weighing-session";
 import { useText } from "../../text/use-text";
 import { ActionKeys } from "./ActionKeys";
 import { ConfirmRefusalPanel } from "./ConfirmRefusalPanel";
@@ -70,6 +71,45 @@ export interface WeighingScreenProps {
   readonly onSelect?: (chemicalId: string) => void;
 }
 
+/**
+ * The readout of a recipe with nothing left to weigh.
+ *
+ * **Every cell reads "--", not zero.** A zero would look like a weighing that has been done, and
+ * the operator would read a finished batch as an empty one.
+ */
+const EMPTY_READOUT: ReadoutModel = {
+  nowText: "--",
+  remainingText: "--",
+  targetText: "--",
+  targetValueText: "--",
+  minText: "--",
+  maxText: "--",
+  remainingMg: 0,
+  classification: null,
+  isStable: false,
+  isSettling: true,
+};
+
+/**
+ * The band bar of a recipe with nothing left to weigh.
+ *
+ * The bar is drawn empty, with no band and no target line: there is no tolerance to draw, and a
+ * band at a made-up position would be a tolerance the operator never had.
+ */
+const EMPTY_BAR: BarModel = {
+  fillPercent: 0,
+  bandStartPercent: 0,
+  bandWidthPercent: 0,
+  targetPercent: 0,
+  fullScaleMg: 0,
+  fullScaleText: "--",
+  targetText: "--",
+  minText: "--",
+  maxText: "--",
+  toleranceText: "--",
+  classification: null,
+};
+
 /** The screen, as the operator sees it. */
 export function WeighingScreen({
   client,
@@ -86,23 +126,50 @@ export function WeighingScreen({
   const component = actions.active;
 
   /**
+   * Whether the component that was just weighed has been confirmed.
+   *
+   * **The station leaves its active pointer on the component it just weighed** — the weighing
+   * record names it, so the pointer is where the audit trail points — but a component that is
+   * `WEIGHED` is finished, and the panel must move on to the next one. The screen asks the
+   * station's own view, so the fact is the station's and not the screen's.
+   */
+  const hasJustWeighed =
+    actions.view?.active?.state === "WEIGHED" ||
+    actions.view?.active?.state === "OVERRIDDEN";
+
+  /**
+   * The component the panel is about.
+   *
+   * **The panel shows the suggestion when nothing is chosen yet.** A session opens with no active
+   * component — the operator picks the one to weigh from the rail — so the panel would otherwise be
+   * blank, and a blank panel tells the operator nothing about what the station suggests next. The
+   * *suggested* component is the station's own next one in recipe order, so showing its target is
+   * showing the station's suggestion rather than one of the UI's own.
+   *
+   * **It changes nothing that may be acted on.** The action keys are gated on `component`, the one
+   * that is actually active — so while nothing is chosen, every key stays disabled and says why.
+   */
+  const focused: SessionComponent | null =
+    component ?? actions.view?.suggested ?? null;
+
+  /**
    * The scale the rule selected for this component.
    *
    * **The scale is derived, never chosen** (FR-14). The rule is the shared kernel's own, so the
    * scale the screen names is the scale the station would choose, chosen by the same code.
    */
   const scale: ScaleProfile | null = useMemo(() => {
-    if (component === null || rule === null) {
+    if (focused === null || rule === null) {
       return null;
     }
     try {
-      return selectScale(quantityFromMilligrams(component.targetMg), rule);
+      return selectScale(quantityFromMilligrams(focused.targetMg), rule);
     } catch {
       // A target the rule cannot serve is a case the station would refuse too, and the screen
       // shows no scale rather than one that cannot weigh the component.
       return null;
     }
-  }, [component, rule]);
+  }, [focused, rule]);
 
   const scaleSummary: ScaleSummary | null = useMemo(() => {
     if (scale === null) {
@@ -170,27 +237,27 @@ export function WeighingScreen({
   }, [actions.view, rule]);
 
   const readout: ReadoutModel | null = useMemo(() => {
-    if (component === null || scale === null) {
+    if (focused === null || scale === null) {
       return null;
     }
-    return readoutModel(targetOf(component), scale, live.reading, live.result);
-  }, [component, live.reading, live.result, scale]);
+    return readoutModel(targetOf(focused), scale, live.reading, live.result);
+  }, [focused, live.reading, live.result, scale]);
 
   const bar: BarModel | null = useMemo(() => {
-    if (component === null || scale === null || scaleSummary === null) {
+    if (focused === null || scale === null || scaleSummary === null) {
       return null;
     }
     return barModel(
-      targetOf(component),
+      targetOf(focused),
       scale,
       scaleSummary.capacityMg,
       live.reading,
       live.result,
     );
-  }, [component, live.reading, live.result, scale, scaleSummary]);
+  }, [focused, live.reading, live.result, scale, scaleSummary]);
 
   const status: StatusModel | null = useMemo(() => {
-    if (component === null || scale === null) {
+    if (focused === null || scale === null) {
       return null;
     }
     const result = live.result;
@@ -206,7 +273,11 @@ export function WeighingScreen({
         classification: result?.classification ?? null,
         hints: result?.hints ?? null,
         isStable: live.reading?.isStable ?? false,
+        // **The active component, not the focused one.** While nothing is chosen there is no
+        // weighing to confirm, so the status line says "choose a component" rather than talking
+        // about a weight that belongs to no one.
         hasComponent: component !== null,
+        hasJustWeighed,
         isScaleAvailable: live.isAvailable,
         remainingText: readout?.remainingText ?? "--",
         surplusText: surplus,
@@ -215,6 +286,8 @@ export function WeighingScreen({
     );
   }, [
     component,
+    focused,
+    hasJustWeighed,
     live.isAvailable,
     live.reading,
     live.result,
@@ -280,8 +353,68 @@ export function WeighingScreen({
     void retareScale(scale.id, context);
   }, [context, retareScale, scale]);
 
-  if (rail === null || readout === null || bar === null || status === null) {
-    return <div className="weigh-screen" />;
+  /**
+   * The rail's row tap.
+   *
+   * **The screen selects on its own.** A tap on a row is the operator choosing which component to
+   * weigh, and the station's `select` route is what makes that choice real. A caller that wants to
+   * do something else with the tap — a test, or a screen that owns the session itself — may say so
+   * with `onSelect`; the screen's own selection is the default.
+   */
+  const selectComponent = useCallback(
+    (chemicalId: string): void => {
+      if (onSelect !== undefined) {
+        onSelect(chemicalId);
+        return;
+      }
+      void actions.select(chemicalId);
+    },
+    [actions, onSelect],
+  );
+
+  /**
+   * The rail, and the panel beside it.
+   *
+   * **The rail is shown before anything else is ready.** The rail is how the operator chooses the
+   * component to weigh, so a screen that hides it until the panel is ready is a screen the
+   * operator cannot use. The panel waits for the session and the rule; the rail only needs the
+   * session.
+   */
+  if (rail === null) {
+    return (
+      <div className="weigh-screen">
+        <div className="weigh-panel" role="status">
+          {text.t("weighing.loading")}
+        </div>
+      </div>
+    );
+  }
+
+  /**
+   * The panel, when there is nothing to weigh.
+   *
+   * **A recipe with nothing left is not a broken screen.** Every component is weighed, so there is
+   * no target to draw and no weight to judge — and the rail says so on its own. The panel says the
+   * same thing in words.
+   */
+  if (readout === null || bar === null || status === null) {
+    return (
+      <div className="weigh-screen">
+        <WeighingStage
+          rail={rail}
+          readout={EMPTY_READOUT}
+          bar={EMPTY_BAR}
+          status={{
+            situation: "NO_COMPONENT",
+            text: text.t("status.situations.NO_COMPONENT"),
+            hints: [],
+            classification: null,
+            isAlert: false,
+          }}
+          onSelect={selectComponent}
+        />
+      </div>
+    );
   }
 
   return (
@@ -291,9 +424,13 @@ export function WeighingScreen({
         readout={readout}
         bar={bar}
         status={status}
-        onSelect={onSelect}
+        onSelect={selectComponent}
         header={
-          <WeighHeader component={component} scaleName={scale?.name ?? null} />
+          // **The focused component, not the active one.** The header and the readout are the same
+          // panel, so they must name the same chemical: while nothing is chosen the panel shows
+          // the station's suggestion, and a header that said "no chemical is being weighed" beside
+          // a readout showing that chemical's target would contradict itself.
+          <WeighHeader component={focused} scaleName={scale?.name ?? null} />
         }
         preconditions={
           <PreconditionPanel

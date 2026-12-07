@@ -346,6 +346,46 @@ describe("the double press of OK", () => {
   });
 });
 
+describe("the confirmation that lands", () => {
+  it("stops offering the component that was just weighed", async () => {
+    /**
+     * The station leaves its active pointer on the component it just weighed.
+     *
+     * The weighing record names that component, so the pointer is where the audit trail points —
+     * but a component that is `WEIGHED` is finished, and the panel must not keep offering its
+     * target and its OK key.
+     */
+    const weighed: SessionComponent = { ...ACTIVE, state: "WEIGHED" };
+    const weighedView: WeighingSessionView = {
+      session: { ...VIEW.session, components: [weighed] },
+      active: weighed,
+      suggested: null,
+    };
+
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: ALLOWED },
+      {
+        path: `${SESSION}/confirm`,
+        method: "POST",
+        body: { accepted: true, verdict: ALLOWED },
+      },
+    ]);
+
+    const { result } = await renderFlow(client);
+
+    // The session is re-read after the attempt, so it now shows the station's own state.
+    client.answer({ path: SESSION, method: "GET", body: weighedView });
+
+    await act(async () => {
+      await result.current.confirm(94_100);
+    });
+
+    expect(result.current.view?.active?.state).toBe("WEIGHED");
+    expect(result.current.active).toBeNull();
+  });
+});
+
 describe("the quit", () => {
   it("puts the component back to pending and clears the preconditions", async () => {
     const pending: SessionComponent = {
@@ -553,7 +593,11 @@ describe("the override", () => {
 
     expect(result.current.overrideOutcome?.accepted).toBe(true);
     expect(result.current.overrideOutcome?.result).toBe("OVERRIDDEN");
-    expect(result.current.active?.state).toBe("OVERRIDDEN");
+    // **The station's own state is the overridden one** — it is in the session view, which is
+    // the station's own answer. The `active` accessor is the component being weighed, and an
+    // overridden component is finished, so it is not one.
+    expect(result.current.view?.active?.state).toBe("OVERRIDDEN");
+    expect(result.current.active).toBeNull();
   });
 
   it("keeps the measurement's own classification, and does not overwrite it", async () => {

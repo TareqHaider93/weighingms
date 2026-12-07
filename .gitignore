@@ -31,3 +31,6 @@ generated/
 
 # the state file the live write-back script writes between its outage and recovery halves
 writeback-state.json
+
+# the local stack's state file and service logs
+.stack/

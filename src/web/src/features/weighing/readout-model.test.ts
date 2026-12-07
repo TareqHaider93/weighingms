@@ -513,32 +513,56 @@ describe("the band bar", () => {
 describe("the status situation", () => {
   it("says the scale is not answering before it says anything about the weight", () => {
     expect(
-      statusSituation(WeightClassification.ACCEPTABLE, true, true, false),
+      statusSituation(
+        WeightClassification.ACCEPTABLE,
+        true,
+        true,
+        false,
+        false,
+      ),
     ).toBe("SCALE_UNAVAILABLE");
+  });
+
+  it("says the component is weighed before it says there is nothing to weigh", () => {
+    expect(
+      statusSituation(WeightClassification.ACCEPTABLE, true, false, true, true),
+    ).toBe("COMPONENT_WEIGHED");
   });
 
   it("says there is nothing to weigh when no component is chosen", () => {
     expect(
-      statusSituation(WeightClassification.ACCEPTABLE, true, false, true),
+      statusSituation(
+        WeightClassification.ACCEPTABLE,
+        true,
+        false,
+        true,
+        false,
+      ),
     ).toBe("NO_COMPONENT");
   });
 
   it("says the weight is settling before it gives a verdict", () => {
     expect(
-      statusSituation(WeightClassification.ACCEPTABLE, false, true, true),
+      statusSituation(
+        WeightClassification.ACCEPTABLE,
+        false,
+        true,
+        true,
+        false,
+      ),
     ).toBe("SETTLING");
   });
 
   it("gives the three verdicts their own situations", () => {
-    expect(statusSituation(WeightClassification.UNDER, true, true, true)).toBe(
-      "UNDER",
-    );
     expect(
-      statusSituation(WeightClassification.ACCEPTABLE, true, true, true),
+      statusSituation(WeightClassification.UNDER, true, true, true, false),
+    ).toBe("UNDER");
+    expect(
+      statusSituation(WeightClassification.ACCEPTABLE, true, true, true, false),
     ).toBe("ACCEPTABLE");
-    expect(statusSituation(WeightClassification.OVER, true, true, true)).toBe(
-      "OVER",
-    );
+    expect(
+      statusSituation(WeightClassification.OVER, true, true, true, false),
+    ).toBe("OVER");
   });
 
   it("shows the approaching hint only while the reading is still under", () => {

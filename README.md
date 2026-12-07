@@ -18,6 +18,7 @@ source documents are in `docs/`; step evidence is in `evidence/`. Construction r
 src/shared   shared types and pure weighing logic (workspace package @weighingms/shared)
 src/api      Express API and, later, src/api/dummy-services (own entry point)
 src/web      React + Vite operator terminal
+bruno/       Postman collection for the API (import into Bruno Desktop)
 tests/       integration tests (tests/database needs Docker)
 playwright/  end-to-end tests (added by a later bolt)
 ```
@@ -43,9 +44,27 @@ pnpm --filter @weighingms/api prisma:generate
 pnpm --filter @weighingms/api db:push
 pnpm test:db                      # integration tests against the database
 pnpm db:down                      # stop MongoDB
+
+pnpm stack:start                  # bring the whole stack up (Mongo, dummies, API, web)
+pnpm stack:status                 # what is listening
+pnpm bruno:format                 # normalise the Postman collection and environment
 ```
 
 MongoDB listens on port 27017. Everything Docker creates is named `weighingms-*`.
+
+## The API collection
+
+`bruno/` holds two Postman Collection v2.1 files. Import both into Bruno Desktop:
+
+- `bruno/WeighingMS API.postman_collection.json` — the collection (13 folders, 51 requests)
+- `bruno/local.postman_environment.json` — the `local` environment (23 variables)
+
+Bruno Desktop's "Import Collection" reads the Postman format directly. The collection carries
+its own bearer auth and the `local` environment holds the badge ids, PINs and base URL, so a
+fresh import runs without editing anything.
+
+`pnpm bruno:format` rewrites both files in a canonical shape; it is idempotent, so it is safe
+to run after hand-editing a request.
 
 ## Standards
 

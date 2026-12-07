@@ -64,6 +64,11 @@ function clientAnswering(summary: CompletionSummary = STORED_SUMMARY) {
       body: summary,
     },
     {
+      path: "/tickets/B-24187",
+      method: "GET",
+      body: { batchId: "B-24187", printJobs: [] },
+    },
+    {
       path: "/writeback/batches/B-24187/retry",
       method: "POST",
       body: {
@@ -169,9 +174,11 @@ describe("the review of a completed batch", () => {
     await waitFor(() => {
       expect(screen.getByText("Remazol Brill. Blue RSPL")).toBeInTheDocument();
     });
-    // The only call is the read of the stored summary.
+    // The only calls are the reads: the stored summary, and the batch's print jobs for the ticket
+    // preview. Neither of them could weigh anything.
     expect(client.calls.map((call) => call.path)).toEqual([
       "/weighing-session/batches/B-24187/summary",
+      "/tickets/B-24187",
     ]);
   });
 

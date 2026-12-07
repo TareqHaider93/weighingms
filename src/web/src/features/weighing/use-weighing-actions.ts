@@ -10,6 +10,7 @@ import {
   readGate,
   readOvershoot,
   readSession,
+  selectComponent,
   verifyIdentity,
   type ConfirmationOutcome,
   type OverrideOutcome,
@@ -78,7 +79,15 @@ export interface WeighingActionsState {
   readonly workingAction: string | null;
   /** The scanned code the station refused, when it refused the identity. */
   readonly scannedCode: string | null;
-  /** The component the operator is working on, or null. */
+  /**
+   * The component the operator is working on, or null.
+   *
+   * **A finished component is not one the operator is working on.** The station leaves its active
+   * pointer on the component that was just confirmed — the record is written against it, so the
+   * pointer is where the audit trail points — but a component that is `WEIGHED` or `OVERRIDDEN` is
+   * finished, and the panel must not keep offering its target and its OK key. This is `null` for
+   * such a component, so the screen falls back to the station's suggestion.
+   */
   readonly active: SessionComponent | null;
   /** Reads the session again. */
   readonly refresh: () => Promise<void>;
@@ -91,6 +100,14 @@ export interface WeighingActionsState {
   readonly readReport: (netMg: number | null) => Promise<void>;
   /** Verifies the identity of the active component. */
   readonly verifyIdentity: (code: string) => Promise<void>;
+  /**
+   * Makes a component the active one.
+   *
+   * **The selection is the operator's, made by tap.** A session opens with no active component and
+   * the station suggests the next one in recipe order; the operator chooses which one to weigh, and
+   * this is that choice.
+   */
+  readonly select: (chemicalId: string) => Promise<void>;
   /** Confirms the lot of the active component. */
   readonly confirmLot: (lot: string) => Promise<void>;
   /** Confirms the container of the active component. */
@@ -133,6 +150,25 @@ export interface UseWeighingActionsOptions {
    * state rather than from a copy of it.
    */
   readonly onView?: (view: WeighingSessionView) => void;
+}
+
+/**
+ * The component the operator is working on.
+ *
+ * **A finished component is not one the operator is working on.** The station leaves its active
+ * pointer on the component that was just confirmed — the weighing record names it, so the pointer is
+ * where the audit trail points — but a component that is `WEIGHED` or `OVERRIDDEN` is finished, and
+ * the panel must not keep offering its target and its OK key. Such a component is `null` here, so
+ * the screen falls back to the station's suggestion and the operator moves on.
+ */
+function activeOf(view: WeighingSessionView | null): SessionComponent | null {
+  const active = view?.active ?? null;
+  if (active === null) {
+    return null;
+  }
+  return active.state === "WEIGHED" || active.state === "OVERRIDDEN"
+    ? null
+    : active;
 }
 
 /**
@@ -208,6 +244,23 @@ export function useWeighingActions({
   }, [readAll]);
 
   /**
+   * Reads the gate again, and only the gate.
+   *
+   * **A call that already carries the new state does not ask for it twice.** The gate is a
+   * separate fact — the conditions, not the weight — and it changes when the component changes,
+   * so it is read again. The session is not read again, because the answer the call brought *is*
+   * the session, and reading it once more would be a round trip that can only bring back
+   * something older than what is already on the screen.
+   */
+  const readGateOnly = useCallback(async (): Promise<void> => {
+    try {
+      setVerdict(await readGate(client, sessionId));
+    } catch {
+      setVerdict(null);
+    }
+  }, [client, sessionId]);
+
+  /**
    * Reads the surplus report for a live reading.
    *
    * It is asked on every streamed reading, so it is a **read and never a write**: the report is
@@ -268,6 +321,29 @@ export function useWeighingActions({
       setFailure(specific);
     },
     [],
+  );
+
+  /**
+   * Makes a component the active one.
+   *
+   * **The station owns the rule and the screen asks.** A component that was already weighed cannot
+   * be selected, and the station refuses that; the refusal is not swallowed, but it does not blank
+   * the screen either — the rail is still there, and the operator can choose another row.
+   */
+  const select = useCallback(
+    async (chemicalId: string): Promise<void> => {
+      await run("select", async () => {
+        setFailure(null);
+        try {
+          // The station's answer *is* the new session view, so it goes straight onto the screen.
+          applyView(await selectComponent(client, sessionId, chemicalId));
+          await readGateOnly();
+        } catch (cause) {
+          fail(cause);
+        }
+      });
+    },
+    [applyView, client, fail, readGateOnly, run, sessionId],
   );
 
   /** Verifies the identity of the active component. */
@@ -543,9 +619,10 @@ export function useWeighingActions({
     isWorking,
     workingAction,
     scannedCode,
-    active: view?.active ?? null,
+    active: activeOf(view),
     refresh,
     readReport,
+    select,
     verifyIdentity: verify,
     confirmLot,
     confirmContainer,

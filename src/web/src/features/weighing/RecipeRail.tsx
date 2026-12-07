@@ -79,15 +79,18 @@ function RecipeRow({ row, onSelect }: RecipeRowProps) {
         name: row.name,
         code: row.code,
         target: row.targetText,
+        scale: row.scaleName,
         state: stateWord,
       })}
       onClick={() => {
         onSelect?.(row.chemicalId);
       }}
     >
-      <span className="glyph" aria-hidden="true">
-        {glyph}
-      </span>
+      <span
+        className="comp-kind"
+        data-kind={row.kind === "AUXILIARY" ? "auxiliary" : "dye"}
+        aria-hidden="true"
+      />
 
       <span className="comp-body">
         <span className="nm">{row.name}</span>

@@ -1,10 +1,20 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import {
   createScaleProfile,
   createScaleSelectionRule,
+  formatKilograms,
+  quantityFromMilligrams,
+  selectScale,
   WeightClassification,
 } from "@weighingms/shared";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LiveWeightReader, ScaleReadingBody } from "../../api/live-weight";
 import type {
@@ -17,6 +27,7 @@ import {
   B_24187_COMPONENTS,
   B_24187_VIEW,
   HEAVY_DUTY_SCALE,
+  PRECISION_PROFILE,
   PRECISION_SCALE,
 } from "../../test/weighing-fixtures";
 import { TextContext, createTextReader } from "../../text/use-text";
@@ -479,5 +490,369 @@ describe("the recipe rail", () => {
     });
     expect(screen.getByText("2 of 5 components weighed")).toBeInTheDocument();
     expect(B_24187_COMPONENTS).toHaveLength(5);
+  });
+});
+
+/**
+ * A session the operator has not chosen a component in yet.
+ *
+ * **This is how a session opens.** The station suggests the next component in recipe order and
+ * the operator picks the one to weigh, so a freshly opened session has no active component at all.
+ */
+const UNSELECTED_VIEW: WeighingSessionView = {
+  session: {
+    ...B_24187_VIEW.session,
+    activeChemicalId: null,
+    components: B_24187_COMPONENTS.map((component): SessionComponent => ({
+      ...component,
+      state: "PENDING",
+      actualMg: null,
+    })),
+  },
+  active: null,
+  suggested: B_24187_COMPONENTS[0] ?? null,
+};
+
+describe("the weighing screen before a component is chosen", () => {
+  it("shows the rail, so the operator has something to choose from", async () => {
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    // The rail is how the operator chooses, so a screen without it is a screen they cannot use.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("complementary", { name: TEXT.t("rail.label") }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText("B-24187")).toBeInTheDocument();
+  });
+
+  it("says that a component is to be chosen, in the station's own words", async () => {
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(TEXT.t("status.situations.NO_COMPONENT")),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("disables every key, and says that no component is being weighed", async () => {
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /OK/ })).toBeInTheDocument();
+    });
+    const ok = screen.getByRole("button", { name: /OK/ }) as HTMLButtonElement;
+    expect(ok.disabled).toBe(true);
+    expect(
+      screen.getByText(TEXT.t("actions.reasons.NO_ACTIVE_COMPONENT")),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the suggested component's target, so the operator sees what is next", async () => {
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("group", { name: "Live weight readout" }),
+      ).toBeInTheDocument();
+    });
+    const readout = screen.getByRole("group", {
+      name: "Live weight readout",
+    });
+    // The target cell carries the suggested component's own target. The other two cells read "--",
+    // because nothing is on the scale until a component is chosen.
+    const suggested = UNSELECTED_VIEW.suggested;
+    expect(suggested).not.toBeNull();
+    expect(readout.textContent).toContain(
+      formatKilograms(
+        quantityFromMilligrams(suggested?.targetMg ?? 0),
+        PRECISION_PROFILE,
+      ),
+    );
+  });
+});
+
+describe("choosing a component from the rail", () => {
+  it("asks the station to make the row the active one", async () => {
+    const first = UNSELECTED_VIEW.suggested;
+    expect(first).not.toBeNull();
+
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+      {
+        path: `${SESSION}/components/${first?.chemicalId ?? ""}/select`,
+        method: "POST",
+        body: {
+          ...UNSELECTED_VIEW,
+          active: first,
+          session: {
+            ...UNSELECTED_VIEW.session,
+            activeChemicalId: first?.chemicalId ?? null,
+          },
+        },
+      },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    const rail = await screen.findByRole("complementary", {
+      name: TEXT.t("rail.label"),
+    });
+    const row = within(rail).getAllByRole("button")[0];
+    await waitFor(() => {
+      expect(row).toBeEnabled();
+    });
+    if (row === undefined) {
+      throw new Error("the rail has no rows");
+    }
+    fireEvent.click(row);
+
+    await waitFor(() => {
+      expect(
+        client.countOf(
+          `${SESSION}/components/${first?.chemicalId ?? ""}/select`,
+        ),
+      ).toBe(1);
+    });
+  });
+
+  it("makes the chosen row the active one, and the panel follow it", async () => {
+    const first = UNSELECTED_VIEW.suggested;
+    const second = B_24187_COMPONENTS[2];
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+
+    const selected: WeighingSessionView = {
+      ...UNSELECTED_VIEW,
+      active: second ?? null,
+      suggested: first ?? null,
+      session: {
+        ...UNSELECTED_VIEW.session,
+        activeChemicalId: second?.chemicalId ?? null,
+        components: UNSELECTED_VIEW.session.components.map(
+          (component): SessionComponent =>
+            component.chemicalId === second?.chemicalId
+              ? { ...component, state: "ACTIVE" }
+              : component,
+        ),
+      },
+    };
+
+    const client = createFakeApiClient([
+      { path: SESSION, method: "GET", body: UNSELECTED_VIEW },
+      { path: `${SESSION}/gate`, method: "GET", body: GATE_ALLOWS },
+      { path: `${SESSION}/overshoot`, method: "GET", body: { state: {} } },
+      {
+        path: `${SESSION}/components/${second?.chemicalId ?? ""}/select`,
+        method: "POST",
+        body: selected,
+      },
+    ]);
+
+    render(
+      <TextContext.Provider value={TEXT}>
+        <WeighingScreen
+          client={client}
+          sessionId="session-1"
+          reader={createReader(94_000)}
+          rule={RULE}
+          scales={[PRECISION_SCALE, HEAVY_DUTY_SCALE]}
+        />
+      </TextContext.Provider>,
+    );
+
+    const rail = await screen.findByRole("complementary", {
+      name: TEXT.t("rail.label"),
+    });
+    const rows = within(rail).getAllByRole("button");
+    const target = rows.find((row) =>
+      (row.getAttribute("aria-label") ?? "").includes(
+        second?.name ?? "@@nothing@@",
+      ),
+    );
+    expect(target).toBeDefined();
+    fireEvent.click(target as HTMLElement);
+
+    await waitFor(() => {
+      expect(
+        client.countOf(
+          `${SESSION}/components/${second?.chemicalId ?? ""}/select`,
+        ),
+      ).toBe(1);
+    });
+
+    await waitFor(() => {
+      const current = within(
+        screen.getByRole("complementary", { name: TEXT.t("rail.label") }),
+      ).getAllByRole("button");
+      expect(current[2]).toHaveAttribute("data-active", "true");
+    });
+  });
+});
+
+describe("the confirmation that lands", () => {
+  it("moves the panel on to the next component, and says the last one is done", async () => {
+    const weighed = B_24187_COMPONENTS[2];
+    expect(weighed).not.toBeNull();
+
+    /**
+     * The station's own state after the confirmation.
+     *
+     * **The station leaves its active pointer on the component it just weighed** — the weighing
+     * record names it, so the pointer is where the audit trail points — but the component is
+     * `WEIGHED`, and the panel must move on to the next one.
+     */
+    const weighedView: WeighingSessionView = {
+      ...READY_VIEW,
+      active: weighed ? { ...weighed, state: "WEIGHED" } : null,
+      session: {
+        ...READY_VIEW.session,
+        components: READY_VIEW.session.components.map(
+          (component): SessionComponent =>
+            component.chemicalId === weighed?.chemicalId
+              ? { ...component, state: "WEIGHED" }
+              : component,
+        ),
+      },
+    };
+
+    const client = createClient([
+      {
+        path: `${SESSION}/confirm`,
+        method: "POST",
+        body: { accepted: true, verdict: GATE_ALLOWS },
+      },
+    ]);
+
+    /**
+     * The station's state changes when the confirmation lands.
+     *
+     * **The screen reads the session again straight after the confirmation**, so the route's
+     * answer has to change with the station's own state — a stub that always answered the same
+     * thing would bring back the state from before the confirmation, and the panel would never
+     * move on. The swap happens as the confirmation is answered, which is when the station has
+     * actually weighed the component.
+     */
+    const originalPost = client.post.bind(client);
+    vi.spyOn(client, "post").mockImplementation(async (path, body) => {
+      const answer = await originalPost(path, body);
+      if (path === `${SESSION}/confirm`) {
+        client.answer({ path: SESSION, method: "GET", body: weighedView });
+      }
+      return answer;
+    });
+
+    renderScreen(client);
+
+    const ok = await waitForReadyOkKey();
+    fireEvent.click(ok);
+
+    await waitFor(() => {
+      expect(client.countOf(`${SESSION}/confirm`)).toBe(1);
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(TEXT.t("status.situations.COMPONENT_WEIGHED")),
+      ).toBeInTheDocument();
+    });
+
+    // **The panel shows the next component, not the one that was just weighed.**
+    const next = READY_VIEW.suggested;
+    expect(next).not.toBeNull();
+    // The scale the rule picked for that component, so the target is written the way the screen
+    // writes it.
+    const nextScale = selectScale(
+      quantityFromMilligrams(next?.targetMg ?? 0),
+      RULE,
+    );
+    expect(
+      screen.getByText(
+        formatKilograms(quantityFromMilligrams(next?.targetMg ?? 0), nextScale),
+      ),
+    ).toBeInTheDocument();
+
+    // **And the OK key is not offered for a component nobody is weighing.**
+    expect(
+      (screen.getByRole("button", { name: /OK/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 });

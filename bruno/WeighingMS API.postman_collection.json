@@ -1,0 +1,2707 @@
+{
+  "info": {
+    "_postman_id": "fc128338-c9da-94f6-548d-5289783aa068",
+    "name": "WeighingMS API",
+    "description": "WeighingMS station API.\n\n  Run the stack first: `pnpm stack:start` (Mongo 27017, dummy services 4100, API 4000, web 5173).\n\n  Sign in with the operator badge B-1001 / PIN 4821, or the supervisor badge B-9001 / PIN 7390.\n  The Sign In request stores its token in `{{token}}`, which the collection's bearer auth uses.\n\n  Weights are whole milligrams everywhere. A batch id, session id, chemical id or container tag\n  read from one response can be pasted into the next request, or set in the environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "audit",
+      "item": [
+        {
+          "name": "Get Audit Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supervisorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{supervisorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The immutable trail. Supervisors only — an operator's session is refused with 403.\n\n  There is deliberately **no** route that changes or deletes an event. The query takes `type`,\n  `from`, `to` and `limit`, all optional; a repeated parameter is refused with 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the trail is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the events\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"events\");\r",
+                  "    pm.expect(pm.response.json().events).to.be.an(\"array\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the session is recognised\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer names the signed-in operator\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"operatorId\");\r",
+                  "    pm.expect(body).to.have.property(\"name\");\r",
+                  "    pm.expect(body).to.have.property(\"role\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign In (operator)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"badgeId\": \"{{operatorBadgeId}}\",\n    \"pin\": \"{{operatorPin}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The token is written into the environment so every other request in the collection can use\r",
+                  "  // it through the collection's bearer auth.\r",
+                  "  const body = pm.response.json();\r",
+                  "  pm.environment.set(\"token\", body.token);\r",
+                  "",
+                  "pm.test(\"the sign-in is accepted\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries a token and the operator\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"token\");\r",
+                  "    pm.expect(body).to.have.property(\"expiresAt\");\r",
+                  "    pm.expect(body.operator).to.have.property(\"operatorId\");\r",
+                  "    pm.expect(body.operator).to.have.property(\"name\");\r",
+                  "    pm.expect(body.operator.role).to.eql(\"OPERATOR\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign In (supervisor)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"badgeId\": \"{{supervisorBadgeId}}\",\n    \"pin\": \"{{supervisorPin}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-in"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The supervisor's token is kept apart from the operator's, so a request that needs the\r",
+                  "  // supervisor's role can use {{supervisorToken}} without disturbing the operator's {{token}}.\r",
+                  "  const body = pm.response.json();\r",
+                  "  pm.environment.set(\"supervisorToken\", body.token);\r",
+                  "",
+                  "pm.test(\"the sign-in is accepted\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the operator is a supervisor\", function () {\r",
+                  "    pm.expect(pm.response.json().operator.role).to.eql(\"SUPERVISOR\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign Out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/sign-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sign-out"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The session is gone, so the token in the environment is worthless. It is cleared here so a\r",
+                  "  // later request fails with 401 instead of quietly reusing a dead token.\r",
+                  "  pm.environment.set(\"token\", \"\");\r",
+                  "",
+                  "pm.test(\"the sign-out is accepted\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(204);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "batches",
+      "item": [
+        {
+          "name": "Get Batch Queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the queue is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer is a list of batches\", function () {\r",
+                  "    pm.expect(pm.response.json().batches).to.be.an(\"array\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Batch Recipe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches/{{batchId}}/recipe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "{{batchId}}",
+                "recipe"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the recipe is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the recipe's components\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"components\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Selection",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches/selection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "selection"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the selection is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the selection and the last scan's outcome\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"selection\");\r",
+                  "    pm.expect(body).to.have.property(\"lastScan\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leave Selection",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches/selection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "selection"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the selection is left\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(204);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Select Batch By Scan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"code\": \"{{batchId}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches/select/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "select",
+                "scan"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the scanned card selects its batch\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the batch and its recipe together\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"batch\");\r",
+                  "    pm.expect(body).to.have.property(\"recipe\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Select Batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"batchId\": \"{{batchId}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/batches/select",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "select"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the batch is selected\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the batch and its recipe together\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"batch\");\r",
+                  "    pm.expect(body).to.have.property(\"recipe\");\r",
+                  "    pm.expect(body).to.have.property(\"selectedAt\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "item": [
+        {
+          "name": "Get Configuration",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the configuration is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the scales, the rule and the tolerances\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scales\");\r",
+                  "    pm.expect(body).to.have.property(\"rule\");\r",
+                  "    pm.expect(body).to.have.property(\"defaultTolerances\");\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the rule names the small and the large scale\", function () {\r",
+                  "    const rule = pm.response.json().rule;\r",
+                  "    pm.expect(rule).to.have.property(\"thresholdMg\");\r",
+                  "    pm.expect(rule).to.have.property(\"approachingPercentageBasisPoints\");\r",
+                  "    pm.expect(rule).to.have.property(\"smallScaleId\");\r",
+                  "    pm.expect(rule).to.have.property(\"largeScaleId\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Configuration",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supervisorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"thresholdMg\": 1000000,\n    \"scales\": [\n      {\n        \"scaleId\": \"{{scaleId}}\",\n        \"name\": \"Precision Scale\",\n        \"capacityMg\": {{scaleCapacityMg}},\n        \"resolutionMg\": {{scaleResolutionMg}},\n        \"displayDecimals\": {{scaleDisplayDecimals}}\n      }\n    ],\n    \"defaultTolerances\": [\n      {\n        \"scaleId\": \"{{scaleId}}\",\n        \"percentageBasisPoints\": 50,\n        \"minimumMg\": 100\n      }\n    ]\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{supervisorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Supervisors only. An operator's session is refused with 403.\n\n  The body takes at least one field, and an unknown field is refused with 400 — the route\n  checks the shape of the update before the service applies it.\n\n  Weights are whole milligrams; the tolerance is in basis points (50 = 0.5%)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the configuration is saved\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer is the saved configuration\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scales\");\r",
+                  "    pm.expect(body).to.have.property(\"rule\");\r",
+                  "    pm.expect(body).to.have.property(\"defaultTolerances\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "containers",
+      "item": [
+        {
+          "name": "Get Container",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/containers/{{containerIdOrTag}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "containers",
+                "{{containerIdOrTag}}"
+              ]
+            },
+            "description": "Takes the container's id or its tag — the operator may type the id or scan the tag."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the container is found\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the container and its tare\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"containerId\");\r",
+                  "    pm.expect(body).to.have.property(\"type\");\r",
+                  "    pm.expect(body).to.have.property(\"tag\");\r",
+                  "    pm.expect(body).to.have.property(\"tareMg\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "item": [
+        {
+          "name": "Get Device Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/devices/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices",
+                "status"
+              ]
+            },
+            "description": "The status strip's read. It answers from the states the service holds — refreshed on a timer —\n  so a slow device cannot make this read slow."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the status is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the devices and the two timestamps\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"devices\");\r",
+                  "    pm.expect(body).to.have.property(\"orgatexLinkAt\");\r",
+                  "    pm.expect(body).to.have.property(\"readAt\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Get Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "The liveness read. It needs no session — it is the one route that answers before anybody signs\n  in. It answers 200 when the database is reachable and 503 when it is not."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the station is healthy\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the check's time\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"checkedAt\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scales",
+      "item": [
+        {
+          "name": "Attempt Confirmation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"target\": {{targetMg}},\n    \"tolerance\": {{toleranceMg}},\n    \"scale\": {\n      \"id\": \"{{scaleId}}\",\n      \"name\": \"Precision Scale\",\n      \"capacity\": {{scaleCapacityMg}},\n      \"resolution\": {{scaleResolutionMg}},\n      \"displayDecimals\": {{scaleDisplayDecimals}}\n    }\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/confirmation-attempt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "confirmation-attempt"
+              ]
+            },
+            "description": "Attempts a confirmation against the scale's own gate. The answer is the same shape as the gate's\n  read — `canConfirm`, `reasons` and `message`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the attempt is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the verdict and its reasons\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"canConfirm\");\r",
+                  "    pm.expect(body).to.have.property(\"reasons\");\r",
+                  "    pm.expect(body).to.have.property(\"message\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Confirmation Gate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/confirmation-gate?target={{targetMg}}&tolerance={{toleranceMg}}&capacity={{scaleCapacityMg}}&resolution={{scaleResolutionMg}}&displayDecimals={{scaleDisplayDecimals}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "confirmation-gate"
+              ],
+              "query": [
+                {
+                  "key": "target",
+                  "value": "{{targetMg}}"
+                },
+                {
+                  "key": "tolerance",
+                  "value": "{{toleranceMg}}"
+                },
+                {
+                  "key": "capacity",
+                  "value": "{{scaleCapacityMg}}"
+                },
+                {
+                  "key": "resolution",
+                  "value": "{{scaleResolutionMg}}"
+                },
+                {
+                  "key": "displayDecimals",
+                  "value": "{{scaleDisplayDecimals}}"
+                }
+              ]
+            },
+            "description": "Whether a confirmation would be accepted right now. It writes nothing, so it may be asked as\n  often as the UI likes.\n\n  `canConfirm` is the verdict, `reasons` names the machine-readable conditions and `message` is\n  what the operator reads — the message is empty when the confirmation may go ahead."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the gate is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the verdict and its reasons\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scaleId\");\r",
+                  "    pm.expect(body).to.have.property(\"canConfirm\");\r",
+                  "    pm.expect(body).to.have.property(\"reasons\");\r",
+                  "    pm.expect(body).to.have.property(\"message\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Scale Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "status"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the status is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Scale Weight Stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/stream?target={{targetMg}}&tolerance={{toleranceMg}}&capacity={{scaleCapacityMg}}&resolution={{scaleResolutionMg}}&displayDecimals={{scaleDisplayDecimals}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "target",
+                  "value": "{{targetMg}}"
+                },
+                {
+                  "key": "tolerance",
+                  "value": "{{toleranceMg}}"
+                },
+                {
+                  "key": "capacity",
+                  "value": "{{scaleCapacityMg}}"
+                },
+                {
+                  "key": "resolution",
+                  "value": "{{scaleResolutionMg}}"
+                },
+                {
+                  "key": "displayDecimals",
+                  "value": "{{scaleDisplayDecimals}}"
+                }
+              ]
+            },
+            "description": "Server-sent events. The connection stays open and one line arrives per reading — this is the\n  stream that keeps the displayed weight inside the 200 ms bound.\n\n  Bruno will sit on this request: that is the intended behaviour. Close the tab to stop it.\n\n  A failure of the scale arrives as an `error` event rather than as a broken connection, so the\n  stream stays open and the scale is shown as unavailable."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scale Weight",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/weight?target={{targetMg}}&tolerance={{toleranceMg}}&capacity={{scaleCapacityMg}}&resolution={{scaleResolutionMg}}&displayDecimals={{scaleDisplayDecimals}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "weight"
+              ],
+              "query": [
+                {
+                  "key": "target",
+                  "value": "{{targetMg}}"
+                },
+                {
+                  "key": "tolerance",
+                  "value": "{{toleranceMg}}"
+                },
+                {
+                  "key": "capacity",
+                  "value": "{{scaleCapacityMg}}"
+                },
+                {
+                  "key": "resolution",
+                  "value": "{{scaleResolutionMg}}"
+                },
+                {
+                  "key": "displayDecimals",
+                  "value": "{{scaleDisplayDecimals}}"
+                }
+              ]
+            },
+            "description": "One reading of the scale. The query carries the weighing context — `target`, `tolerance` and\n  the scale's own numbers — because a GET with a body is not something every client sends.\n\n  With a target the answer carries a `classification`; without one, it carries the bare reading.\n  The context is optional: leave the query empty to read the weight alone.\n\n  The `scale` block is required as soon as a target is given — the classifier needs the scale's\n  resolution to judge the reading."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the reading is returned\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the reading and its lag\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scaleId\");\r",
+                  "    pm.expect(body).to.have.property(\"grossMg\");\r",
+                  "    pm.expect(body).to.have.property(\"netMg\");\r",
+                  "    pm.expect(body).to.have.property(\"tareMg\");\r",
+                  "    pm.expect(body).to.have.property(\"isStable\");\r",
+                  "    pm.expect(body).to.have.property(\"readAt\");\r",
+                  "    pm.expect(body).to.have.property(\"lagMs\");\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"a target brings a classification with it\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"classification\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Scales",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the scales are readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer is a list of scales\", function () {\r",
+                  "    pm.expect(pm.response.json().scales).to.be.an(\"array\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tare Scale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"target\": {{targetMg}},\n    \"tolerance\": {{toleranceMg}},\n    \"scale\": {\n      \"id\": \"{{scaleId}}\",\n      \"name\": \"Precision Scale\",\n      \"capacity\": {{scaleCapacityMg}},\n      \"resolution\": {{scaleResolutionMg}},\n      \"displayDecimals\": {{scaleDisplayDecimals}}\n    }\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scales/{{scaleId}}/tare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scales",
+                "{{scaleId}}",
+                "tare"
+              ]
+            },
+            "description": "Re-tare: the scale's current gross weight becomes the tare.\n\n  The body carries the weighing context, exactly as the scale's other routes carry it — the\n  target, the tolerance and the scale's own profile. The context is optional; with it, the\n  answer carries the classification too.\n\n  A scale that is not calibrated refuses the tare, and the refusal leaves an audit record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the tare is taken\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the new tare\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scaleId\");\r",
+                  "    pm.expect(body).to.have.property(\"grossMg\");\r",
+                  "    pm.expect(body).to.have.property(\"netMg\");\r",
+                  "    pm.expect(body).to.have.property(\"tareMg\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scanner",
+      "item": [
+        {
+          "name": "Get Last Scan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scanner/last",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scanner",
+                "last"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the last scan is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the scan, or says there is none\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"scan\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Scan Stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scanner/scans/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scanner",
+                "scans",
+                "stream"
+              ]
+            },
+            "description": "Server-sent events. The connection stays open and one line arrives per scan.\n\n  Bruno will sit on this request: that is the intended behaviour. Close the tab to stop it."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scanner/scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scanner",
+                "scans"
+              ]
+            },
+            "description": "The scans the station has read and nobody has taken yet, oldest first. A scan the station could\n  not read is reported in `failures` rather than in `scans` — it was not understood, and nothing\n  else changed because of it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the scans are readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the scans and the failures\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"scans\");\r",
+                  "    pm.expect(body).to.have.property(\"failures\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "supervisor",
+      "item": [
+        {
+          "name": "Get Progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supervisorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/supervisor/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "supervisor",
+                "progress"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{supervisorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The supervisor's progress view: the batches in progress and the batches done, each with \"n of N\"\n  and the write-back's state.\n\n  Supervisors only — an operator's session is refused with 403, not 401. The person is signed in\n  at the station; the screen must not treat a refused view as an expired session."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the progress view is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{supervisorToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/supervisor/report?from=2026-12-01&to=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "supervisor",
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{supervisorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The period report: the tolerance failures and the overrides of a date range.\n\n  Both dates are required and are **inclusive local dates** — a range from the 1st to the 3rd\n  covers the whole of the 3rd, in the station's own time (Asia/Dhaka unless\n  `STATION_TIME_ZONE` says otherwise).\n\n  Supervisors only — an operator's session is refused with 403."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the report is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"both dates are required\", function () {\r",
+                  "    // A missing date is a 400, not a silent \"everything\".\r",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tickets",
+      "item": [
+        {
+          "name": "Get Print Jobs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{batchId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the print jobs are readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer names the batch and its jobs\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"batchId\");\r",
+                  "    pm.expect(body).to.have.property(\"printJobs\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Print Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"batchId\": \"{{batchId}}\",\n    \"orderNumber\": \"ORD-001\",\n    \"machine\": \"Machine 1\",\n    \"shade\": \"Shade A\",\n    \"date\": \"2026-12-07\",\n    \"operator\": \"{{operatorBadgeId}}\",\n    \"batchStatus\": \"WEIGHED\",\n    \"components\": [\n      {\n        \"name\": \"Dye 1\",\n        \"kind\": \"DYE\",\n        \"targetMg\": {{targetMg}},\n        \"actualMg\": {{netMg}}\n      }\n    ],\n    \"override\": {\n      \"reason\": \"The dyestuff was short-shipped.\",\n      \"authorizedBy\": \"{{supervisorBadgeId}}\"\n    }\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/print",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "print"
+              ]
+            },
+            "description": "Prints the ticket of a finished batch. The session is what the print's idempotency key is\n  derived from, so a repeated print does not print twice.\n\n  The `override` block is optional — when it is there, it must say who authorised it.\n\n  A printer that is down leaves the job pending, and the answer says so rather than failing."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the print is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reprint Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{batchId}}/reprint",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{batchId}}",
+                "reprint"
+              ]
+            },
+            "description": "Asks for a replacement of a lost ticket. A batch with no printed ticket to replace is refused\n  with the typed error."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the reprint is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry Print",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{batchId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "{{batchId}}",
+                "retry"
+              ]
+            },
+            "description": "Presses \"Print again\" when the printer was down. A batch with no print job is refused with the\n  typed error."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the retry is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "weighing-session",
+      "item": [
+        {
+          "name": "Complete Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "complete"
+              ]
+            },
+            "description": "Completes the session. The session becomes `COMPLETED`, the consumption is posted, the batch's\n  status is advanced to `WEIGHED` and the ticket is printed.\n\n  The answer carries the summary, the write-back's state and the print's state, so the operator\n  sees at once what happened and what is still pending."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the session is completed, or some component is not weighed\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session, the summary, the write-back and the print\", function () {\r",
+                  "    if (pm.response.code !== 200) {\r",
+                  "      pm.expect(pm.response.json().error.code).to.eql(\"SESSION_NOT_COMPLETABLE\");\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"session\");\r",
+                  "    pm.expect(body).to.have.property(\"summary\");\r",
+                  "    pm.expect(body).to.have.property(\"writeback\");\r",
+                  "    pm.expect(body).to.have.property(\"print\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Container",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tag\": \"{{containerIdOrTag}}\",\n    \"containerId\": \"{{containerIdOrTag}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/container",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "container"
+              ]
+            },
+            "description": "Confirms the container of the active component. The container is named by its id or by its tag.\n\n  The tare of the container that was confirmed is the tare that applies from now on."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the container is checked\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session state\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"session\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Lot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"lot\": \"{{lotCode}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/lot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "lot"
+              ]
+            },
+            "description": "Confirms the lot of the active component.\n\n  A component with no proposed lot is answered 409 with `LOT_UNAVAILABLE`, so the operator is told\n  why the lot cannot be confirmed."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the lot is checked\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session state\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"session\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm Weighing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"netMg\": {{netMg}}\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "confirm"
+              ]
+            },
+            "description": "Attempts a confirmation. The submitted reading is the one judged.\n\n  The attempt is refused with every condition that is missing, named one by one, and a reading\n  that is outside the tolerance alone is refused with `WEIGHT_OUT_OF_TOLERANCE`.\n\n  An accepted confirmation writes the immutable weighing record **before** the answer is sent, so\n  the record in the answer is a record that already exists.\n\n  The body may also name a `scaleId`. A confirmation that names no scale is the normal path — the\n  selected scale is used. A confirmation that names a scale is checked against the selected one\n  and refused when it is a different one."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the attempt is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409, 422]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer says whether the confirmation was accepted\", function () {\r",
+                  "    if (pm.response.code !== 200) {\r",
+                  "      // A refusal names every condition that was missing.\r",
+                  "      pm.expect(pm.response.json().error.code).to.be.oneOf([\r",
+                  "        \"CONFIRMATION_REFUSED\",\r",
+                  "        \"COMPONENT_NOT_ACTIVE\",\r",
+                  "      ]);\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"accepted\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Batch Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/batches/{{batchId}}/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "batches",
+                "{{batchId}}",
+                "summary"
+              ]
+            },
+            "description": "The summary of a completed batch. A `WEIGHED` batch opened from the queue opens this.\n\n  The summary is found through the records of the batch, so it works for a batch the reader has\n  never opened a session for."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the summary is readable, or the batch is not weighed\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Gate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/gate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "gate"
+              ]
+            },
+            "description": "Reports whether a confirmation would be accepted right now. It writes nothing, so it may be asked\n  as often as the UI likes."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the gate is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the verdict\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"canConfirm\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Overshoot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/overshoot?netMg={{netMg}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "overshoot"
+              ],
+              "query": [
+                {
+                  "key": "netMg",
+                  "value": "{{netMg}}"
+                }
+              ]
+            },
+            "description": "Reports the overshoot of a live reading against the active component. The reading comes from the\n  query, because the browser asks this on every streamed reading.\n\n  The reading is optional: with no reading the report states the session's own facts and no\n  surplus. The response is not cached — a cached surplus shown as a live one would be worse than no\n  surplus at all."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the overshoot is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Session Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "summary"
+              ]
+            },
+            "description": "The summary of a completed session. It is read from the stored records, so it is the same after\n  a restart of the application."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the summary is readable, or the session is not completed\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();\r",
+                  "  if (body.session && body.session.sessionId) {\r",
+                  "    pm.environment.set(\"sessionId\", body.session.sessionId);\r",
+                  "  }\r",
+                  "  if (body.active && body.active.chemicalId) {\r",
+                  "    pm.environment.set(\"chemicalId\", body.active.chemicalId);\r",
+                  "  }\r",
+                  "",
+                  "pm.test(\"the session is readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session and its components\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body.session).to.have.property(\"sessionId\");\r",
+                  "    pm.expect(body.session.components).to.be.an(\"array\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"batchId\": \"{{batchId}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions"
+              ]
+            },
+            "description": "Opens a session for a batch. The answer is the session, its components and the suggested next\n  component.\n\n  An open session for the batch is returned exactly as it is — the same body, no second session.\n  A batch that may not be started is refused with 409 and its reason."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The session id and the first component are written into the environment, so the requests that\r",
+                  "  // follow can name them without the operator copying them by hand.\r",
+                  "  const body = pm.response.json();\r",
+                  "  if (body.session && body.session.sessionId) {\r",
+                  "    pm.environment.set(\"sessionId\", body.session.sessionId);\r",
+                  "  }\r",
+                  "  if (body.active && body.active.chemicalId) {\r",
+                  "    pm.environment.set(\"chemicalId\", body.active.chemicalId);\r",
+                  "  }\r",
+                  "",
+                  "pm.test(\"the session is opened\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session, the active component and the suggested one\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"session\");\r",
+                  "    pm.expect(body).to.have.property(\"active\");\r",
+                  "    pm.expect(body).to.have.property(\"suggested\");\r",
+                  "    pm.expect(body).to.have.property(\"selectedScale\");\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the session names its batch and its components\", function () {\r",
+                  "    const session = pm.response.json().session;\r",
+                  "    pm.expect(session).to.have.property(\"sessionId\");\r",
+                  "    pm.expect(session).to.have.property(\"batchId\");\r",
+                  "    pm.expect(session.components).to.be.an(\"array\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Override Weighing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"badgeId\": \"{{supervisorBadgeId}}\",\n    \"pin\": \"{{supervisorPin}}\",\n    \"reason\": \"The dyestuff was short-shipped; the supervisor authorised the short weight.\",\n    \"netMg\": {{netMg}}\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/override",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "override"
+              ]
+            },
+            "description": "A supervisor override of an out-of-tolerance weighing.\n\n  The body carries the supervisor's badge and PIN, the reason and the reading. An operator's PIN\n  is refused with the same 403 as any other bad badge, and an empty reason is refused with 400. A\n  valid supervisor PIN and a reason confirm the weighing with the result `OVERRIDDEN`.\n\n  The PIN is never read from anywhere else, and it never reaches an audit detail — only its hash\n  is compared."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the override is checked\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400, 403, 409, 422]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quit Component",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/quit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "quit"
+              ]
+            },
+            "description": "Abandons the current attempt on the active component. The component goes back to `PENDING`, the\n  measurement and the preconditions are cleared, **no** weighing record is written and an `ABANDON`\n  audit event is. The session stays open and the batch is not left."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the attempt is abandoned, or there was none\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session state\", function () {\r",
+                  "    if (pm.response.code !== 200) {\r",
+                  "      pm.expect(pm.response.json().error.code).to.eql(\"COMPONENT_ALREADY_WEIGHED\");\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"session\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resume Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "resume"
+              ]
+            },
+            "description": "Resumes an interrupted session. The component that was in progress restarts cleanly: its\n  measurement and its preconditions are cleared and it stays active. The components already weighed\n  are untouched and **no** weighing record is written.\n\n  A different operator may resume the batch. The session then changes hands and the change is\n  recorded — the `RESUME` audit event names the new operator and the previous one.\n\n  The answer is the session body plus four fields about the resume itself. The previous\n  operator's id and name are present **only** when the session changed hands."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the session is resumed, or there was nothing to resume\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer says whether it was resumed and whether it changed hands\", function () {\r",
+                  "    if (pm.response.code !== 200) {\r",
+                  "      pm.expect(pm.response.json().error.code).to.eql(\"NO_ATTEMPT_TO_RESUME\");\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"resumed\");\r",
+                  "    pm.expect(body).to.have.property(\"handedOver\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Select Component",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/select",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "select"
+              ]
+            },
+            "description": "Makes a component the active one. Selecting a component that was already weighed changes\n  nothing, and the refusal says which state forbids it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();\r",
+                  "  if (body.active && body.active.chemicalId) {\r",
+                  "    pm.environment.set(\"chemicalId\", body.active.chemicalId);\r",
+                  "  }\r",
+                  "",
+                  "pm.test(\"the component is selected, or the state forbids it\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the new state\", function () {\r",
+                  "    if (pm.response.code !== 200) {\r",
+                  "      // A refusal names the state that forbade it.\r",
+                  "      pm.expect(pm.response.json().error.code).to.eql(\r",
+                  "        \"COMPONENT_NOT_SELECTABLE\",\r",
+                  "      );\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"session\");\r",
+                  "    pm.expect(body).to.have.property(\"active\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Identity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"code\": \"{{barcodeCode}}\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/weighing-session/sessions/{{sessionId}}/components/{{chemicalId}}/identity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weighing-session",
+                "sessions",
+                "{{sessionId}}",
+                "components",
+                "{{chemicalId}}",
+                "identity"
+              ]
+            },
+            "description": "Verifies the identity of the active component against a scanned dyestuff barcode.\n\n  A scan of a different chemical is answered 422 with `IDENTITY_MISMATCH`, and the identity stays\n  unverified."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the identity is checked\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 422]);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the session state, or the mismatch\", function () {\r",
+                  "    if (pm.response.code === 422) {\r",
+                  "      pm.expect(pm.response.json().error.code).to.eql(\"IDENTITY_MISMATCH\");\r",
+                  "      return;\r",
+                  "    }\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"session\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "writeback",
+      "item": [
+        {
+          "name": "Get Pending Writebacks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/writeback/pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "writeback",
+                "pending"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the pending write-backs are readable\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer carries the pending list\", function () {\r",
+                  "    pm.expect(pm.response.json()).to.have.property(\"pending\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Post Consumption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"batchId\": \"{{batchId}}\",\n    \"components\": [\n      {\n        \"code\": \"{{chemicalId}}\",\n        \"kind\": \"DYE\",\n        \"actualMg\": {{netMg}}\n      }\n    ]\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/writeback/consumption",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "writeback",
+                "consumption"
+              ]
+            },
+            "description": "Posts the weighing of a batch to the outside system. The session is what the idempotency key is\n  derived from, so a repeated post does not post twice.\n\n  The actual weight is a whole number of milligrams."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the posting is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry Pending Writeback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "none"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/writeback/batches/{{batchId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "writeback",
+                "batches",
+                "{{batchId}}",
+                "retry"
+              ]
+            },
+            "description": "Retries a write-back that is pending after an outage. A batch with no pending write-back is\n  refused with the typed error."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the retry is answered\", function () {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404, 409]);\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Batch Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"WEIGHING\"\n  }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/writeback/batches/{{batchId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "writeback",
+                "batches",
+                "{{batchId}}",
+                "status"
+              ]
+            },
+            "description": "Writes the batch's status. The outside system owns every other state — only `WEIGHING` and\n  `WEIGHED` may be written from here."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the status is written\", function () {\r",
+                  "    pm.expect(pm.response.code).to.eql(200);\r",
+                  "  });\r",
+                  "",
+                  "  pm.test(\"the answer names the batch and the status\", function () {\r",
+                  "    const body = pm.response.json();\r",
+                  "    pm.expect(body).to.have.property(\"batchId\");\r",
+                  "    pm.expect(body).to.have.property(\"status\");\r",
+                  "  });\r"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": []
+}

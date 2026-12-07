@@ -129,7 +129,7 @@ describe("the greyscale check", () => {
     });
     const glyphs = within(rail)
       .getAllByText(/[○▸✓≠]/)
-      .map((node) => node.textContent);
+      .map((node) => node.textContent?.trim());
 
     expect(glyphs).toContain("○");
     expect(glyphs).toContain("▸");

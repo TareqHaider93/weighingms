@@ -56,6 +56,9 @@ export function WeighHeader({ component, scaleName }: WeighHeaderProps) {
         <p className="weigh-header-meta">{meta.join(" · ")}</p>
       </div>
       <div className="weigh-header-scale">
+        <span className="weigh-header-scale-label">
+          {t("weigh.header.scaleSelected")}
+        </span>
         <span className="weigh-header-scale-name">
           {scaleName ?? t("weigh.header.noScale")}
         </span>

@@ -63,7 +63,7 @@ export function BatchQueueScreen({
   const { t } = useText();
   const stationClient = useStationClient();
   const switcher = useScreenSwitcher();
-  const { setBatch } = useSession();
+  const { setBatch, batch } = useSession();
   const api = client ?? stationClient;
 
   if (api === null) {
@@ -172,6 +172,7 @@ export function BatchQueueScreen({
             handleReview(batchId);
           }}
           isWorking={queue.isWorking}
+          selectedBatchId={batch?.batchId ?? null}
         />
       )}
 

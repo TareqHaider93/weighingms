@@ -418,6 +418,20 @@ body {
   color: #07240f;
 }
 
+/*
+ * The primary key when it cannot be pressed.
+ *
+ * **A disabled OK key is not green.** Dimming alone leaves the green reading through at a third
+ * of its strength, and green is the colour that says "this is the one to press" — so the key the
+ * operator must not press yet looks like the key they want. The disabled key takes the panel's
+ * own ground instead, and the reasons under it say why.
+ */
+.key-primary:disabled {
+  background: var(--hmi-panel);
+  border-color: var(--hmi-line);
+  color: var(--hmi-dim);
+}
+
 .key-primary:hover:not(:disabled) {
   background: #35d178;
 }
@@ -561,6 +575,17 @@ body {
 }
 
 /*
+ * The row the operator is aiming at.
+ *
+ * The row is the touch target, so the whole row reacts to the pointer: the operator aims at the
+ * row, not at the word inside it. The row carries no background of its own, so it cannot fight the
+ * blocked row's dimming or the selected row's mark.
+ */
+.queue-row:hover td {
+  background: rgba(91, 140, 196, 0.06);
+}
+
+/*
  * The row that may not be worked on.
  *
  * It is dimmed as well as disabled, but the reason beside the status is what says why — the
@@ -568,6 +593,19 @@ body {
  */
 .queue-row-blocked td {
   color: var(--hmi-dim);
+}
+
+/*
+ * The row the station has open.
+ *
+ * The mockup marks it with a raised ground. It is a *shape* as well as a tint, so it survives
+ * greyscale — and the row's own status tag and the header's breadcrumb name the batch in words, so
+ * the mark is never the only signal. The hover rule is repeated here so the mark does not vanish
+ * under the pointer.
+ */
+.queue-row-selected td,
+.queue-row-selected:hover td {
+  background: var(--hmi-panel-2);
 }
 
 .queue-status {
@@ -631,12 +669,13 @@ body {
 }
 
 /*
- * The table's caption.
+ * The screen-reader-only text: read out, never shown.
  *
- * A real table needs a caption, and the screen reader needs one; but the caption is not something
- * the operator should read twice. It is kept for the screen reader alone.
+ * The table's caption uses `.visually-hidden` and the bar's own summary uses `.sr-only`. They are
+ * the same rule under two names, so they are written once.
  */
-.visually-hidden {
+.visually-hidden,
+.sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -664,15 +703,35 @@ body {
   }
 }
 
+/*
+ * The ticket's column.
+ *
+ * The ticket sits at the top of it, as the mockup draws it.
+ */
+.completion-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .completion-main {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/*
+ * The heading.
+ *
+ * **It is not green.** The mockup draws its heading green because its heading always means success.
+ * This screen is also the review screen, and a review is not a success — so the heading keeps the
+ * ink colour and the verdict is carried by the summary's own answers, which are green only when the
+ * batch really was within tolerance.
+ */
 .completion-title {
   margin: 0;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -867,6 +926,21 @@ body {
   height: 44px;
   align-items: stretch;
   margin: 8px 0 4px;
+}
+
+/*
+ * The bars themselves.
+ *
+ * Every other bar is transparent, so the pattern is drawn by the widths alone. The even/odd choice
+ * is made here rather than per bar, so the bars carry no style of their own.
+ */
+.ticket-barcode i {
+  display: block;
+  background: #14171a;
+}
+
+.ticket-barcode i:nth-child(even) {
+  background: transparent;
 }
 
 .ticket-barcode-value {
@@ -1204,7 +1278,12 @@ input:focus-visible {
  *
  * The mockup's live value is 52px, and NFR-08 asks for the weight to be readable at 1.5 m. The size is
  * a token, and the test compares it with the mockup's own number.
+ *
+ * The two class spellings are one rule: the weighing readout marks its live cell `cell live`, and
+ * the standalone readout marks its own `cell-live`. They are the same cell, so they are sized by
+ * the same token and cannot drift apart.
  */
+.cell.live .v,
 .cell-live .v {
   font-size: var(--readout-live-size);
 }
@@ -1216,18 +1295,17 @@ input:focus-visible {
 }
 
 /* The zone colours, as the mockup draws them. */
+.cell.live[data-zone="under"] .v,
 .cell-live[data-zone="under"] .v {
   color: var(--hmi-ink);
 }
 
-.cell-live[data-zone="near"] .v {
-  color: var(--warn);
-}
-
+.cell.live[data-zone="ok"] .v,
 .cell-live[data-zone="ok"] .v {
   color: var(--ok);
 }
 
+.cell.live[data-zone="over"] .v,
 .cell-live[data-zone="over"] .v {
   color: var(--over);
 }
@@ -1294,11 +1372,20 @@ input:focus-visible {
   color: var(--ok);
 }
 
-.chemical[data-state="done"] {
-  opacity: 0.62;
-}
-
 /* ── Weighing screen ─────────────────────────────────────────────── */
+
+/*
+ * The screen's own root.
+ *
+ * It is the station's ground, and it stacks its parts from the top. The two-column grid belongs to
+ * the stage below it, not here.
+ */
+.weigh-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--hmi-bg);
+}
 
 /*
  * The weighing stage is the mockup's two-column layout: the recipe rail on the left, the
@@ -1412,12 +1499,24 @@ input:focus-visible {
   border-left-color: var(--hmi-ink);
 }
 
-.comp .glyph {
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1;
-  color: var(--hmi-dim);
-  text-align: center;
+/*
+ * The leading marker.
+ *
+ * **It is a shape, not a colour.** A dye is a solid bar and an auxiliary is an outlined bar, so the
+ * two are told apart on a monochrome terminal as well as on a colour one. The tint is the station's
+ * own neutral and steel, never a dyestuff's colour: the colour of a dyestuff belongs to the
+ * recipe, not to the interface.
+ */
+.comp-kind {
+  width: 8px;
+  height: 30px;
+  border-radius: 1px;
+  background: var(--hmi-dim);
+}
+
+.comp-kind[data-kind="auxiliary"] {
+  background: transparent;
+  border: 2px solid var(--steel);
 }
 
 .comp[data-state="active"] .glyph {
@@ -1505,22 +1604,6 @@ input:focus-visible {
   }
 }
 
-.cell.live .v {
-  font-size: 52px;
-}
-
-.cell.live[data-zone="under"] .v {
-  color: var(--hmi-ink);
-}
-
-.cell.live[data-zone="ok"] .v {
-  color: var(--ok);
-}
-
-.cell.live[data-zone="over"] .v {
-  color: var(--over);
-}
-
 /* ── Band bar (mockup element E8) ────────────────────────────────── */
 .bar-block {
   display: flex;
@@ -1542,7 +1625,9 @@ input:focus-visible {
   inset: 0 auto 0 0;
   width: 0%;
   background: var(--steel);
-  transition: width 0.09s linear;
+  transition:
+    width 0.09s linear,
+    background-color 0.18s ease;
 }
 
 .bar[data-zone="ok"] .fill {
@@ -1702,29 +1787,45 @@ input:focus-visible {
  * on seeing colour.
  */
 .weigh-header-scale {
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
-  padding: 7px 13px;
-  border: 1px solid var(--hmi-line);
-  border-left: 3px solid var(--steel);
+  gap: 3px;
+  padding: 8px 13px;
+  border: 1px solid var(--steel);
   border-radius: 3px;
-  background: var(--hmi-panel-2);
+  background: rgba(91, 140, 196, 0.09);
+}
+
+/*
+ * The badge's label.
+ *
+ * It says what the badge is before it says which one it is, so the badge reads the same way when
+ * no scale is chosen.
+ */
+.weigh-header-scale-label {
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--steel);
+  font-weight: 650;
 }
 
 .weigh-header-scale-name {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
+/*
+ * The mode.
+ *
+ * It is a plain sans word: it is a note, not a value, and the value is the mono line above it.
+ */
 .weigh-header-scale-mode {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--hmi-muted);
+  font-size: 10px;
+  color: var(--hmi-dim);
 }
 
 .weigh-header-empty {
@@ -1847,12 +1948,25 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-top: auto;
 }
 
 .action-keys {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  align-items: stretch;
+}
+
+/*
+ * The override key.
+ *
+ * It is pushed to the right of the row, away from the three keys that act on the weighing. The
+ * override is the supervisor's action and the operator's other three are not, so they are kept
+ * apart on the screen as well as in the rule.
+ */
+.action-override {
+  margin-left: auto;
 }
 
 .action-key {
@@ -2049,19 +2163,6 @@ input:focus-visible {
   color: var(--over);
 }
 
-/* The screen-reader-only text: read out, never shown. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ── Supervisor screen ────────────────────────────────────────────── */
 
 .supervisor {
@@ -2150,6 +2251,22 @@ input:focus-visible {
   gap: 10px;
   flex-wrap: wrap;
   font-size: 13px;
+}
+
+/*
+ * The report panel.
+ *
+ * The report is a sheet of its own, so it is given the station's panel ground and its own border
+ * rather than being laid straight onto the screen.
+ */
+.supervisor-report {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--hmi-line);
+  border-radius: 3px;
+  background: var(--hmi-panel);
 }
 
 /*

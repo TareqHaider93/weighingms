@@ -55,7 +55,7 @@ export const HEAVY_DUTY_SCALE: ScaleSummary = {
 };
 
 /** The scale profile of the precision scale, as the shared kernel wants it. */
-const PRECISION_PROFILE = createScaleProfile({
+export const PRECISION_PROFILE = createScaleProfile({
   id: PRECISION_SCALE.scaleId,
   name: PRECISION_SCALE.name,
   capacityMg: PRECISION_SCALE.capacityMg,
@@ -113,7 +113,7 @@ export const B_24187_COMPONENTS: readonly SessionComponent[] = [
   {
     chemicalId: "AUX-0101",
     name: "Sodium Sulphate",
-    kind: "AUX",
+    kind: "AUXILIARY",
     sequence: 4,
     targetMg: 24_000_000,
     toleranceMg: 120_000,
@@ -123,7 +123,7 @@ export const B_24187_COMPONENTS: readonly SessionComponent[] = [
   {
     chemicalId: "AUX-0107",
     name: "Soda Ash",
-    kind: "AUX",
+    kind: "AUXILIARY",
     sequence: 5,
     targetMg: 9_600_000,
     toleranceMg: 48_000,
@@ -215,6 +215,7 @@ export function statusOf(
   result: WeightResult | null = null,
   options: {
     readonly hasComponent?: boolean;
+    readonly hasJustWeighed?: boolean;
     readonly isScaleAvailable?: boolean;
   } = {},
 ): ReturnType<typeof statusModel> {
@@ -224,6 +225,7 @@ export function statusOf(
       hints: result?.hints ?? null,
       isStable: reading?.isStable ?? false,
       hasComponent: options.hasComponent ?? true,
+      hasJustWeighed: options.hasJustWeighed ?? false,
       isScaleAvailable: options.isScaleAvailable ?? true,
       remainingText: reading === null ? "--" : "0.0000 kg",
       surplusText:
